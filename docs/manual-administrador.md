@@ -1,0 +1,48 @@
+# Manual del administrador
+
+Un administrador asignado a una institución solo ve la suya. Uno sin institución es **general**: ve todas y cambia los parámetros.
+
+## Puesta en marcha de una institución
+
+En **Instituciones y secciones**, en este orden: institución → periodo (con fechas) → grados → secciones. Luego, en **Usuarios**, crea a los docentes y asígnalos a sus secciones, y por último carga a los estudiantes.
+
+## Usuarios
+
+- **Crear usuario**: al guardar se muestra una clave temporal **una sola vez**. Cópiala o imprímela. En el primer ingreso se exige cambiarla.
+- **Importar** estudiantes: descarga la **Plantilla**, complétala y súbela (hasta 200 filas y 2 MB, por sección). Si una fila tiene un error se indica cuál y por qué. Al terminar puedes imprimir las claves.
+- **Exportar**: lista en Excel, sin contraseñas.
+- **Restablecer clave**: atiende también las solicitudes de quienes olvidaron la suya. Verifica la identidad antes de entregarla.
+- Al **desactivar** a alguien se cierra su acceso y se conserva su historial.
+- **Retirar datos personales** (anonimizar) elimina nombre, usuario y demás datos personales y conserva los resultados con su código. No se puede deshacer.
+
+No registres DNI: el sistema no lo necesita.
+
+## Autorización familiar
+
+En cada estudiante se registra si existe la autorización y su fecha. Con el parámetro *Impedir el acceso de estudiantes sin autorización familiar registrada* se vuelve obligatoria.
+
+## Competencias y desempeños
+
+**Competencias** muestra los 4 y 20 oficiales. Su redacción no cambia; puedes asociar grados y ajustar la nota de aclaración pedagógica. Ver [aclaraciones pendientes](aclaraciones-pedagogicas.md).
+
+## Parámetros
+
+Cada uno indica qué hace. Los más usados:
+
+| Grupo | Parámetros |
+|---|---|
+| Niveles | Umbrales 50, 70 y 85 |
+| Motor adaptativo | Reglas de refuerzo, práctica y avance; evidencia mínima; ejercicios por práctica |
+| Repasos | Días entre repasos; repasos para superar un error |
+| Tiempo activo | Segundos de inactividad; meta diaria |
+| Alertas | Días sin ingresar, errores recurrentes, caída |
+| Evaluaciones | Exigir diagnóstico; **impedir evaluaciones con preguntas sin aprobar**; días para la retención |
+| Contenidos | Sitios de video permitidos |
+| Tutor | Activarlo o desactivarlo |
+| Privacidad | Meses de conservación; exigir autorización familiar |
+
+Un cambio rige desde ese momento y no recalcula notas anteriores. Para un estudio, fíjalos antes del pretest y no los cambies hasta el postest.
+
+## Auditoría
+
+Registra quién hizo qué, cuándo y desde qué dirección: ingresos, altas, claves restablecidas, aprobaciones, exportaciones y cambios de parámetros. No guarda contraseñas.

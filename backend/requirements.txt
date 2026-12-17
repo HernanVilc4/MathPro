@@ -1,0 +1,8 @@
+Django==5.2.20
+djangorestframework==3.18.3
+drf-spectacular[sidecar]==0.30.0
+psycopg[binary]==3.3.10
+gunicorn==23.0.0
+openpyxl==3.1.5
+reportlab==4.5.1
+anthropic==2.22.0

@@ -1,0 +1,17 @@
+.env
+.env.*
+!.env.example
+*.pyc
+__pycache__/
+.venv/
+node_modules/
+dist/
+backend/media/
+backend/staticfiles/
+.pytest_cache/
+*.tsbuildinfo
+tests/e2e/test-results/
+tests/e2e/playwright-report/
+tests/e2e/.auth/
+database/respaldos/*
+!database/respaldos/.gitkeep

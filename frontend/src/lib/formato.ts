@@ -1,0 +1,52 @@
+import type { Nivel } from './tipos'
+
+const ZONA = 'America/Lima'
+
+/** Punto decimal y espacio para millares, igual que en los contenidos. */
+export function num(v: number | null | undefined, decimales = 1) {
+  if (v === null || v === undefined) return '—'
+  const [entero, resto] = Math.abs(v).toFixed(decimales).split('.')
+  const limpio = resto?.replace(/0+$/, '')
+  const texto = entero.replace(/\B(?=(\d{3})+$)/g, '\u00a0') + (limpio ? `.${limpio}` : '')
+  return (v < 0 && Number(texto.replace('\u00a0', '')) !== 0 ? '−' : '') + texto
+}
+
+export const porc = (v: number | null | undefined, decimales = 0) => (v === null || v === undefined ? '—' : `${num(v, decimales)} %`)
+export const conSigno = (v: number | null | undefined, decimales = 1) => (v === null || v === undefined ? '—' : `${v > 0 ? '+' : ''}${num(v, decimales)}`)
+
+/** Las fechas sin hora («2026-12-16») no deben moverse de día por la zona horaria. */
+const aFecha = (v: string) => new Date(v.length === 10 ? `${v}T12:00:00-05:00` : v)
+
+export function fecha(v: string | null | undefined, estilo: 'corta' | 'larga' | 'hora' = 'corta') {
+  if (!v) return '—'
+  const opciones: Intl.DateTimeFormatOptions = {
+    corta: { day: 'numeric', month: 'short' } as const,
+    larga: { day: 'numeric', month: 'long', year: 'numeric' } as const,
+    hora: { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hour12: false } as const,
+  }[estilo]
+  return new Intl.DateTimeFormat('es-PE', { timeZone: ZONA, ...opciones }).format(aFecha(v))
+}
+
+export function hace(v: string | null | undefined) {
+  if (!v) return 'Nunca'
+  const dias = Math.floor((Date.now() - new Date(v).getTime()) / 86_400_000)
+  return dias <= 0 ? 'Hoy' : dias === 1 ? 'Ayer' : dias < 30 ? `Hace ${dias} días` : fecha(v)
+}
+
+export function minutos(v: number | null | undefined) {
+  if (v === null || v === undefined) return '—'
+  const total = Math.round(v)
+  return total < 60 ? `${total} min` : `${Math.floor(total / 60)} h${total % 60 ? ` ${total % 60} min` : ''}`
+}
+
+export function reloj(segundos: number) {
+  const s = Math.max(0, Math.round(segundos))
+  const partes = [Math.floor(s / 3600), Math.floor((s % 3600) / 60), s % 60]
+  return (partes[0] ? partes : partes.slice(1)).map((p) => String(p).padStart(2, '0')).join(':')
+}
+
+export const plural = (n: number, uno: string, varios = `${uno}s`) => `${num(n, 0)} ${n === 1 ? uno : varios}`
+
+export const NIVELES: Record<Nivel, string> = { inicial: 'Nivel inicial', en_proceso: 'En proceso', logrado: 'Logrado', destacado: 'Destacado' }
+export const DIFICULTADES: Record<number, string> = { 1: 'Básico', 2: 'Intermedio', 3: 'Avanzado' }
+export const GRUPOS: Record<string, string> = { sin_asignar: 'Sin asignar', experimental: 'Experimental', control: 'Control' }

@@ -1,0 +1,72 @@
+# Despliegue
+
+Para un servidor de la institución o contratado. No publiques el sistema con datos de menores sin la autorización institucional y familiar.
+
+## Servidor
+
+Linux con Docker Engine y Compose, 2 núcleos, 4 GB de RAM y 20 GB de disco como punto de partida para una institución. No se hizo una prueba de carga: mide con tu cantidad real de usuarios antes de un examen simultáneo.
+
+## Pasos
+
+1. Copia el proyecto y crea `.env`:
+   ```
+   ENTORNO=produccion
+   DJANGO_DEBUG=0
+   DJANGO_SECRET_KEY=<aleatoria>
+   DJANGO_ALLOWED_HOSTS=mathpro.tucolegio.edu.pe
+   DJANGO_CSRF_TRUSTED_ORIGINS=https://mathpro.tucolegio.edu.pe
+   HTTPS=1
+   PROXIES_CONFIABLES=2
+   PUERTO_WEB=127.0.0.1:8080
+   POSTGRES_PASSWORD=<aleatoria>
+   CARGAR_DEMO=0
+   DEMO_CLAVE=
+   ```
+2. `docker compose up -d --build`
+3. Crea al administrador general: `docker compose exec backend python manage.py createsuperuser`
+4. Coloca delante un proxy con certificado. Con [Caddy](https://caddyserver.com/) basta este `Caddyfile`, que obtiene y renueva el certificado solo:
+   ```
+   mathpro.tucolegio.edu.pe {
+       reverse_proxy 127.0.0.1:8080
+   }
+   ```
+5. Programa las tareas de la sección siguiente.
+
+```mermaid
+flowchart LR
+    I((Internet)) -->|443| C[Proxy con certificado]
+    subgraph Servidor
+        C -->|127.0.0.1:8080| W[web] --> B[backend] --> D[(db)]
+        T[Tareas programadas] --> B
+        T --> R[[Respaldos]]
+    end
+    R -->|copia cifrada| E[(Otro lugar)]
+```
+
+## Tareas programadas
+
+`crontab -e` en el servidor:
+
+```cron
+0 5 * * *  cd /srv/mathpro && docker compose exec -T backend python manage.py generar_alertas
+0 2 * * *  cd /srv/mathpro && sh scripts/respaldar.sh
+0 3 1 * *  cd /srv/mathpro && docker compose exec -T backend python manage.py depurar_datos
+```
+
+En Windows, crea las mismas en el Programador de tareas. Sin `generar_alertas` no se detecta a quien deja de ingresar.
+
+## Lista de comprobación
+
+- [ ] `ENTORNO=produccion` y claves nuevas, distintas de las del ejemplo
+- [ ] Se entra por HTTPS y HTTP redirige
+- [ ] `docker compose exec backend python manage.py check --deploy`: solo son esperables los avisos `drf_spectacular.W001` (documentación de la API) y `security.W005`, `W008` y `W021` (la redirección la hace el proxy; subdominios y lista de precarga de HSTS dependen de tu dominio)
+- [ ] No existen cuentas `*.demo`
+- [ ] Puertos 5433 y 8080 inaccesibles desde fuera
+- [ ] Respaldo creado **y restaurado** en otro equipo
+- [ ] Preguntas y lecciones aprobadas por docentes, y *Impedir evaluaciones con preguntas sin aprobar* activado
+- [ ] Autorizaciones reunidas y plazo de conservación acordado
+- [ ] Si se activa la IA del tutor: informada a la institución y a las familias
+
+## Tutor con IA (opcional)
+
+Define `TUTOR_PROVEEDOR` y `TUTOR_API_KEY` y reinicia con `docker compose up -d`. Se envían el tema, el nivel y la consulta después de quitar nombre, usuario, correo y números largos. Esa limpieza reduce el riesgo, pero no puede reconocer todo lo que alguien escriba. Si el proveedor falla, responde el tutor por reglas. Tiene costo según el proveedor.

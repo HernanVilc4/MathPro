@@ -1,0 +1,241 @@
+"""Práctica, memoria de errores, repasos, gamificación, alertas, lecciones y tutor."""
+from datetime import timedelta
+from unittest import mock
+
+import pytest
+from django.utils import timezone
+
+from aprendizaje import alertas, gamificacion, servicios, tiempo, tutor
+from aprendizaje.models import Alerta, ErrorAprendizaje, Practica, SesionAprendizaje
+from contenidos.models import Desempeno, Leccion
+
+from .conftest import correcta, incorrecta, practicar, rendir
+
+
+@pytest.fixture
+def ana(colegio):
+    rendir(colegio.ana, colegio.aplicacion("pretest"), 20)
+    return colegio.ana
+
+
+def en(dias):
+    """Viaja `dias` hacia adelante."""
+    destino = timezone.now() + timedelta(days=dias)
+    return mock.patch("django.utils.timezone.now", lambda: destino)
+
+
+def test_flujo_de_respuesta_incorrecta(ana, colegio, api):
+    """Primer fallo: mensaje y pista sin revelar la respuesta. Segundo: procedimiento completo."""
+    c = api(ana.usuario)
+    p = c.post("/api/mi/practicas", {"desempeno": "C1.2", "dificultad": 1}, format="json").json()
+    assert len(p["ejercicios"]) == 10 and all("solucion" not in e for e in p["ejercicios"])
+    e = servicios.EjercicioPractica.objects.get(pk=p["ejercicios"][0]["id"])
+    r = c.post(f"/api/mi/ejercicios/{e.pk}/responder", incorrecta(e.version), format="json").json()
+    assert r["correcta"] is False and r["ejercicio"]["pistas"] and "solucion" not in r["ejercicio"]
+    r = c.post(f"/api/mi/ejercicios/{e.pk}/responder", incorrecta(e.version), format="json").json()
+    assert r["ejercicio"]["estado"] == "no_resuelto" and r["ejercicio"]["solucion"]["procedimiento"]
+    assert c.post(f"/api/mi/ejercicios/{e.pk}/responder", correcta(e.version), format="json").status_code == 409
+    error = ana.errores.get()
+    assert (error.intentos, error.estado, error.programados.get().fecha) == (2, "pendiente", timezone.localdate() + timedelta(days=1))
+
+
+def test_resultados_separados_y_pistas_sin_castigo(ana):
+    d = Desempeno.objects.get(codigo="C1.1")
+    p = servicios.crear_practica(ana, d, "independiente", 3)  # lo básico no premia si ya domina el tema
+    solo, con_pista, corregido = p.ejercicios.select_related("version")[:3]
+    r = servicios.responder(ana, solo.pk, **correcta(solo.version))
+    assert r["ejercicio"]["estado"] == "primer_intento" and r["xp"] > 0
+    servicios.pedir_pista(ana, con_pista.pk)
+    r = servicios.responder(ana, con_pista.pk, **correcta(con_pista.version))
+    con_pista.refresh_from_db()
+    assert r["ejercicio"]["estado"] == "con_ayuda" and con_pista.acerto_primera, "pedir pista no cuenta como error"
+    servicios.responder(ana, corregido.pk, **incorrecta(corregido.version))
+    r = servicios.responder(ana, corregido.pk, **correcta(corregido.version))
+    corregido.refresh_from_db()
+    assert r["ejercicio"]["estado"] == "con_ayuda" and corregido.acerto_primera is False
+
+
+def test_practica_abierta_se_continua(ana):
+    d = Desempeno.objects.get(codigo="C3.1")
+    assert servicios.crear_practica(ana, d, "independiente") == servicios.crear_practica(ana, d, "independiente")
+
+
+@pytest.mark.parametrize("aciertos, accion", [(3, "refuerzo"), (6, "practica"), (9, "avanzar"), (10, "reto")])
+def test_decisiones_del_motor_quedan_registradas(ana, aciertos, accion):
+    r = practicar(ana, "C1.3", aciertos, dificultad=1)
+    assert r["decision"]["accion"] == accion
+    guardada = ana.recomendaciones.filter(vigente=True, desempeno__codigo="C1.3").get()
+    assert guardada.accion == accion and guardada.motivo and guardada.datos["aciertos"] == aciertos
+    assert ana.repasos.filter(desempeno__codigo="C1.3", error=None).exists() == (accion in ("avanzar", "reto"))
+
+
+def test_tres_desaprobadas_alertan_sin_bloquear(ana):
+    practicar(ana, "C2.1", 2)
+    practicar(ana, "C2.1", 2)
+    assert not ana.alertas.filter(tipo="desaprobadas").exists()
+    assert not servicios.lecciones_visibles(ana).filter(es_alternativa=True, unidad__desempeno__codigo="C2.2").exists()
+    r = practicar(ana, "C2.1", 2)
+    assert r["decision"]["accion"] == "alternativa"
+    alerta = ana.alertas.get(tipo="desaprobadas")
+    assert alerta.prioridad == Alerta.Prioridad.ALTA and alerta.desempeno.codigo == "C2.1" and alerta.recomendacion
+    assert servicios.lecciones_visibles(ana).filter(es_alternativa=True, unidad__desempeno__codigo="C2.1").exists()
+    practicar(ana, "C2.1", 2)
+    assert ana.alertas.filter(tipo="desaprobadas").count() == 1, "no se duplica"
+    practicar(ana, "C2.1", 10)
+    alerta.refresh_from_db()
+    assert alerta.estado == "resuelta", "se cierra al superar la dificultad"
+    assert practicar(ana, "C4.1", 10)["decision"], "puede seguir con otros temas"
+
+
+def test_error_superado_requiere_dias_distintos(ana):
+    practicar(ana, "C1.4", 9, dificultad=1)
+    error = ana.errores.get()
+    practicar(ana, "C1.4", 10, "repaso")
+    error.refresh_from_db()
+    assert error.estado == "pendiente", "repasar el mismo día no basta"
+    with en(1):
+        assert servicios.repasos_para_hoy(ana)
+        practicar(ana, "C1.4", 10, "repaso")
+    error.refresh_from_db()
+    assert (error.estado, error.repasos_correctos) == ("en_repaso", 1)
+    with en(5):
+        practicar(ana, "C1.4", 10, "repaso")
+    error.refresh_from_db()
+    assert error.estado == "superado"
+    repaso = error.programados.get(realizado=None)
+    assert repaso.etapa == 2, "sigue el calendario 1, 3, 7, 14 y 30 días"
+    with en(30):
+        practicar(ana, "C1.4", 0, "repaso")
+    error.refresh_from_db()
+    assert error.estado == "pendiente" and error.programados.get(realizado=None).etapa == 0, "fallar reinicia el ciclo"
+
+
+def test_repaso_usa_un_ejercicio_equivalente_distinto(ana):
+    practicar(ana, "C1.2", 9, dificultad=1)
+    error = ana.errores.select_related("pregunta").get()
+    with en(2):
+        p = servicios.crear_practica(ana, error.desempeno, "repaso")
+    ejercicio = p.ejercicios.select_related("version__pregunta").get(error=error)
+    assert ejercicio.version.pregunta != error.pregunta and ejercicio.version.pregunta.familia == error.pregunta.familia
+
+
+def test_puntos_finitos_por_pregunta_y_por_dia(colegio):
+    ana = colegio.ana
+    rendir(ana, colegio.aplicacion("pretest"), 0)  # con un pretest alto en C4.3, lo básico ya no premiaría
+    practicar(ana, "C4.3", 10, dificultad=1)
+    movimientos = ana.movimientos_xp.filter(clave__startswith="preg:")
+    assert movimientos.count() == 10
+    assert gamificacion.otorgar(ana, 5, "Repetido", movimientos.first().clave) == 0
+    for codigo in ("C3.1", "C3.2", "C3.3", "C3.4", "C3.5"):
+        practicar(ana, codigo, 10, dificultad=3)
+    total = sum(ana.movimientos_xp.filter(clave__startswith="preg:").values_list("puntos", flat=True))
+    assert total <= 250
+
+
+@pytest.mark.parametrize("xp, nivel", [(0, 1), (99, 1), (100, 2), (299, 2), (300, 3), (600, 4), (1000, 5)])
+def test_niveles_de_experiencia(xp, nivel):
+    assert gamificacion.nivel_de(xp)["nivel"] == nivel
+
+
+def test_avatar_solo_con_piezas_desbloqueadas(ana, api):
+    c = api(ana.usuario)
+    assert c.patch("/api/mi/perfil", {"avatar": {"figura": "circulo", "color": "verde", "accesorio": "ninguno"}}, format="json").status_code == 200
+    assert c.patch("/api/mi/perfil", {"avatar": {"figura": "circulo", "color": "verde", "accesorio": "corona"}}, format="json").status_code == 400
+
+
+def test_leccion_guarda_avance_y_solo_el_servidor_marca_practicas(ana, api):
+    c = api(ana.usuario)
+    le = Leccion.objects.get(unidad__desempeno__codigo="C2.4", es_alternativa=False)
+    datos = c.get(f"/api/mi/lecciones/{le.pk}").json()
+    assert datos["explicacion"] and len(datos["ejemplos"]) == 3 and datos["simulador"] == "balanza" and datos["validada"] is False
+    assert c.post(f"/api/mi/lecciones/{le.pk}/paso", {"paso": "guiada"}, format="json").status_code == 400
+    for paso in servicios.PASOS_LECTURA:
+        c.post(f"/api/mi/lecciones/{le.pk}/paso", {"paso": paso}, format="json")
+    c.post("/api/mi/laboratorio", {"simulador": "balanza", "reto": "reto-1", "desempeno": "C2.4"}, format="json")
+    for tipo in ("guiada", "independiente", "corta"):
+        practicar(ana, "C2.4", 10, tipo)
+    datos = c.get(f"/api/mi/lecciones/{le.pk}").json()
+    assert datos["porcentaje"] == 100 and len(datos["hechos"]) == 9
+
+
+def test_laboratorio_premia_una_vez_y_rechaza_datos_inventados(ana, api):
+    c = api(ana.usuario)
+    datos = {"simulador": "balanza", "reto": "reto-1", "desempeno": "C2.4"}
+    assert c.post("/api/mi/laboratorio", datos, format="json").json()["xp"] == 10
+    assert c.post("/api/mi/laboratorio", datos, format="json").json()["xp"] == 0
+    assert c.get("/api/mi/laboratorio").json() == {"balanza": ["reto-1"]}
+    assert c.post("/api/mi/laboratorio", {**datos, "simulador": "inventado"}, format="json").status_code == 400
+
+
+def test_tiempo_activo_se_limita_al_transcurrido(ana, api):
+    c = api(ana.usuario)
+    c.post("/api/mi/latido", {"segundos": 5000, "contexto": "practica"}, format="json")
+    c.post("/api/mi/latido", {"segundos": 5000, "contexto": "practica"}, format="json")
+    assert SesionAprendizaje.objects.get(estudiante=ana).segundos <= tiempo.MAXIMO_POR_LATIDO + 3
+    assert c.post("/api/mi/latido", {"segundos": -5}, format="json").status_code == 400
+    with en(1):
+        tiempo.registrar(ana, 30, "leccion")
+    assert ana.sesiones.count() == 2 and ana.sesiones.filter(cerrada=True).count() == 1
+
+
+def test_alertas_de_calendario_sin_duplicar_y_con_cierre(colegio):
+    luis = colegio.luis
+    type(luis.usuario).objects.filter(pk=luis.usuario_id).update(last_login=timezone.now() - timedelta(days=8))
+    luis.usuario.refresh_from_db()
+    from cuentas.models import Estudiante
+
+    todos = Estudiante.objects.filter(pk=luis.pk)
+    alertas.evaluar(todos, forzar=True)
+    alertas.evaluar(todos, forzar=True)
+    assert sorted(luis.alertas.values_list("tipo", flat=True)) == ["evaluacion", "inactividad"]
+    type(luis.usuario).objects.filter(pk=luis.usuario_id).update(last_login=timezone.now())
+    rendir(luis, colegio.aplicacion("pretest"))
+    alertas.evaluar(todos, forzar=True)
+    assert set(luis.alertas.values_list("estado", flat=True)) == {"resuelta"}
+
+
+def test_tutor_por_reglas(ana, api):
+    c = api(ana.usuario)
+    for texto in [*tutor.SUGERENCIAS, "hola", "no entiendo nada"]:
+        r = c.post("/api/mi/tutor/preguntar", {"desempeno": "C2.4", "texto": texto}, format="json")
+        assert r.status_code == 200 and r.json()["texto"] and r.json()["modo"] == "reglas", texto
+    p = servicios.crear_practica(ana, Desempeno.objects.get(codigo="C2.4"), "independiente")
+    e = p.ejercicios.select_related("version").first()
+    r = c.post("/api/mi/tutor/preguntar", {"desempeno": "C2.4", "texto": "dame una pista", "ejercicio": e.pk}, format="json").json()
+    assert e.version.pistas[0] in r["texto"]
+    e.refresh_from_db()
+    assert e.pistas_usadas == 1, "la pista del tutor se registra igual que en el ejercicio"
+
+
+def test_tutor_con_ia_no_envia_datos_personales_y_se_recupera_de_fallas(ana, settings):
+    settings.TUTOR_PROVEEDOR, settings.TUTOR_API_KEY = "anthropic", "clave-falsa"
+    enviado = {}
+
+    def proveedor(sistema, mensajes):
+        enviado.update(sistema=sistema, mensajes=mensajes)
+        return "Pensemos juntos."
+
+    d, u = Desempeno.objects.get(codigo="C1.1"), ana.usuario
+    with mock.patch.dict(tutor.proveedores.PROVEEDORES, anthropic=proveedor):
+        r = tutor.responder(ana, d, f"Soy {u.first_name}, mi correo es ana@correo.pe y mi DNI 71234567. ¿Qué es 3/4?")
+    assert r["modo"] == "ia"
+    cuerpo = str(enviado).lower()
+    assert not [x for x in (u.first_name.lower(), u.username, "ana@correo.pe", "71234567") if x in cuerpo] and "3/4" in cuerpo
+
+    def caido(sistema, mensajes):
+        raise tutor.proveedores.ProveedorNoDisponible("sin red")
+
+    with mock.patch.dict(tutor.proveedores.PROVEEDORES, anthropic=caido):
+        r = tutor.responder(ana, d, "Explícame el tema")
+    assert r["modo"] == "reglas" and r["aviso"] and r["texto"]
+
+
+def test_dominio_exige_evidencia_para_completar_la_ruta(ana):
+    paso = lambda: ana.ruta.get(desempeno__codigo="C1.1").estado  # noqa: E731
+    practicar(ana, "C1.1", 3, "guiada")
+    assert paso() != "completado", "la práctica guiada no demuestra dominio"
+    practicar(ana, "C1.1", 10)
+    practicar(ana, "C1.1", 10)
+    assert paso() == "completado"
+    assert Practica.objects.filter(estudiante=ana, fin=None).count() == 0
+    assert ErrorAprendizaje.objects.filter(estudiante=ana).count() == 0

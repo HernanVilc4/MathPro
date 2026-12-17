@@ -1,0 +1,54 @@
+# Manual del estudiante
+
+## Entrar por primera vez
+
+1. Abre la dirección que te dio tu docente y escribe tu usuario y tu contraseña temporal.
+2. Crea una contraseña propia de 8 caracteres o más. No la compartas.
+3. Haz el **examen diagnóstico**: 40 preguntas para saber por dónde empezar. No necesitas estudiar antes y no es para ponerte una nota de castigo.
+
+¿Olvidaste tu contraseña? Toca **Olvidé mi contraseña**, escribe tu usuario y avisa a tu docente: te dará una temporal.
+
+## Rendir un examen
+
+- Cada respuesta se guarda sola. Si se va la luz o se cierra el navegador, vuelve a entrar y sigues donde te quedaste. **El tiempo sigue corriendo.**
+- Puedes ir y volver entre preguntas y usar **Marcar para revisar**.
+- Escribe los decimales con punto o con coma: `2.5` y `2,5` valen igual. También sirven fracciones como `3/4`.
+- Mientras rindes no hay pistas, lecciones ni tutor.
+- Al tocar **Entregar** verás si dejaste preguntas en blanco. Después ya no puedes cambiar nada.
+
+## Tu espacio
+
+| Sección | Para qué sirve |
+|---|---|
+| **Inicio** | Lo que toca hoy, tu meta diaria, el reto del día y tu avance. |
+| **Mi ruta de aprendizaje** | Tus temas en el orden que más te conviene, con el motivo de cada uno. |
+| **Mis competencias** | Los 20 temas y tu nivel en cada uno. |
+| **Mis lecciones** | Explicación, ejemplos paso a paso y ejercicios. «Otra forma de explicarlo» te da una segunda versión. |
+| **Practiquemos** | Ejercicios del tema que elijas, con respuesta inmediata. |
+| **Laboratorio matemático** | 20 simuladores para mover, armar y probar. |
+| **Mis errores** | Lo que fallaste, por qué, y los repasos que tocan hoy. |
+| **Evaluaciones** | Exámenes disponibles y resultados. |
+| **Mis logros** | Nivel, insignias, misiones y piezas para tu avatar. |
+| **Mi progreso** | Cómo has avanzado y, al final, tu comparación antes y después. |
+| **Mi perfil** | Avatar, tema claro u oscuro y contraseña. |
+
+En el teléfono, las secciones que no caben abajo están en el botón de menú.
+
+## Practicar
+
+1. Responde. Si aciertas, sigues. Si no, tienes otra oportunidad con una orientación.
+2. ¿Te trabaste? **Pedir pista** no te quita puntos.
+3. Al cerrar cada ejercicio ves el procedimiento completo.
+4. Al final, la plataforma te propone qué hacer: repasar lo básico, practicar más, avanzar o aceptar un reto.
+
+Lo que fallas no se pierde: vuelve otro día con números distintos. Cuando lo resuelves bien en dos días diferentes, queda superado.
+
+**Nivel preliminar** significa que todavía has resuelto pocos ejercicios de ese tema.
+
+## El tutor
+
+El botón del tutor explica el tema, da ejemplos, muestra pasos, propone un ejercicio parecido o revisa tu último error. No escribas tu nombre, teléfono ni dirección.
+
+## Tus datos
+
+Tus resultados los ven tú, tus docentes y la administración de tu colegio. Tus compañeros no. No hay tablas de posiciones. El tiempo se cuenta solo mientras usas la plataforma y se pausa si la dejas quieta.

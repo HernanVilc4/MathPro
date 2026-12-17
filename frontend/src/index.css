@@ -1,0 +1,149 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+@import "@fontsource-variable/geist";
+@import "@fontsource-variable/lexend";
+@import "katex/dist/katex.min.css";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+    --font-heading: 'Lexend Variable', sans-serif;
+    --font-sans: 'Geist Variable', sans-serif;
+    --color-sidebar: var(--sidebar);
+    --color-exito: var(--exito);
+    --color-exito-suave: var(--exito-suave);
+    --color-aviso: var(--aviso);
+    --color-aviso-suave: var(--aviso-suave);
+    --color-peligro-suave: var(--peligro-suave);
+    --color-c1: var(--c1);
+    --color-c2: var(--c2);
+    --color-c3: var(--c3);
+    --color-c4: var(--c4);
+    --color-ring: var(--ring);
+    --color-input: var(--input);
+    --color-border: var(--border);
+    --color-destructive: var(--destructive);
+    --color-accent-foreground: var(--accent-foreground);
+    --color-accent: var(--accent);
+    --color-muted-foreground: var(--muted-foreground);
+    --color-muted: var(--muted);
+    --color-secondary-foreground: var(--secondary-foreground);
+    --color-secondary: var(--secondary);
+    --color-primary-foreground: var(--primary-foreground);
+    --color-primary: var(--primary);
+    --color-popover-foreground: var(--popover-foreground);
+    --color-popover: var(--popover);
+    --color-card-foreground: var(--card-foreground);
+    --color-card: var(--card);
+    --color-foreground: var(--foreground);
+    --color-background: var(--background);
+    --radius-sm: calc(var(--radius) * 0.6);
+    --radius-md: calc(var(--radius) * 0.8);
+    --radius-lg: var(--radius);
+    --radius-xl: calc(var(--radius) * 1.4);
+    --radius-2xl: calc(var(--radius) * 1.8);
+    --radius-3xl: calc(var(--radius) * 2.2);
+    --radius-4xl: calc(var(--radius) * 2.6);
+}
+
+:root {
+    --background: #f6f6fd;
+    --foreground: #1d1b3d;
+    --card: #ffffff;
+    --card-foreground: #1d1b3d;
+    --popover: #ffffff;
+    --popover-foreground: #1d1b3d;
+    --primary: #4338ca;
+    --primary-foreground: #ffffff;
+    --secondary: #dff5f1;
+    --secondary-foreground: #0b5c54;
+    --muted: #ededf8;
+    --muted-foreground: #5a5878;
+    --accent: #e8e7fb;
+    --accent-foreground: #3730a3;
+    --destructive: #c02636;
+    --border: #dcdbee;
+    --input: #b9b7d6;
+    --ring: #6366f1;
+    --radius: 0.75rem;
+    --sidebar: #ffffff;
+    --exito: #14743a;
+    --exito-suave: #e3f6e9;
+    --aviso: #a04906;
+    --aviso-suave: #fdf0dc;
+    --peligro-suave: #fde8ea;
+    --c1: #2563eb;
+    --c2: #9333ea;
+    --c3: #ea580c;
+    --c4: #16a34a;
+    --serie-pre: #0d9488;
+    --serie-actual: #d97706;
+    --serie-pos: #4f46e5;
+    --rejilla: #e4e3f1;
+    --calor: 67 56 202;
+}
+
+.dark {
+    --background: #0f1124;
+    --foreground: #eceafd;
+    --card: #171a33;
+    --card-foreground: #eceafd;
+    --popover: #1e2142;
+    --popover-foreground: #eceafd;
+    --primary: #9a9bfb;
+    --primary-foreground: #12122b;
+    --secondary: #14393c;
+    --secondary-foreground: #a5ebe1;
+    --muted: #20244a;
+    --muted-foreground: #b0aed3;
+    --accent: #292d5c;
+    --accent-foreground: #d6d5ff;
+    --destructive: #f88b93;
+    --border: #2d315b;
+    --input: #4a4f86;
+    --ring: #818cf8;
+    --sidebar: #14172e;
+    --exito: #5fd68a;
+    --exito-suave: #143524;
+    --aviso: #f6b45b;
+    --aviso-suave: #3a2a12;
+    --peligro-suave: #42202a;
+    --c1: #3b82f6;
+    --c2: #a855f7;
+    --c3: #f0712c;
+    --c4: #22b455;
+    --serie-pos: #818cf8;
+    --rejilla: #282c52;
+    --calor: 129 140 248;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html {
+    @apply font-sans;
+    scroll-behavior: smooth;
+  }
+  body {
+    @apply bg-background text-foreground antialiased;
+  }
+  h1, h2, h3 {
+    @apply font-heading;
+    text-wrap: balance;
+  }
+  button:not(:disabled), [role="button"]:not(:disabled) {
+    cursor: pointer;
+  }
+  .katex {
+    font-size: 1.08em;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, ::before, ::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}

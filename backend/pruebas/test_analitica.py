@@ -1,0 +1,153 @@
+"""Estadística contra valores conocidos, reportes y exportación anonimizada."""
+import csv
+import zipfile
+from io import BytesIO, StringIO
+
+import pytest
+from openpyxl import load_workbook
+from pypdf import PdfReader
+
+from analitica import estadistica as est
+from analitica.exportaciones import diccionario
+
+from .conftest import practicar, rendir
+
+
+def test_descriptivos_con_valores_conocidos():
+    """Conjunto clásico: media 5, varianza muestral 32/7."""
+    d = est.describir([2, 4, 4, 4, 5, 5, 7, 9])
+    assert (d["n"], d["media"], d["mediana"], d["moda"], d["minimo"], d["maximo"]) == (8, 5, 4.5, [4], 2, 9)
+    assert d["varianza"] == pytest.approx(32 / 7, abs=1e-3) and d["desviacion"] == pytest.approx((32 / 7) ** 0.5, abs=1e-3)
+
+
+def test_ausentes_no_son_cero_y_casos_limite():
+    assert est.describir([10, None, 20])["media"] == 15
+    vacio = est.describir([None])
+    assert vacio["n"] == 0 and vacio["media"] is None and vacio["moda"] == []
+    uno = est.describir([12])
+    assert uno["media"] == 12 and uno["desviacion"] is None
+    assert est.describir([1, 2, 3])["moda"] == [], "sin repeticiones no hay moda"
+    assert est.describir([1, 1, 2, 2])["moda"] == [1, 2]
+
+
+def test_frecuencias_incluyen_el_maximo():
+    f = est.frecuencias([0, 1.5, 2, 19, 20, None])
+    assert [x["frecuencia"] for x in f] == [2, 1, 0, 0, 0, 0, 0, 0, 0, 2] and f[-1]["acumulada"] == 5
+
+
+def test_correlacion():
+    assert est.correlacion([1, 2, 3, 4], [2, 4, 6, 8]) == {"r": 1.0, "n": 4}
+    assert est.correlacion([1, 2, 3], [3, 2, 1])["r"] == -1
+    assert est.correlacion([1, 2, 3, 4, 5], [2, 1, 4, 3, 5])["r"] == 0.8
+    assert est.correlacion([1, None, 3], [1, 2, 3]) == {"r": None, "n": 2}
+    assert est.correlacion([5, 5, 5], [1, 2, 3])["r"] is None
+
+
+@pytest.fixture
+def con_datos(colegio):
+    """Ana: 10 → 15. Luis: solo pretest con 5."""
+    rendir(colegio.ana, colegio.aplicacion("pretest"), 20)
+    rendir(colegio.luis, colegio.aplicacion("pretest"), 10)
+    colegio.seccion.aplicaciones.update(habilitada=True)
+    practicar(colegio.ana, "C1.1", 8)
+    rendir(colegio.ana, colegio.aplicacion("postest"), 30)
+    type(colegio.ana).objects.filter(pk=colegio.ana.pk).update(grupo="experimental")
+    return colegio
+
+
+def test_panel_coincide_con_los_datos(con_datos, api, django_assert_max_num_queries):
+    c = api(con_datos.docente)
+    c.get("/api/panel")
+    with django_assert_max_num_queries(45):
+        p = c.get("/api/panel").json()
+    i = p["indicadores"]
+    assert (i["estudiantes"], i["pretest"], i["postest"], i["mejora"], i["con_ambos"]) == (2, 7.5, 15, 5, 1)
+    assert len(p["radar"]) == 4 and len(p["desempenos"]) == 20 and sum(p["niveles"].values()) == 2
+    assert (p["secciones"][0]["pre"], p["secciones"][0]["pos"]) == (37.5, 75), "en porcentaje, como el dominio"
+    ana = next(e for e in p["estudiantes"] if e["id"] == con_datos.ana.pk)
+    assert (ana["ejercicios"], ana["porcentaje_aciertos"]) == (10, 80)
+    assert sum(s["ejercicios"] for s in p["semanas"]) == 10
+
+
+def test_filtros_del_panel(con_datos, api):
+    c = api(con_datos.docente)
+    total = lambda **q: len(c.get("/api/panel", q).json()["estudiantes"])  # noqa: E731
+    assert total(grupo="experimental") == 1 and total(seccion=con_datos.seccion.pk) == 2 and total(estudiante=con_datos.luis.pk) == 1
+    p = c.get("/api/panel", {"competencia": "C2"}).json()
+    assert [r["codigo"] for r in p["radar"]] == ["C2"] and len(p["desempenos"]) == 5
+    assert all(e["ejercicios"] == 0 for e in p["estudiantes"]), "la práctica fue de C1"
+    futuro = c.get("/api/panel", {"desde": "2090-01-01", "hasta": "2090-02-01"}).json()
+    assert all(e["ejercicios"] == 0 for e in futuro["estudiantes"])
+    assert c.get("/api/panel", {"desde": "ayer"}).status_code == 400 and c.get("/api/panel", {"seccion": "x' OR 1=1"}).status_code == 400
+
+
+def test_investigacion_separa_completos_e_incompletos(con_datos, api):
+    r = api(con_datos.docente).get("/api/investigacion").json()
+    assert (r["total"], r["completos"], r["incompletos"]) == (2, 1, 1)
+    assert r["descriptivos"]["pos_nota"]["n"] == 1 and r["descriptivos"]["pre_nota"]["media"] == 7.5
+    assert r["pareados"]["pre_nota"]["media"] == 10, "la comparación usa solo a quien rindió ambas pruebas"
+    assert r["mejora"]["incremento_relativo"] == 50 and len(r["correlaciones"]["valores"]) == 8
+    assert {g["grupo"] for g in r["grupos"]} == {"experimental", "sin_asignar"}
+
+
+def test_exportacion_anonima(con_datos, api):
+    c, variables = api(con_datos.docente), [v for v, *_ in diccionario()]
+    assert len(variables) == len(set(variables)) and all(len(v) <= 64 for v in variables)
+    contenido = c.get("/api/investigacion/exportar/csv").content
+    filas = list(csv.DictReader(StringIO(contenido.decode("utf-8-sig"))))
+    assert len(filas) == 2 and list(filas[0]) == variables
+    por_codigo = {f["codigo"]: f for f in filas}
+    ana, luis = por_codigo[con_datos.ana.codigo_anonimo], por_codigo[con_datos.luis.codigo_anonimo]
+    assert (ana["completo"], float(ana["dif_nota"]), float(ana["dif_pp"])) == ("1", 5, 25)
+    assert luis["completo"] == "0" and luis["pos_nota"] == "" and luis["pos_c1_1"] == "", "ausente queda vacío"
+    libro = load_workbook(BytesIO(c.get("/api/investigacion/exportar/xlsx").content))
+    assert libro.sheetnames == ["Datos", "Descriptivos", "Comparación", "Correlaciones", "Diccionario", "Notas"]
+    assert libro["Datos"].max_row == 3 and libro["Diccionario"].max_row == len(variables) + 1
+    paquete = zipfile.ZipFile(BytesIO(c.get("/api/investigacion/exportar/spss").content))
+    sintaxis = paquete.read("importar_en_spss.sps").decode("utf-8-sig")
+    assert all(f"  {v} " in sintaxis for v in variables)
+    texto = contenido.decode() + sintaxis + str([list(h.values) for h in libro])
+    for e in (con_datos.ana, con_datos.luis):
+        assert e.usuario.username not in texto and e.usuario.last_name not in texto
+
+
+def test_reportes(con_datos, api):
+    c = api(con_datos.docente)
+    r = c.get(f"/api/reportes/individual/{con_datos.ana.pk}")
+    assert r["Content-Type"] == "application/pdf"
+    texto = "".join(p.extract_text() for p in PdfReader(BytesIO(r.content)).pages)
+    assert str(con_datos.ana) in texto and "+25" in texto and all(f"C{i}.{j}" in texto for i in range(1, 5) for j in range(1, 6))
+    texto = "".join(p.extract_text() for p in PdfReader(BytesIO(c.get("/api/reportes/grupal/pdf").content)).pages)
+    assert "7.5" in texto and str(con_datos.luis) in texto and "Sin dato" in texto
+    libro = load_workbook(BytesIO(c.get("/api/reportes/grupal/xlsx").content))
+    assert libro["Estudiantes"].max_row == 3 and libro["Competencias"]._charts
+    solo_ana = load_workbook(BytesIO(c.get("/api/reportes/grupal/xlsx", {"grupo": "experimental"}).content))
+    assert solo_ana["Estudiantes"].max_row == 2, "el reporte respeta los filtros"
+    assert c.get("/api/reportes/grupal/pdf", {"grupo": "control"}).status_code == 400
+
+
+def test_ficha_y_acciones_del_docente(con_datos, api):
+    c, pk = api(con_datos.docente), con_datos.ana.pk
+    f = c.get(f"/api/estudiantes/{pk}/ficha").json()
+    assert f["comparacion"]["diferencia"] == 5 and len(f["matriz"]) == 20 and f["resumen"]["ejercicios"] == 10 and f["resumen"]["correctos"] == 8
+    assert len(c.get(f"/api/estudiantes/{pk}/errores").json()) == 2
+    r = c.put(f"/api/estudiantes/{pk}/ruta", {"orden": ["C4.5", "C3.2"], "motivo": "Lo veremos en clase"}, format="json").json()
+    pendientes = [p for p in r if p["estado"] != "completado"]
+    assert [p["codigo"] for p in pendientes[:2]] == ["C4.5", "C3.2"] and pendientes[0]["fijado"] and pendientes[0]["motivo"] == "Lo veremos en clase"
+    assert not any(p["fijado"] for p in c.delete(f"/api/estudiantes/{pk}/ruta").json())
+    assert c.post(f"/api/estudiantes/{pk}/recomendaciones", {"desempeno": "C1.1", "mensaje": "Repasa con la regla graduada"}, format="json").status_code == 201
+    vigente = [x for x in c.get(f"/api/estudiantes/{pk}/ficha").json()["recomendaciones"] if x["vigente"] and x["desempeno"] == "C1.1"]
+    assert len(vigente) == 1 and vigente[0]["accion"] == "docente"
+    alerta = c.get("/api/alertas").json()["results"]
+    assert all(a["estado"] == "pendiente" for a in alerta)
+
+
+def test_asignacion_se_completa_al_practicar(con_datos, api):
+    c = api(con_datos.docente)
+    a = c.post("/api/asignaciones", {"desempeno": "C1.2", "tipo": "recuperacion", "dificultad": 1, "vence": "2090-01-01T00:00:00Z", "estudiantes": [con_datos.ana.pk]}, format="json").json()
+    e = api(con_datos.ana.usuario)
+    mia = e.get("/api/mi/inicio").json()["asignaciones"][0]
+    p = e.post("/api/mi/practicas", {"asignacion": mia["id"]}, format="json").json()
+    assert p["tipo"] == "recuperacion"
+    practicar(con_datos.ana, "C1.2", 10, "recuperacion")
+    assert c.get(f"/api/asignaciones/{a['id']}").json()["completadas"] == 1
