@@ -7,6 +7,7 @@ from django.db.models import Max, Q
 from contenidos.generadores import plantillas_de, producir
 from contenidos.generadores.base import PLANTILLAS
 from contenidos.models import Desempeno, EstadoRevision, Pregunta
+from contenidos.pasos import por_pasos
 from contenidos.servicios import guardar_ejercicio
 
 # shortcut: tope de ejercicios por desempeño y dificultad; subirlo si una sección agota las variantes.
@@ -62,6 +63,21 @@ def elegir(estudiante, desempeno, dificultad, cantidad, excluir=()):
         repetidas = sorted((p for p in consulta if p.pk in vistas and p.pk not in ya), key=lambda p: vistas[p.pk])
         elegidas += repetidas[:faltan]
     return elegidas
+
+
+def con_pasos(estudiante, desempeno, cantidad):
+    """Para la práctica guiada: ejercicios básicos o intermedios que se resuelven por pasos; primero los no vistos.
+
+    Los intermedios entran porque en varios desempeños los básicos no tienen cálculos intermedios.
+    """
+    vistas = set(estudiante.practicas.values_list("ejercicios__version__pregunta", flat=True))
+    candidatas = [
+        p for p in _disponibles(estudiante, desempeno).filter(dificultad__lte=2)
+        if p.version_actual and por_pasos(p.version_actual.procedimiento)
+    ]
+    random.shuffle(candidatas)
+    candidatas.sort(key=lambda p: (p.pk in vistas, p.dificultad))
+    return candidatas[:cantidad]
 
 
 def equivalente(estudiante, pregunta, excluir=()):

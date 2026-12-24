@@ -49,4 +49,13 @@ export const plural = (n: number, uno: string, varios = `${uno}s`) => `${num(n, 
 
 export const NIVELES: Record<Nivel, string> = { inicial: 'Nivel inicial', en_proceso: 'En proceso', logrado: 'Logrado', destacado: 'Destacado' }
 export const DIFICULTADES: Record<number, string> = { 1: 'Básico', 2: 'Intermedio', 3: 'Avanzado' }
+/** Qué es cada tipo de práctica, dicho para el estudiante. */
+export const PRACTICAS: Record<string, string> = {
+  guiada: 'Ejercicios básicos, paso a paso y con todas las pistas a la vista. Es para aprender.',
+  independiente: 'Resuelve por tu cuenta. Puedes pedir pistas cuando las necesites.',
+  corta: 'Comprueba lo aprendido, sin pistas y con un solo intento. No afecta tus exámenes.',
+  repaso: 'Ejercicios parecidos a los que fallaste antes, con otros números.',
+  recuperacion: 'Tu docente la preparó para reforzar este tema.',
+  reto: 'Ejercicios más difíciles, para cuando ya dominas el tema.',
+}
 export const GRUPOS: Record<string, string> = { sin_asignar: 'Sin asignar', experimental: 'Experimental', control: 'Control' }

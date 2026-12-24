@@ -151,6 +151,7 @@ class EjercicioPractica(models.Model):
     estado = models.CharField(max_length=14, choices=Estado.choices, default=Estado.PENDIENTE)
     acerto_primera = models.BooleanField("primera respuesta correcta, con o sin pista", null=True)
     pistas_usadas = models.PositiveSmallIntegerField(default=0)
+    pasos = models.JSONField("intentos y acierto en cada valor intermedio de la práctica guiada", default=list, blank=True)
     error = models.ForeignKey("ErrorAprendizaje", models.SET_NULL, null=True, blank=True, related_name="repasos")
     resuelto = models.DateTimeField(null=True, blank=True, db_index=True)
 

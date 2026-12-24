@@ -34,7 +34,8 @@ function Portada({ datos: d }: { datos: DatosInicio }) {
         <path d="M60 160Q200 60 330 130T500 110v50z" fill="#0f766e" />
       </svg>
       <div className="relative grid gap-6 p-6 sm:grid-cols-[auto_1fr_auto] sm:items-center sm:p-8">
-        <Avatar avatar={d.avatar} className="size-20 sm:size-24" />
+        {/* En el celular el avatar ya está en la barra superior; aquí solo empujaría «Continuar» fuera de la pantalla. */}
+        <Avatar avatar={d.avatar} className="hidden size-24 sm:block" />
         <div className="max-w-xl">
           <h1 className="text-2xl font-semibold sm:text-3xl">{saludo}, {d.nombre}</h1>
           <p className="mt-2 text-indigo-100">{mensaje}</p>
@@ -67,7 +68,7 @@ export default function Inicio({ datos: d }: { datos: DatosInicio }) {
         <Panel titulo="Tu avance" className="grid content-start">
           <div className="flex flex-wrap items-center gap-5">
             <Anillo valor={d.progreso} etiqueta="Progreso general" />
-            <p className="min-w-32 flex-1 text-sm text-muted-foreground">Mide cuánto te acercas al nivel Logrado en los 20 desempeños. No es una nota.</p>
+            <p className="min-w-32 flex-1 text-sm text-muted-foreground">Cuánto te acercas a lograr los 20 temas. No es una nota.</p>
           </div>
           <div className="mt-5 grid gap-2 border-t pt-4">
             <p className="flex items-center justify-between text-sm"><span className="flex items-center gap-2"><Target className="size-4 text-primary" aria-hidden /> Meta de hoy</span><span className="tabular-nums">{d.minutos_hoy} de {d.meta_diaria} min</span></p>
@@ -119,8 +120,8 @@ export default function Inicio({ datos: d }: { datos: DatosInicio }) {
                 <IconoCompetencia codigo={c.codigo} />
                 <p className="font-medium">{COMPETENCIAS[c.codigo].nombre}</p>
               </div>
-              <Barra valor={c.dominio ?? 0} color={COMPETENCIAS[c.codigo].color} etiqueta={`Dominio en ${COMPETENCIAS[c.codigo].nombre}`} />
-              <p className="flex justify-between text-sm text-muted-foreground"><span>Dominio {porc(c.dominio)}</span><span>{c.logrados} de {c.total} logrados</span></p>
+              <Barra valor={c.dominio ?? 0} color={COMPETENCIAS[c.codigo].color} etiqueta={`Avance en ${COMPETENCIAS[c.codigo].nombre}`} />
+              <p className="flex justify-between text-sm text-muted-foreground"><span>Avance {porc(c.dominio)}</span><span>{c.logrados} de {c.total} logrados</span></p>
             </Link>
           ))}
         </div>

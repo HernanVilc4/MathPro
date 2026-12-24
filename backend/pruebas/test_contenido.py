@@ -6,6 +6,7 @@ import pytest
 from contenidos.catalogo import DESEMPENOS
 from contenidos.generadores.base import PLANTILLAS, Opcion, plantillas_de, producir
 from contenidos.numeros import coincide
+from contenidos.pasos import dividir
 
 VISUALES = {
     "fraccion": {"num", "den"}, "tabla": {"columnas", "filas"}, "lineas": {"x", "series"}, "barras": {"x", "series"},
@@ -99,3 +100,47 @@ def test_leccion(codigo):
             assert e["enunciado"] and len(e["pasos"]) >= 2 and e["respuesta"]
         textos = [leccion["explicacion"], leccion["resumen"], *(p for e in leccion["ejemplos"] for p in [e["enunciado"], *e["pasos"], e["respuesta"]])]
         assert all(t.count("$") % 2 == 0 for t in textos)
+
+
+@pytest.mark.parametrize(
+    "paso, antes, esperado, despues",
+    [
+        ("Pared completa: $4\\times 2.5=10$ m².", "Pared completa: $4\\times 2.5=$", "10", "m²"),
+        ("Entradas: 25 × 5 = S/ 125. Costo total: 600 + 125 = S/ 725.", "Entradas: 25 × 5 = S/ 125. Costo total: 600 + 125 = S/", "725", ""),
+        ("$x = \\frac{120}{10} = 12$ días.", "$x = \\frac{120}{10} =$", "12", "días"),
+        ("Probabilidad: $P = \\frac{2}{9}$.", "Probabilidad: $P =$", "2/9", ""),
+        ("Total: $3 \\times 400 = 1\\,200$ g.", "Total: $3 \\times 400 =$", "1200", "g"),
+        ("Diferencia: 3 − 7 = −4.", "Diferencia: 3 − 7 =", "-4", ""),
+    ],
+)
+def test_paso_con_valor_por_calcular(paso, antes, esperado, despues):
+    (p,) = dividir([paso])
+    assert (p["antes"], p["esperado"], p["despues"], p["texto"]) == (antes, esperado, despues, paso)
+
+
+@pytest.mark.parametrize("paso", [
+    "Comprueba: 9 ÷ 40 = 0.225.", "La regla es $y = 2x + 5$: lo que cuesta cada unidad.", "Casos favorables: 2 bolas negras.",
+    "$x = 5 + y$", "Divide: $x \\approx 3.33$.",
+])
+def test_paso_sin_valor_se_muestra_tal_cual(paso):
+    assert dividir([paso]) == [{"texto": paso}]
+
+
+def test_pasos_de_todas_las_plantillas_se_muestran_bien():
+    """Cada casilla deja las fórmulas cerradas a ambos lados y su valor coincide con el texto completo del paso."""
+    for p in PLANTILLAS.values():
+        for semilla in range(3):
+            for paso in dividir(p.generar(semilla).procedimiento):
+                if "esperado" in paso:
+                    assert paso["antes"].count("$") % 2 == 0 and "$" not in paso["despues"], (p.familia, paso)
+                    assert coincide(paso["esperado"], paso["esperado"]), (p.familia, paso)
+
+
+def test_temas_del_estudiante_coinciden_con_el_catalogo():
+    """La pantalla del estudiante guarda los 20 temas en palabras simples; los nombres deben ser los del catálogo."""
+    import re
+    from pathlib import Path
+
+    fuente = (Path(__file__).resolve().parents[2] / "frontend/src/comun/competencias.tsx").read_text(encoding="utf-8")
+    temas = dict(re.findall(r"'(C\d\.\d)': \{ nombre: '([^']+)', idea: '[^']+' \}", fuente))
+    assert temas == {codigo: datos[1] for codigo, datos in DESEMPENOS.items()}

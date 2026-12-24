@@ -267,6 +267,11 @@ def responder(request, pk):
     return Response(servicios.responder(estudiante_habilitado(request), pk, alternativa, str(request.data.get("valor") or "")))
 
 
+@endpoint(["POST"], EsEstudiante, resumen="Comprobar un paso de la práctica guiada", etiqueta=ETIQUETA)
+def paso(request, pk):
+    return Response(servicios.responder_paso(estudiante_habilitado(request), pk, str(request.data.get("valor") or "")))
+
+
 @endpoint(["POST"], EsEstudiante, resumen="Pedir una pista", etiqueta=ETIQUETA)
 def pista(request, pk):
     return Response(servicios.pedir_pista(estudiante_habilitado(request), pk))

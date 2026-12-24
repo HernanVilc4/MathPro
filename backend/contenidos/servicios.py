@@ -122,6 +122,9 @@ def calificar(version, alternativa_id=None, valor=""):
 
 
 def exigir_numero(version, valor):
-    """En la práctica conviene avisar de un texto que no es un número en lugar de contarlo como error."""
-    if version.respuesta and not leer(valor or ""):
+    """En la práctica conviene avisar de un texto que no es un número en lugar de contarlo como error.
+
+    Sin versión siempre se espera un número: así es en los pasos de la práctica guiada.
+    """
+    if (version is None or version.respuesta) and not leer(valor or ""):
         raise ValidationError({"valor": "Escribe un número, un decimal o una fracción. Por ejemplo: 12, 3.5 o 7/2."})

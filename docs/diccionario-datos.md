@@ -474,6 +474,7 @@ Decisión del motor adaptativo, con la regla aplicada, el motivo y los datos que
 | `estado` | varchar(14) | Sí | Valores: `pendiente` (Pendiente), `primer_intento` (Correcto al primer intento), `con_ayuda` (Correcto con ayuda), `no_resuelto` (No resuelto) |
 | `acerto_primera` | boolean | No | Primera respuesta correcta, con o sin pista |
 | `pistas_usadas` | smallint | Sí | Pistas mostradas antes de resolver |
+| `pasos` | jsonb | No | Intentos y acierto en cada valor intermedio de la práctica guiada |
 | `error_id` | bigint | No | Referencia a `aprendizaje_erroraprendizaje`, queda vacío si se elimina |
 | `resuelto` | timestamp with time zone | No | Momento en que se cerró el ejercicio |
 

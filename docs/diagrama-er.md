@@ -416,6 +416,7 @@ erDiagram
         varchar estado
         boolean acerto_primera
         smallint pistas_usadas
+        jsonb pasos
         bigint error_id FK
         timestamp_with_time_zone resuelto
     }

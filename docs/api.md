@@ -42,7 +42,7 @@ Siempre actúan sobre quien inició sesión.
 | `GET /mi/inicio`, `/mi/ruta`, `/mi/progreso`, `/mi/logros`, `/mi/comparacion` | Pantallas de seguimiento |
 | `GET /mi/lecciones`, `/mi/lecciones/{id}` · `POST /mi/lecciones/{id}/paso` | Lecciones y avance |
 | `GET·POST /mi/practicas` · `GET /mi/practicas/{id}` | Crear y continuar prácticas |
-| `POST /mi/ejercicios/{id}/responder`, `/mi/ejercicios/{id}/pista` | Resolver |
+| `POST /mi/ejercicios/{id}/responder`, `/mi/ejercicios/{id}/pista`, `/mi/ejercicios/{id}/paso` | Resolver; `paso` comprueba el valor intermedio que toca en la práctica guiada |
 | `GET /mi/errores` | Errores y repasos |
 | `GET /mi/evaluaciones` · `POST /mi/evaluaciones/{id}/iniciar` | Evaluaciones disponibles |
 | `GET /mi/intentos/{id}` · `POST …/responder`, `…/entregar` | Rendir |

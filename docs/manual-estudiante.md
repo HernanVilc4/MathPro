@@ -39,11 +39,14 @@ En el teléfono, las secciones que no caben abajo están en el botón de menú.
 1. Responde. Si aciertas, sigues. Si no, tienes otra oportunidad con una orientación.
 2. ¿Te trabaste? **Pedir pista** no te quita puntos.
 3. Al cerrar cada ejercicio ves el procedimiento completo.
-4. Al final, la plataforma te propone qué hacer: repasar lo básico, practicar más, avanzar o aceptar un reto.
+4. En la **práctica guiada**, muchos ejercicios se resuelven **paso a paso**: escribes el resultado de cada cálculo y la plataforma te dice si está bien antes de mostrarte el siguiente. Si te equivocas dos veces en un paso, te muestra ese valor y sigues. Puedes escribir tu respuesta final cuando quieras.
+5. Al final, la plataforma te propone qué hacer: repasar lo básico, practicar más, avanzar o aceptar un reto.
 
 Lo que fallas no se pierde: vuelve otro día con números distintos. Cuando lo resuelves bien en dos días diferentes, queda superado.
 
-**Nivel preliminar** significa que todavía has resuelto pocos ejercicios de ese tema.
+**«Aún es pronto»** significa que todavía has resuelto pocos ejercicios de ese tema y tu nivel puede cambiar.
+
+Los niveles son los del colegio: **Nivel inicial** (recién empiezas), **En proceso** (vas en camino), **Logrado** (ya lo dominas) y **Destacado** (lo dominas muy bien). En **Mis competencias** cada tema dice en una frase qué aprendes.
 
 ## El tutor
 

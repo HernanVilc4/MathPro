@@ -1,4 +1,5 @@
 """Práctica, memoria de errores, repasos, gamificación, alertas, lecciones y tutor."""
+import json
 from datetime import timedelta
 from unittest import mock
 
@@ -8,6 +9,7 @@ from django.utils import timezone
 from aprendizaje import alertas, gamificacion, servicios, tiempo, tutor
 from aprendizaje.models import Alerta, ErrorAprendizaje, Practica, SesionAprendizaje
 from contenidos.models import Desempeno, Leccion
+from contenidos.pasos import dividir, pide
 
 from .conftest import correcta, incorrecta, practicar, rendir
 
@@ -239,3 +241,34 @@ def test_dominio_exige_evidencia_para_completar_la_ruta(ana):
     assert paso() == "completado"
     assert Practica.objects.filter(estudiante=ana, fin=None).count() == 0
     assert ErrorAprendizaje.objects.filter(estudiante=ana).count() == 0
+
+
+def test_practica_guiada_por_pasos(ana, api):
+    """Cada valor intermedio se comprueba en el servidor y el navegador solo ve hasta el paso que toca."""
+    c = api(ana.usuario)
+    p = c.post("/api/mi/practicas", {"desempeno": "C1.2", "tipo": "guiada"}, format="json").json()
+    assert all("pasos" in x for x in p["ejercicios"]), "la guiada prefiere ejercicios que se resuelven por pasos"
+    e = servicios.EjercicioPractica.objects.get(pk=p["ejercicios"][0]["id"])
+    pasos = dividir(e.version.procedimiento)
+    esperados = [pasos[i]["esperado"] for i in pide(pasos)]
+    visibles = p["ejercicios"][0]["pasos"]
+    assert "esperado" not in json.dumps(p) and "antes" in visibles[-1] and len(visibles) == pide(pasos)[0] + 1
+    ruta = f"/api/mi/ejercicios/{e.pk}/paso"
+    assert c.post(ruta, {"valor": "abc"}, format="json").status_code == 400
+    r = c.post(ruta, {"valor": "999999"}, format="json").json()
+    assert r["correcta"] is False and r["ejercicio"]["pasos"][-1]["intentos"] == 1
+    r = c.post(ruta, {"valor": "999999"}, format="json").json()
+    revelado = r["ejercicio"]["pasos"][pide(pasos)[0]]
+    assert (revelado["acerto"], revelado["texto"]) == (False, pasos[pide(pasos)[0]]["texto"]), "tras dos intentos se muestra el valor"
+    for valor in esperados[1:]:
+        r = c.post(ruta, {"valor": valor}, format="json").json()
+        assert r["correcta"] is True
+    assert "Con eso ya puedes responder" in r["mensaje"]
+    assert c.post(ruta, {"valor": "1"}, format="json").status_code == 409
+    e.refresh_from_db()
+    assert e.pasos == [{"intentos": 2, "acerto": False}] + [{"intentos": 1, "acerto": True}] * (len(esperados) - 1)
+    r = c.post(f"/api/mi/ejercicios/{e.pk}/responder", correcta(e.version), format="json").json()
+    assert all("texto" in x for x in r["ejercicio"]["pasos"]) and len(r["ejercicio"]["pasos"]) == len(pasos)
+    otra = servicios.crear_practica(ana, Desempeno.objects.get(codigo="C1.2"), "independiente").ejercicios.first()
+    assert "pasos" not in servicios.ejercicio_para_estudiante(otra)
+    assert c.post(f"/api/mi/ejercicios/{otra.pk}/paso", {"valor": "1"}, format="json").status_code == 409

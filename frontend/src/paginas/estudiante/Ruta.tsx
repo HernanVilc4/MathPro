@@ -54,9 +54,9 @@ function Paso({ p, destacado }: { p: PasoRuta; destacado?: boolean }) {
           {p.fijado && <span className="inline-flex items-center gap-1 text-xs text-muted-foreground"><Pin className="size-3.5" aria-hidden /> Priorizado por tu docente</span>}
         </p>
         <p className="mt-1.5 text-sm text-muted-foreground">{p.mensaje ?? p.motivo}</p>
-        {!p.evidencia_suficiente && !hecho && <p className="mt-1 text-sm text-muted-foreground">Nivel preliminar: falta practicar para confirmarlo.</p>}
+        {!p.evidencia_suficiente && !hecho && <p className="mt-1 text-sm text-muted-foreground">Aún es pronto: practica para confirmar tu nivel.</p>}
         <div className="mt-3 flex items-center gap-3">
-          <Barra valor={p.dominio ?? 0} color={COMPETENCIAS[p.desempeno.competencia].color} etiqueta={`Dominio de ${p.desempeno.nombre}`} className="max-w-72 flex-1" />
+          <Barra valor={p.dominio ?? 0} color={COMPETENCIAS[p.desempeno.competencia].color} etiqueta={`Avance en ${p.desempeno.nombre}`} className="max-w-72 flex-1" />
           <span className="text-sm tabular-nums">{porc(p.dominio)}</span>
         </div>
       </div>
@@ -91,7 +91,7 @@ export default function Ruta() {
                 : (
                   <div className="flex flex-wrap items-center gap-4 rounded-xl bg-exito-suave p-5 text-exito">
                     <Flag className="size-8" aria-hidden />
-                    <p className="min-w-56 flex-1 font-medium">¡Llegaste a la cumbre! Lograste los 20 desempeños. Los repasos evitan que se olviden.</p>
+                    <p className="min-w-56 flex-1 font-medium">¡Llegaste a la cumbre! Lograste los 20 temas. Los repasos evitan que se olviden.</p>
                   </div>
                 )}
               {repasos.length > 0 && (
@@ -100,7 +100,7 @@ export default function Ruta() {
                   <ul className="flex flex-wrap gap-3">
                     {repasos.map((r) => (
                       <li key={r.desempeno.codigo} className="flex items-center gap-3 rounded-xl border bg-card p-3">
-                        <CodigoDesempeno codigo={r.desempeno.codigo} /><span className="text-sm">{plural(r.cantidad, 'ejercicio')}</span>
+                        <CodigoDesempeno codigo={r.desempeno.codigo} /><span className="text-sm"><span className="block font-medium">{r.desempeno.nombre}</span>{plural(r.cantidad, 'ejercicio')}</span>
                         <EmpezarPractica size="sm" variant="outline" cuerpo={{ desempeno: r.desempeno.codigo, tipo: 'repaso' }}>Repasar</EmpezarPractica>
                       </li>
                     ))}

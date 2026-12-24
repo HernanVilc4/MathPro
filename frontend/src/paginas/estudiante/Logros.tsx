@@ -1,4 +1,4 @@
-import { CircleCheck, Flame, Lock, Star } from 'lucide-react'
+import { Award, CircleCheck, Flame, Lock, Star } from 'lucide-react'
 
 import { Barra, Encabezado, Indicador, Panel } from '@/comun/bloques'
 import { Datos } from '@/comun/estados'
@@ -37,7 +37,7 @@ export default function Logros() {
                   <p className="mt-1.5 text-sm text-muted-foreground">Faltan {num(d.xp_meta - d.xp_nivel, 0)} para el nivel {d.nivel + 1}</p>
                 </div>
                 <Indicador etiqueta="Racha de estudio" icono={<Flame />} valor={plural(d.racha, 'día')} detalle="Días seguidos con actividad" />
-                <Indicador etiqueta="Insignias" valor={`${obtenidas} de ${d.insignias.length}`} />
+                <Indicador etiqueta="Insignias" icono={<Award />} valor={`${obtenidas} de ${d.insignias.length}`} detalle={obtenidas === d.insignias.length ? '¡Todas conseguidas!' : `Te faltan ${d.insignias.length - obtenidas}`} />
               </div>
               <Panel titulo="Misiones">
                 <ul className="grid gap-5 md:grid-cols-2">

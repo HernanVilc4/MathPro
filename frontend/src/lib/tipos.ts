@@ -73,8 +73,12 @@ export interface Ejercicio extends PreguntaPublica {
   intentos: { alternativa: number | null; valor: string; es_correcta: boolean }[]
   pistas_totales: number
   pistas: string[]
+  /** Solo en la práctica guiada: el servidor envía los pasos hasta el valor que toca calcular. */
+  pasos?: PasoGuiado[]
   solucion?: Solucion
 }
+export type PasoGuiado = { texto: string; acerto?: boolean | null } | { antes: string; despues: string; intentos: number }
+export interface RespuestaPaso { correcta: boolean; mensaje: string; ejercicio: Ejercicio }
 export interface Practica {
   id: number
   tipo: string

@@ -99,35 +99,35 @@ def mezcla(dificultad, cantidad):
 
 def decidir(porcentaje, desaprobadas_seguidas, p):
     """Regla que se aplica al terminar una práctica. Devuelve la acción y su justificación."""
-    acierto = f"{porcentaje:.0f} % de aciertos en la primera respuesta"
+    acierto = f"Acertaste a la primera el {porcentaje:.0f} % de los ejercicios"
     if desaprobadas_seguidas >= p["desaprobadas_para_alerta"]:
         return Decision(
             "alternativa",
             "Probemos otra forma de entenderlo: una lección alternativa y ejercicios guiados.",
-            f"{desaprobadas_seguidas} prácticas desaprobadas seguidas ({acierto} en la última): cambia la estrategia y se avisa al docente.",
+            f"Llevas {desaprobadas_seguidas} prácticas seguidas que te cuestan; en la última acertaste a la primera el {porcentaje:.0f} %. Probamos otra forma de explicarlo y avisamos a tu docente.",
         )
     if porcentaje <= p["regla_refuerzo_hasta"]:
         return Decision(
             "refuerzo",
             "Volvamos a lo esencial con una explicación y ejemplos sencillos.",
-            f"{acierto}: hasta {p['regla_refuerzo_hasta']} % corresponde refuerzo básico.",
+            f"{acierto}. Con {p['regla_refuerzo_hasta']} % o menos conviene volver a lo esencial.",
         )
     if porcentaje <= p["regla_practica_hasta"]:
         return Decision(
             "practica",
             "Vas bien. Una práctica más, hecha para ti, y lo afianzas.",
-            f"{acierto}: entre {p['regla_refuerzo_hasta'] + 1} % y {p['regla_practica_hasta']} % se asigna otra práctica personalizada.",
+            f"{acierto}. Con {p['regla_practica_hasta'] + 1} % o más pasas al siguiente tema.",
         )
     if porcentaje <= p["regla_avance_hasta"]:
         return Decision(
             "avanzar",
             "¡Lo lograste! Sigue con el próximo tema; te avisaremos cuándo repasar este.",
-            f"{acierto}: entre {p['regla_practica_hasta'] + 1} % y {p['regla_avance_hasta']} % se avanza y se programa un repaso.",
+            f"{acierto}. Desde {p['regla_practica_hasta'] + 1} % se pasa al siguiente tema, con un repaso más adelante para no olvidarlo.",
         )
     return Decision(
         "reto",
         "¡Todo correcto! Acepta un reto avanzado o sigue con el próximo tema.",
-        f"{acierto}: más de {p['regla_avance_hasta']} % habilita un reto avanzado.",
+        f"{acierto}. Con más de {p['regla_avance_hasta']} % se desbloquea un reto avanzado.",
     )
 
 
@@ -139,11 +139,11 @@ def ordenar_ruta(resultados, p):
 
     def motivo(porcentaje):
         if porcentaje is None:
-            return "Sin datos del diagnóstico: empezamos reuniendo evidencia."
+            return "No hay resultado del diagnóstico en este tema: empezamos con unos ejercicios para conocer tu nivel."
         textos = {
             "inicial": "es una de tus mayores dificultades, por eso va primero.",
             "en_proceso": "estás en camino; conviene reforzarlo.",
-            "logrado": "buen inicio; confirmaremos tu dominio con más ejercicios.",
+            "logrado": "buen inicio; lo confirmaremos con más ejercicios.",
             "destacado": "muy buen inicio; dos preguntas no bastan, así que lo confirmaremos con una práctica.",
         }
         return f"Obtuviste {porcentaje:.0f} % en el diagnóstico: {textos[nivel(porcentaje, p)]}"

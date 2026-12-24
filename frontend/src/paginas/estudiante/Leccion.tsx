@@ -10,6 +10,7 @@ import { CodigoDesempeno } from '@/comun/competencias'
 import { Datos } from '@/comun/estados'
 import { Simular } from '@/laboratorio/MarcoSimulador'
 import { api } from '@/lib/api'
+import { PRACTICAS } from '@/lib/formato'
 import { cliente, refrescar, useAccion, useDatos } from '@/lib/datos'
 import type { DatosVisual, Desempeno } from '@/lib/tipos'
 import { cn } from '@/lib/utils'
@@ -44,11 +45,6 @@ interface DatosLeccion {
 const TITULOS: Record<string, string> = {
   teoria: 'La idea', cotidianos: 'En la vida diaria', visuales: 'Míralo', actividad: 'Laboratorio', ejemplos: 'Ejemplos resueltos',
   guiada: 'Práctica guiada', independiente: 'Práctica independiente', corta: 'Evaluación corta', resumen: 'Resumen',
-}
-const PRACTICAS: Record<string, string> = {
-  guiada: 'Ejercicios básicos con todas las pistas a la vista.',
-  independiente: 'Resuelve por tu cuenta. Puedes pedir pistas cuando las necesites.',
-  corta: 'Comprueba lo aprendido, sin pistas. No afecta tus exámenes.',
 }
 
 /** Solo reproduce los dominios que el sistema conoce; cualquier otro enlace se abre en una pestaña nueva. */

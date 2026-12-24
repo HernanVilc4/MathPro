@@ -64,6 +64,7 @@ api = [
     path("mi/practicas/<int:pk>", estudiante.practica),
     path("mi/ejercicios/<int:pk>/responder", estudiante.responder),
     path("mi/ejercicios/<int:pk>/pista", estudiante.pista),
+    path("mi/ejercicios/<int:pk>/paso", estudiante.paso),
     path("mi/errores", estudiante.errores),
     path("mi/logros", estudiante.logros),
     path("mi/perfil", estudiante.perfil),

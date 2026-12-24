@@ -16,6 +16,12 @@ export const SERIES = {
   actual: { clave: 'actual', nombre: 'Dominio actual', color: 'var(--serie-actual)' },
   pos: { clave: 'pos', nombre: 'Postest', color: 'var(--serie-pos)' },
 } satisfies Record<string, Serie>
+/** Las mismas series con los nombres que entiende un estudiante. */
+export const SERIES_ESTUDIANTE = {
+  pre: { ...SERIES.pre, nombre: 'Examen inicial' },
+  actual: { ...SERIES.actual, nombre: 'Avance de hoy' },
+  pos: { ...SERIES.pos, nombre: 'Examen final' },
+}
 
 const EJE = { stroke: 'var(--muted-foreground)', fontSize: 12, tickLine: false, axisLine: { stroke: 'var(--border)' } }
 const REJILLA = <CartesianGrid vertical={false} stroke="var(--rejilla)" />
@@ -104,7 +110,8 @@ export function RadarCompetencias({ datos, series }: { datos: Fila[]; series: Se
     <RadarChart data={datos} outerRadius="76%" cy="44%">
       <PolarGrid stroke="var(--rejilla)" />
       <PolarAngleAxis dataKey="nombre" tick={{ fill: 'var(--foreground)', fontSize: 12 }} />
-      <PolarRadiusAxis domain={[0, 100]} tickCount={5} angle={45} tick={{ fill: 'var(--muted-foreground)', fontSize: 10 }} axisLine={false} />
+      {/* Sin números en los anillos: se encimaban con las series. Los valores están en el globo y en «Ver tabla». */}
+      <PolarRadiusAxis domain={[0, 100]} tickCount={5} tick={false} axisLine={false} />
       <Tooltip content={<Globo unidad="%" />} />
       {leyenda}
       {series.map((s) => <Radar key={s.clave} dataKey={s.clave} name={s.nombre} stroke={s.color} fill={s.color} fillOpacity={0.08} strokeWidth={2} dot={{ r: 3, fill: s.color, fillOpacity: 1 }} />)}

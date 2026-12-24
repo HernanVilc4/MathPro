@@ -2,7 +2,7 @@ import { useEffect } from 'react'
 import { Link, useLocation } from 'react-router'
 
 import { Barra, Encabezado, Panel } from '@/comun/bloques'
-import { CODIGOS, CodigoDesempeno, COMPETENCIAS, IconoCompetencia, Nivel } from '@/comun/competencias'
+import { CODIGOS, CodigoDesempeno, COMPETENCIAS, IconoCompetencia, LeyendaNiveles, Nivel, TEMAS } from '@/comun/competencias'
 import { Datos } from '@/comun/estados'
 import { useDatos } from '@/lib/datos'
 import { plural, porc } from '@/lib/formato'
@@ -16,7 +16,8 @@ export default function Competencias() {
   useEffect(() => { if (listo && hash) document.querySelector(hash)?.scrollIntoView() }, [listo, hash])
   return (
     <>
-      <Encabezado titulo="Mis competencias">Tu nivel en cada uno de los 20 desempeños, calculado con el diagnóstico y tus respuestas más recientes.</Encabezado>
+      <Encabezado titulo="Mis competencias">Cómo vas en cada uno de los 20 temas. Se calcula con tu examen diagnóstico y tus respuestas más recientes.</Encabezado>
+      <div className="mb-6"><LeyendaNiveles /></div>
       <Datos consulta={consulta}>
         {({ matriz }) => (
           <div className="grid gap-6">
@@ -27,12 +28,12 @@ export default function Competencias() {
                     <li key={f.codigo} className="grid gap-3 py-4 first:pt-0 last:pb-0 md:grid-cols-[1fr_14rem_auto] md:items-center">
                       <div>
                         <p className="flex flex-wrap items-center gap-2"><CodigoDesempeno codigo={f.codigo} /><span className="font-medium">{f.nombre}</span></p>
-                        <p className="mt-1 text-sm text-muted-foreground">{f.descripcion}</p>
+                        <p className="mt-1 text-sm text-muted-foreground">{TEMAS[f.codigo]?.idea ?? f.descripcion}</p>
                       </div>
                       <div className="grid gap-1.5">
                         <p className="flex items-center justify-between text-sm"><Nivel nivel={f.nivel} /><span className="tabular-nums">{porc(f.dominio)}</span></p>
-                        <Barra valor={f.dominio ?? 0} color={COMPETENCIAS[c].color} etiqueta={`Dominio de ${f.nombre}`} />
-                        <p className="text-xs text-muted-foreground">{f.evidencia_suficiente ? plural(f.ejercicios, 'ejercicio') : 'Nivel preliminar: aún hay poca evidencia'}</p>
+                        <Barra valor={f.dominio ?? 0} color={COMPETENCIAS[c].color} etiqueta={`Avance en ${f.nombre}`} />
+                        <p className="text-xs text-muted-foreground">{f.evidencia_suficiente ? plural(f.ejercicios, 'ejercicio') : 'Aún es pronto: resuelve más ejercicios para confirmar tu nivel'}</p>
                       </div>
                       <div className="flex gap-2">
                         <EmpezarPractica size="sm" variant="outline" cuerpo={{ desempeno: f.codigo }}>Practicar</EmpezarPractica>

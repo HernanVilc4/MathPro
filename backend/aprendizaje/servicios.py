@@ -7,6 +7,8 @@ from django.utils import timezone
 from rest_framework.exceptions import ValidationError
 
 from contenidos.models import Desempeno, Leccion
+from contenidos.numeros import coincide
+from contenidos.pasos import dividir, pide
 from contenidos.servicios import calificar, exigir_numero, publica, solucion
 from nucleo.errores import Conflicto
 from nucleo.parametros import todos
@@ -16,7 +18,7 @@ from .models import (
     Actividad, Asignacion, DominioDesempeno, EjercicioPractica, ErrorAprendizaje, IntentoPractica, PasoRuta, Practica,
     ProgresoLeccion, Recomendacion, RepasoProgramado,
 )
-from .seleccion import elegir, equivalente
+from .seleccion import con_pasos, elegir, equivalente
 
 PASOS_LECTURA = ["teoria", "cotidianos", "visuales", "ejemplos", "resumen"]
 PASOS_LECCION = ["teoria", "cotidianos", "visuales", "ejemplos", "actividad", "guiada", "independiente", "corta", "resumen"]
@@ -134,6 +136,9 @@ def _componer(estudiante, desempeno, tipo, dificultad, p):
         Practica.Tipo.RETO: {3: 5},
     }.get(tipo) or motor.mezcla(dificultad, int(p["ejercicios_practica"]))
     seleccion = []
+    if tipo == Practica.Tipo.GUIADA:
+        seleccion = [(q, None) for q in con_pasos(estudiante, desempeno, 3)]
+        reparto = {1: 3 - len(seleccion)}
     if tipo == Practica.Tipo.REPASO:
         hoy = timezone.localdate()
         errores = estudiante.errores.filter(desempeno=desempeno).exclude(estado=ErrorAprendizaje.Estado.SUPERADO)
@@ -187,6 +192,40 @@ def con_pistas(practica):
     return practica.tipo != Practica.Tipo.CORTA
 
 
+INTENTOS_PASO = 2
+
+
+def _pasos(ejercicio):
+    """Pasos del procedimiento con valores por calcular: solo en la práctica guiada y si hay al menos dos."""
+    if ejercicio.practica.tipo != Practica.Tipo.GUIADA:
+        return None
+    pasos = dividir(ejercicio.version.procedimiento)
+    return pasos if len(pide(pasos)) >= 2 else None
+
+
+def _terminado(registro):
+    return registro["acerto"] or registro["intentos"] >= INTENTOS_PASO
+
+
+def _pasos_visibles(pasos, registros, cerrado):
+    """Hasta el valor que toca calcular: los pasos siguientes mostrarían ese resultado o la respuesta final."""
+    ultimo, salida, k = pide(pasos)[-1], [], 0
+    for i, paso in enumerate(pasos):
+        if "esperado" not in paso:
+            if i > ultimo and not cerrado:
+                break
+            salida.append({"texto": paso["texto"]})
+            continue
+        r = registros[k] if k < len(registros) else {"intentos": 0, "acerto": False}
+        k += 1
+        if cerrado or _terminado(r):
+            salida.append({"texto": paso["texto"], "acerto": r["acerto"] if r["intentos"] else None})
+            continue
+        salida.append({"antes": paso["antes"], "despues": paso["despues"], "intentos": r["intentos"]})
+        break
+    return salida
+
+
 def ejercicio_para_estudiante(ejercicio):
     """Estado del ejercicio. La solución solo viaja cuando ya está cerrado."""
     intentos = list(ejercicio.intentos.all())
@@ -202,6 +241,9 @@ def ejercicio_para_estudiante(ejercicio):
     }
     if ejercicio.practica.tipo == Practica.Tipo.GUIADA:
         datos["pistas"] = ejercicio.version.pistas
+    pasos = _pasos(ejercicio)
+    if pasos:
+        datos["pasos"] = _pasos_visibles(pasos, ejercicio.pasos, ejercicio.estado != EjercicioPractica.Estado.PENDIENTE)
     if ejercicio.estado != EjercicioPractica.Estado.PENDIENTE:
         datos["solucion"] = solucion(ejercicio.version)
     return datos
@@ -228,6 +270,35 @@ def pedir_pista(estudiante, ejercicio_id):
     ejercicio.pistas_usadas = min(ejercicio.pistas_usadas + 1, len(ejercicio.version.pistas))
     ejercicio.save(update_fields=["pistas_usadas"])
     return ejercicio_para_estudiante(ejercicio)
+
+
+@transaction.atomic
+def responder_paso(estudiante, ejercicio_id, valor=""):
+    """Comprueba el valor intermedio que toca. Tras dos intentos se muestra y se pasa al siguiente paso."""
+    ejercicio = _bloquear(estudiante, ejercicio_id)
+    pasos = _pasos(ejercicio)
+    if pasos is None:
+        raise Conflicto("Este ejercicio no se resuelve por pasos.")
+    esperados = [pasos[i]["esperado"] for i in pide(pasos)]
+    registros = ejercicio.pasos
+    k = len(registros) - 1 if registros and not _terminado(registros[-1]) else len(registros)
+    if k >= len(esperados):
+        raise Conflicto("Ya completaste los pasos. Ahora escribe tu respuesta.")
+    exigir_numero(None, valor)
+    if k == len(registros):
+        registros.append({"intentos": 0, "acerto": False})
+    r = registros[k]
+    r["intentos"] += 1
+    r["acerto"] = coincide(valor, esperados[k], ejercicio.version.tolerancia)
+    ejercicio.save(update_fields=["pasos"])
+    sigue = "Con eso ya puedes responder." if k == len(esperados) - 1 else "Sigue con el siguiente paso."
+    if r["acerto"]:
+        mensaje = f"¡Bien! {sigue}"
+    elif _terminado(r):
+        mensaje = f"Este era el valor. Revisa cómo se obtiene. {sigue}"
+    else:
+        mensaje = "Revisa ese cálculo e inténtalo otra vez."
+    return {"correcta": r["acerto"], "mensaje": mensaje, "ejercicio": ejercicio_para_estudiante(ejercicio)}
 
 
 @transaction.atomic

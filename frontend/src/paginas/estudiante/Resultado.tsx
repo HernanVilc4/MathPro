@@ -3,8 +3,8 @@ import { Check, CircleSlash, X } from 'lucide-react'
 import { Texto } from '@/comun/Texto'
 import { Solucion } from '@/comun/Solucion'
 import { Anillo, Barra, Encabezado, Indicador, Panel } from '@/comun/bloques'
-import { CODIGOS, CodigoDesempeno, COMPETENCIAS, IconoCompetencia, Nivel } from '@/comun/competencias'
-import { fecha, num, plural, porc, reloj } from '@/lib/formato'
+import { CODIGOS, CodigoDesempeno, COMPETENCIAS, IconoCompetencia, Nivel, TEMAS } from '@/comun/competencias'
+import { fecha, num, porc, reloj } from '@/lib/formato'
 import type { RespuestaDetalle, Resultado } from '@/lib/tipos'
 import { Visual } from '@/visuales/Visual'
 
@@ -67,7 +67,10 @@ export function VerResultado({ r, nombre }: { r: Resultado; nombre?: string }) {
                 </div>
                 <ul className="mt-4 grid gap-2.5">
                   {Object.entries(r.desempenos).filter(([d]) => d.startsWith(c)).map(([d, x]) => (
-                    <li key={d} className="flex items-center gap-3 text-sm"><CodigoDesempeno codigo={d} /><Barra valor={x.porcentaje} color={COMPETENCIAS[c].color} etiqueta={`Resultado en ${d}`} className="flex-1" /><span className="w-12 text-right tabular-nums">{porc(x.porcentaje)}</span></li>
+                    <li key={d} className="grid gap-1 text-sm">
+                      <span className="flex items-center gap-2"><CodigoDesempeno codigo={d} /><span className="min-w-0 flex-1">{TEMAS[d]?.nombre}</span><span className="tabular-nums">{porc(x.porcentaje)}</span></span>
+                      <Barra valor={x.porcentaje} color={COMPETENCIAS[c].color} etiqueta={`Resultado en ${TEMAS[d]?.nombre ?? d}`} />
+                    </li>
                   ))}
                 </ul>
               </Panel>
@@ -76,8 +79,8 @@ export function VerResultado({ r, nombre }: { r: Resultado; nombre?: string }) {
         </div>
         {oficial && (
           <p className="rounded-lg bg-muted p-4 text-sm">
-            Cada desempeño tuvo pocas preguntas, así que este nivel es preliminar: se confirma con la práctica.
-            {r.dificultades.length > 0 && ` Conviene empezar por ${plural(r.dificultades.length, 'desempeño')}: ${r.dificultades.join(', ')}.`}
+            Cada tema tuvo pocas preguntas, así que este nivel todavía puede cambiar: se confirma con la práctica.
+            {r.dificultades.length > 0 && ` Conviene empezar por ${r.dificultades.length === 1 ? 'este tema' : `estos ${r.dificultades.length} temas`}: ${r.dificultades.map((d) => TEMAS[d]?.nombre ?? d).join(', ')}.`}
           </p>
         )}
         {r.respuestas && <Panel titulo="Respuestas y procedimiento"><Respuestas respuestas={r.respuestas} /></Panel>}

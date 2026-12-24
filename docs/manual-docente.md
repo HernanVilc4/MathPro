@@ -42,7 +42,7 @@ Las preguntas del pretest, postest y retención no aparecen para las evaluacione
 
 ## Crear preguntas y materiales
 
-- **Crear pregunta**: enunciado con fórmulas KaTeX entre `$`, alternativas o respuesta numérica con tolerancia, pistas, procedimiento y explicación. La vista previa muestra lo que verá el estudiante. Puedes agregar una tabla, un gráfico de barras o uno de líneas pegando celdas de Excel.
+- **Crear pregunta**: enunciado con fórmulas KaTeX entre `$`, alternativas o respuesta numérica con tolerancia, pistas, procedimiento y explicación. Si un paso del procedimiento termina en «= número», en la práctica guiada el estudiante lo calcula paso a paso. La vista previa muestra lo que verá el estudiante. Puedes agregar una tabla, un gráfico de barras o uno de líneas pegando celdas de Excel.
 - Una pregunta común no se modifica: **Crear mi versión** hace una copia para tu institución.
 - **Agregar material**: enlace de YouTube, Vimeo o PerúEduca, video propio, PDF o imagen. Comprueba el enlace antes de aprobarlo; la plataforma no trae videos incluidos.
 
