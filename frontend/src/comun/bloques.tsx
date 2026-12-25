@@ -24,7 +24,7 @@ export function Volver({ a, children }: { a: string; children: ReactNode }) {
 export function Encabezado({ titulo, children, acciones }: { titulo: string; children?: ReactNode; acciones?: ReactNode }) {
   useEffect(() => { document.title = `${titulo} · MathPro` }, [titulo])
   return (
-    <header className="mb-6 flex-wrap items-end justify-between gap-4 max-lg:first:-mt-(--arriba) lg:flex">
+    <header className="mb-6 max-lg:in-data-[rol=personal]:mb-4 flex-wrap items-end justify-between gap-4 max-lg:first:-mt-(--arriba) lg:flex">
       <div className="lg:max-w-3xl max-lg:sangre max-lg:bg-petroleo max-lg:pt-8 max-lg:pb-5 max-lg:[[data-volver]~header_&]:pt-1 max-lg:text-white max-lg:[&_[style*=color]]:text-white!">
         <h1 className="text-[2.1rem] leading-[1.1] font-black tracking-[-0.03em] break-words hyphens-auto [hyphenate-limit-chars:13_5_5] in-data-[rol=estudiante]:lg:text-[2.6rem] in-data-[rol=personal]:text-[2rem] in-data-[rol=personal]:font-extrabold">{titulo}</h1>
         {children && <div className="mt-1.5 text-base in-data-[rol=estudiante]:lg:text-lg in-data-[rol=personal]:lg:text-muted-foreground">{children}</div>}
@@ -54,13 +54,15 @@ export function Toca({ sobre, titulo, detalle, children }: { sobre: ReactNode; t
 }
 export const BOTON_PORTADA = 'w-full justify-between sm:w-75'
 
-export function Panel({ titulo, accion, children, className, descripcion, ...resto }: {
+/** Caja del personal. En el celular va de borde a borde; `enmarcado` la deja dentro del margen y con borde, como los gráficos. */
+export function Panel({ titulo, accion, children, className, descripcion, enmarcado, ...resto }: {
   titulo?: ReactNode
   descripcion?: ReactNode
   accion?: ReactNode
+  enmarcado?: boolean
 } & Omit<ComponentProps<'section'>, 'title'>) {
   return (
-    <section className={cn('min-w-0 bg-card p-5 sm:p-6', className)} {...resto}>
+    <section className={cn('min-w-0 bg-card p-5 sm:p-6', enmarcado ? 'max-lg:border' : 'in-data-[rol=personal]:max-lg:sangre', className)} {...resto}>
       {titulo && (
         <div className={cn('mb-4 flex flex-wrap justify-between gap-2', descripcion ? 'items-start' : 'items-center')}>
           <div>

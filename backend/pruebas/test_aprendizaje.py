@@ -437,3 +437,24 @@ def test_evaluaciones_dicen_cuando_las_rindio(colegio, api):
     assert fila()["rendida"] is None
     rendir(colegio.ana, pretest)
     assert parse_datetime(fila()["rendida"]) == colegio.ana.intentos.get().fin
+
+
+def test_avatar_completa_partes_y_rechaza_piezas_desconocidas(ana, api):
+    c = api(ana.usuario)
+    r = c.patch("/api/mi/perfil", {"avatar": {"figura": "trapecio", "rostro": "risa"}}, format="json")
+    assert r.status_code == 200 and r.json()["avatar"]["fondo"] == "liso" and r.json()["avatar"]["rostro"] == "risa"
+    for avatar in ({}, {"rostro": "asombro"}, {"figura": ["circulo"]}, {"sombra": "x"}):
+        assert c.patch("/api/mi/perfil", {"avatar": avatar}, format="json").status_code == 400
+
+
+def test_cada_pieza_del_avatar_tiene_dibujo():
+    """Las piezas y sus niveles viven en el servidor; sus dibujos, en la interfaz."""
+    import re
+    from pathlib import Path
+
+    fuente = (Path(__file__).resolve().parents[2] / "frontend/src/comun/avatarPiezas.tsx").read_text(encoding="utf-8")
+    nombres = {"figura": "FIGURAS", "color": "COLORES_AVATAR", "rostro": "ROSTROS", "accesorio": "ACCESORIOS", "companero": "COMPANEROS", "fondo": "FONDOS"}
+    for parte, constante in nombres.items():
+        bloque = re.search(rf"export const {constante}\b.*?\n\}}\n", fuente, re.S).group()
+        dibujos = {a or b for a, b in re.findall(r"^  (\w+): |, (\w+): '#", bloque, re.M)}
+        assert dibujos == set(gamificacion.AVATAR[parte]), parte

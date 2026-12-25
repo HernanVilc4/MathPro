@@ -143,7 +143,7 @@ function Formulario({ evaluacion, iniciales = [], cancelar }: { evaluacion?: Eva
                     <div className="flex gap-1 max-sm:col-start-2">
                       <Button size="icon" variant="ghost" className="disabled:invisible" disabled={i === 0} aria-label={`Subir la pregunta ${i + 1}`} onClick={() => mover(i, -1)}><ArrowUp /></Button>
                       <Button size="icon" variant="ghost" className="disabled:invisible" disabled={i === elegidas.length - 1} aria-label={`Bajar la pregunta ${i + 1}`} onClick={() => mover(i, 1)}><ArrowDown /></Button>
-                      <Button variant="outline" className="ml-1 px-3.5" aria-label={`Quitar la pregunta ${i + 1}`} onClick={() => setElegidas(elegidas.filter((x) => x !== e))}>Quitar</Button>
+                      <Button variant="outline" className="px-3.5 max-sm:order-first sm:ml-1" aria-label={`Quitar la pregunta ${i + 1}`} onClick={() => setElegidas(elegidas.filter((x) => x !== e))}>Quitar</Button>
                     </div>
                   </li>
                 ))}

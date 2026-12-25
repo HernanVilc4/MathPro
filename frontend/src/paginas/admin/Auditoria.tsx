@@ -57,8 +57,8 @@ export default function Auditoria() {
                         <th scope="row" className="text-left font-bold whitespace-nowrap">{fecha(r.fecha, 'hora')}</th>
                         <td>{r.usuario ?? 'Anónimo'}</td>
                         <td>{VERBOS[verbo] ?? r.accion}<span className="block text-sm text-muted-foreground">{Object.entries(AREAS).find(([c]) => area.startsWith(c))?.[1] ?? area}</span></td>
-                        <td className="max-w-72 break-words">{r.objeto || '—'}</td>
-                        <td className="max-w-80 break-words">{legible(r.detalle ?? {}) || '—'}</td>
+                        <td className="sm:max-w-72 break-words">{r.objeto || '—'}</td>
+                        <td className="sm:max-w-80 break-words">{legible(r.detalle ?? {}) || '—'}</td>
                         <td>{r.ip ?? '—'}</td>
                       </tr>
                     )

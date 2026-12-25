@@ -39,7 +39,7 @@ export default function Alertas() {
   const [anotar, setAnotar] = useState<Alerta | null>(null)
   const cambiar = useAccion(({ id, estado }: { id: number; estado: string }) => api.patch(`/alertas/${id}`, { estado }), { exito: 'Alerta actualizada', refresca: ['/alertas', '/panel'] })
   const boton = (a: Alerta, estado: string, texto: string, icono: ReactNode, variant: 'outline' | 'ghost' = 'ghost') => (
-    <Button variant={variant} className="max-sm:flex-1 max-sm:px-2" disabled={cambiar.isPending} onClick={() => cambiar.mutate({ id: a.id, estado })}>{icono} {texto}</Button>
+    <Button variant={variant} disabled={cambiar.isPending} onClick={() => cambiar.mutate({ id: a.id, estado })}>{icono} {texto}</Button>
   )
   return (
     <>
@@ -70,9 +70,9 @@ export default function Alertas() {
                         <p className="mt-0.5"><strong>Qué hacer:</strong> {a.recomendacion}</p>
                         {a.observacion && <p className="mt-2.5 bg-muted px-3 py-2.5 text-[0.95rem] break-words whitespace-pre-line">Nota: {a.observacion}{a.atendida_por && ` (${a.atendida_por})`}</p>}
                       </div>
-                      <div className="flex flex-wrap gap-2 max-sm:w-full lg:max-w-[26rem] lg:justify-end">
-                        <AccionAlerta a={a} className="max-sm:h-12 max-sm:w-full" />
-                        <Button variant="outline" className="max-sm:flex-1" onClick={() => setAnotar(a)}>Anotar</Button>
+                      <div className="flex flex-wrap gap-2 xl:max-w-[26rem] xl:justify-end">
+                        <AccionAlerta a={a} />
+                        <Button variant="outline" onClick={() => setAnotar(a)}>Anotar</Button>
                         {a.estado !== 'resuelta' && boton(a, 'resuelta', 'Resuelta', <Check />, 'outline')}
                         {a.estado === 'pendiente' && boton(a, 'revisada', 'Revisada', <Eye />)}
                         {a.estado !== 'seguimiento' && a.estado !== 'resuelta' && boton(a, 'seguimiento', 'En seguimiento', <Flag />)}

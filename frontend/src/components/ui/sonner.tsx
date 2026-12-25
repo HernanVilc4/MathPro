@@ -8,7 +8,8 @@ const Toaster = ({ ...props }: ToasterProps) => {
   return (
     <Sonner
       theme={theme as ToasterProps["theme"]}
-      className="toaster group"
+      // Sale sobre los botones de la cabecera: deja pasar los clics para no taparlos; solo «Cerrar» los recibe.
+      className="toaster group pointer-events-none"
       icons={{
         success: (
           <CircleCheckIcon className="size-4" />
@@ -30,26 +31,22 @@ const Toaster = ({ ...props }: ToasterProps) => {
         {
           "--normal-bg": "var(--popover)",
           "--normal-text": "var(--popover-foreground)",
-          "--normal-border": "var(--border)",
-          "--border-radius": "0",
-          "--success-bg": "var(--exito-suave)",
-          "--success-border": "var(--exito)",
-          "--success-text": "var(--exito)",
-          "--error-bg": "var(--aviso-suave)",
-          "--error-border": "var(--aviso)",
-          "--error-text": "var(--aviso)",
-          "--warning-bg": "var(--aviso-suave)",
-          "--warning-border": "var(--aviso)",
-          "--warning-text": "var(--aviso)",
-          "--info-bg": "var(--card)",
-          "--info-border": "var(--foreground)",
-          "--info-text": "var(--foreground)",
+          "--normal-border": "var(--foreground)",
+          "--border-radius": "0px",
+          "--width": "380px",
+          fontFamily: "inherit",
         } as React.CSSProperties
       }
       toastOptions={{
         closeButtonAriaLabel: "Cerrar aviso",
         classNames: {
-          toast: "shadow-none! border-2! font-sans! text-[0.95rem]! font-semibold!",
+          toast: "cn-toast !pointer-events-none !items-start !gap-3 !border-2 !border-l-[10px] !p-4 !shadow-none", closeButton: "!pointer-events-auto !left-auto !right-0 !top-0 !grid !size-11 !place-items-center !p-0 !transform-none !rounded-none !border-0 !bg-transparent !text-foreground [&_svg]:!size-4", content: "!pr-7",
+          title: "!text-[15px] !leading-snug !font-semibold",
+          icon: "!mt-0.5 [&_svg]:!size-5",
+          success: "!border-l-(--exito) [&_[data-icon]]:text-exito",
+          info: "!border-l-(--ring) [&_[data-icon]]:text-ring",
+          warning: "!border-l-(--maiz)",
+          error: "!border-l-(--cochinilla) [&_[data-icon]]:text-destructive",
         },
       }}
       {...props}

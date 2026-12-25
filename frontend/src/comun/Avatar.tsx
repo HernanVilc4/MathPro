@@ -1,41 +1,40 @@
+import type { CSSProperties } from 'react'
+
 import type { AvatarDatos } from '@/lib/tipos'
 import { cn } from '@/lib/utils'
+import { ACCESORIOS, COLORES_AVATAR, COMPANEROS, FIGURAS, FONDOS, ROSTROS } from './avatarPiezas'
 
-/** Las claves están guardadas en la base: «indigo» es hoy el maíz. */
-export const COLORES_AVATAR: Record<string, string> = {
-  indigo: '#ffc02e', turquesa: '#5cc9d8', verde: '#a9d67c', naranja: '#f59e4b', rosa: '#ff8fb5', morado: '#b79bea', rojo: '#f0736a', gris: '#a9b8bb',
+/** Un avatar guardado antes de que existieran las caras, los compañeros o los fondos sigue sirviendo: lo que falta toma su valor inicial. */
+function Personaje({ avatar }: { avatar: Partial<AvatarDatos> }) {
+  const { figura = 'circulo', rostro = 'alegre', accesorio = 'ninguno' } = avatar
+  return <>{FIGURAS[figura] ?? FIGURAS.circulo}<g className="av-parpadea">{ROSTROS[rostro] ?? ROSTROS.alegre}</g>{ACCESORIOS[accesorio]}</>
 }
-const TINTA = '#10262b'
+const color = (avatar: Partial<AvatarDatos>) => ({ '--av': COLORES_AVATAR[avatar.color ?? 'indigo'] ?? COLORES_AVATAR.indigo }) as CSSProperties
 
-const FIGURAS: Record<string, string> = {
-  circulo: 'M100 40a60 60 0 1 0 .1 0z',
-  cuadrado: 'M44 44H156V156H44z',
-  triangulo: 'M100 34L170 160H30z',
-  pentagono: 'M100 32L168 82L142 162H58L32 82z',
-  hexagono: 'M100 34L160 67V133L100 166L40 133V67z',
-  estrella: 'M100 28L121 74L171 79L133 112L144 161L100 135L56 161L67 112L29 79L79 74z',
-  rombo: 'M100 28L168 100L100 172L32 100z',
-  octagono: 'M74 38H126L162 74V126L126 162H74L38 126V74z',
-}
-const ACCESORIOS: Record<string, string> = {
-  gorra: 'M56 62Q100 14 144 62H176V72H56z',
-  chullo: 'M52 76Q58 26 100 18Q142 26 148 76H160V116H146V84H54V116H40V76z',
-  birrete: 'M100 14L172 44L100 74L28 44zM64 62V84Q100 102 136 84V62L100 78zM162 48V86H168V48z',
-  corona: 'M52 72V28L76 48L100 22L124 48L148 28V72z',
-  audifonos: 'M38 96Q38 26 100 26Q162 26 162 96H172V128H146V96H152Q152 38 100 38Q48 38 48 96H54V128H28V96z',
-}
-
+/** Solo el personaje: para la barra, el inicio y la ficha del docente. */
 export function Avatar({ avatar, className }: { avatar: Partial<AvatarDatos>; className?: string }) {
-  const { figura = 'circulo', color = 'indigo', accesorio = 'ninguno' } = avatar
+  return <svg viewBox="0 -7 100 107" className={cn('size-10 shrink-0', className)} style={color(avatar)} aria-hidden><Personaje avatar={avatar} /></svg>
+}
+
+/** El personaje con su compañero y su fondo. Salta cada vez que cambia una pieza. */
+export function EscenaAvatar({ avatar, className }: { avatar: Partial<AvatarDatos>; className?: string }) {
   return (
-    <svg viewBox="16 6 168 172" className={cn('size-10 shrink-0', className)} aria-hidden>
-      <g stroke={TINTA} strokeWidth="5" strokeLinejoin="round">
-        <path d={FIGURAS[figura]} fill={COLORES_AVATAR[color]} />
-        <path d="M82 130Q100 146 118 130" fill="none" />
-        {accesorio === 'lentes' && <path d="M66 96H94V122H66zM106 96H134V122H106zM94 106H106" fill="none" />}
-        {ACCESORIOS[accesorio] && <path d={ACCESORIOS[accesorio]} fill="#a3154a" strokeWidth="4" />}
-      </g>
-      <path d="M78 104h10v12h-10zM112 104h10v12h-10z" fill={TINTA} />
-    </svg>
+    <div className={cn('relative h-full w-full', className)} style={color(avatar)} role="img" aria-label="Así se ve tu avatar">
+      {/* El fondo cubre todo el recuadro; el personaje y su compañero siempre entran completos. */}
+      <svg viewBox="0 0 160 120" preserveAspectRatio="xMidYMax slice" className="absolute inset-0 h-full w-full">{FONDOS[avatar.fondo ?? 'liso'] ?? FONDOS.liso}</svg>
+      <svg viewBox="0 0 160 120" className="absolute inset-0 h-full w-full">
+        <ellipse cx="80" cy="110" rx="58" ry="5" fill="#10262b" fillOpacity=".28" />
+        <g transform="translate(33 14) scale(.94)"><g key={JSON.stringify(avatar)} className="av-salta" style={{ transformOrigin: '50px 96px' }}><g className="av-flota"><Personaje avatar={avatar} /></g></g></g>
+        <g transform="translate(112 73) scale(.94)"><g className="av-asoma">{COMPANEROS[avatar.companero ?? 'ninguno']}</g></g>
+      </svg>
+    </div>
   )
+}
+
+/** Miniatura de una pieza, para elegirla. */
+export function PiezaAvatar({ parte, valor, avatar, className }: { parte: keyof AvatarDatos; valor: string; avatar: Partial<AvatarDatos>; className?: string }) {
+  if (parte === 'fondo') return <svg viewBox="0 0 160 120" className={className} aria-hidden>{FONDOS[valor]}</svg>
+  if (parte === 'companero') return <svg viewBox="-1 -1 42 42" className={className} aria-hidden>{COMPANEROS[valor] ?? <path d="M8 32L32 8M20 3a17 17 0 1 0 .1 0z" fill="none" stroke="currentColor" strokeWidth="2.5" />}</svg>
+  const base: Partial<AvatarDatos> = parte === 'accesorio' || parte === 'rostro' ? { ...avatar, accesorio: parte === 'rostro' ? 'ninguno' : valor } : { ...avatar, accesorio: 'ninguno' }
+  return <Avatar avatar={{ ...base, [parte]: valor }} className={className} />
 }

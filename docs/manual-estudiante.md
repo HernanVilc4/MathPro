@@ -30,7 +30,7 @@
 | **Evaluaciones** | Exámenes disponibles y resultados. |
 | **Mis logros** | Nivel, insignias y cuánto te falta para cada una, misiones y piezas para tu avatar. |
 | **Mi progreso** | Cómo has avanzado y, al final, tu comparación antes y después. |
-| **Mi perfil** | Avatar, tema claro u oscuro y contraseña. |
+| **Mi perfil** | Tu avatar en seis partes (figura, cara, color, accesorio, compañero y fondo), con «Sorpréndeme» y «Deshacer»; las piezas que abrirás en el siguiente nivel, tus datos y tu contraseña. El tema claro u oscuro se cambia desde el menú. |
 
 En el teléfono, las secciones que no caben abajo están en el botón «Más».
 

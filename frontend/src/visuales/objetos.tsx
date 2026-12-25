@@ -86,18 +86,16 @@ function Platillo({ cx, ...bloques }: { x: number; u: number; cx: number }) {
   })
 }
 
-export function Balanza({ izq, der, inclinacion = 0 }: De<'balanza'> & { inclinacion?: number }) {
+export function Balanza({ izq, der }: De<'balanza'>) {
   // Cada fila ocupa 28; si no caben sobre el platillo, la figura crece hacia arriba.
   const extra = Math.max(0, 28 * Math.max(apilar(izq).length, apilar(der).length) - 114)
   return (
     <svg viewBox={`0 ${-extra} 340 ${190 + extra}`} className="w-full">
       <path d="M170 124v48M132 178h76" stroke="currentColor" strokeWidth="5" strokeLinecap="round" />
-      <g style={{ transform: `rotate(${inclinacion}deg)`, transformOrigin: '170px 124px', transition: 'transform .5s' }}>
-        <path d="M30 124h280" stroke="currentColor" strokeWidth="5" strokeLinecap="round" />
-        <path d="M18 119h134M188 119h134" stroke="currentColor" strokeWidth="3" strokeLinecap="round" />
-        <Platillo {...izq} cx={85} />
-        <Platillo {...der} cx={255} />
-      </g>
+      <path d="M30 124h280" stroke="currentColor" strokeWidth="5" strokeLinecap="round" />
+      <path d="M18 119h134M188 119h134" stroke="currentColor" strokeWidth="3" strokeLinecap="round" />
+      <Platillo {...izq} cx={85} />
+      <Platillo {...der} cx={255} />
       <circle cx="170" cy="124" r="7" fill="var(--primary)" />
     </svg>
   )

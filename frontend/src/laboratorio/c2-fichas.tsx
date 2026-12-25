@@ -1,10 +1,9 @@
-import { Eraser, Minus, Plus, Scissors } from 'lucide-react'
+import { Minus, Plus } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
 import { num } from '@/lib/formato'
-import { Balanza, Baldosas } from '@/visuales/objetos'
 import { Campo, vale } from './c1-campo'
-import { Dato, Mesa, Nota, Opciones } from './controles'
+import { Mesa, Opciones, Titular } from './controles'
 import { simulador, type PropsVista } from './tipos'
 
 /** [[2, 'x'], [-3, '']] → «2x − 3» */
@@ -27,6 +26,8 @@ interface EstadoBaldosas extends Record<Clase, [number, number]> {
 const CLASES: { clase: Clase; letra: string; nombre: string }[] = [
   { clase: 'x2', letra: 'x²', nombre: 'x²' }, { clase: 'x', letra: 'x', nombre: 'x' }, { clase: 'u', letra: '', nombre: '1' },
 ]
+/** Alto de su fila en el dibujo y medidas de la ficha. */
+const FICHA: Record<Clase, [number, number, number]> = { x2: [0, 34, 34], x: [40, 34, 17], u: [63, 17, 17] }
 const SIN_CANCELAR = { x2: 0, x: 0, u: 0 }
 const MAXIMO = 8
 
@@ -57,37 +58,50 @@ function VistaBaldosas({ estado: e, cambiar }: PropsVista<EstadoBaldosas>) {
   }))
   return (
     <Mesa dibujo={
-      <div className="grid w-full gap-4 sm:grid-cols-2">
+      <svg
+        role="img" viewBox="0 0 360 200" className="w-full" fill="currentColor" fontWeight="700" textAnchor="middle"
+        aria-label={([0, 1] as const).flatMap((signo) => CLASES.map((c) => `${e[c.clase][signo]} fichas ${signo ? 'negativas' : 'positivas'} de ${c.nombre}`)).join(', ')}
+      >
+        <path d="M10 100h340" stroke="currentColor" strokeWidth="1.5" />
         {([0, 1] as const).map((signo) => (
-          <div key={signo} className="grid min-h-28 content-start gap-3 border-2 border-dashed p-3">
-            <p className="text-center font-bold">{signo ? 'Fichas negativas (−)' : 'Fichas positivas (+)'}</p>
-            <div role="img" aria-label={CLASES.map((c) => `${e[c.clase][signo]} fichas ${signo ? 'negativas' : 'positivas'} de ${c.nombre}`).join(', ')}>
-              <Baldosas x2={signo ? -e.x2[1] : e.x2[0]} x={signo ? -e.x[1] : e.x[0]} u={signo ? -e.u[1] : e.u[0]} />
-            </div>
-          </div>
-        ))}
-        <div className="sm:col-span-2" aria-live="polite"><Dato principal etiqueta={hayPares ? 'Expresión con pares opuestos por cancelar' : 'Expresión reducida'}>{completa}</Dato></div>
-      </div>
-    }>
-      {CLASES.map(({ clase, nombre }) => (
-        <fieldset key={clase} className="grid gap-1.5">
-          <legend className="mb-1.5 text-[1.05rem] font-bold">Fichas de {nombre}</legend>
-          <div className="flex flex-wrap gap-1.5">
-            {([0, 1] as const).map((signo) => {
-              const ficha = `${signo ? '−' : '+'}${nombre}`
-              return (
-                <div key={signo} className="flex items-center border-2 border-input">
-                  <Button variant="ghost" size="icon" aria-label={`Quitar una ficha ${ficha}`} disabled={!e[clase][signo]} onClick={() => mover(clase, signo, -1)}><Minus /></Button>
-                  <span className="min-w-16 px-1 text-center text-[0.95rem] font-bold tabular-nums">{e[clase][signo]} de {ficha}</span>
-                  <Button variant="ghost" size="icon" aria-label={`Agregar una ficha ${ficha}`} disabled={e[clase][signo] >= MAXIMO} onClick={() => mover(clase, signo, 1)}><Plus /></Button>
-                </div>
-              )
+          <g key={signo} transform={`translate(0 ${signo ? 112 : 8})`}>
+            <text x="24" y="48" fontSize="26">{signo ? '−' : '+'}</text>
+            {CLASES.map(({ clase, nombre }) => {
+              const [y, w, h] = FICHA[clase]
+              return Array.from({ length: e[clase][signo] }, (_, i) => (
+                <g key={`${clase}${i}`} transform={`translate(${48 + i * (w + 4)} ${y})`}>
+                  {signo
+                    ? <rect x="0.75" y="0.75" width={w - 1.5} height={h - 1.5} fill="var(--card)" stroke="currentColor" strokeWidth="1.5" strokeDasharray="3 2" />
+                    : <rect width={w} height={h} fill="var(--primary)" />}
+                  <text x={w / 2} y={h / 2 + 4} fontSize={h > 17 ? 14 : signo && w === 17 ? 9.5 : 11.5} fill={signo ? undefined : 'var(--portada)'}>{signo ? '−' : ''}{nombre}</text>
+                </g>
+              ))
             })}
-            <Button variant="secondary" disabled={!e[clase][0] || !e[clase][1]} onClick={() => cancelar(clase)}><Scissors /> Cancelar un par de {nombre}</Button>
-          </div>
-        </fieldset>
-      ))}
-      <Button variant="outline" className="w-fit" onClick={() => cambiar({ x2: [0, 0], x: [0, 0], u: [0, 0], canceladas: SIN_CANCELAR })}><Eraser /> Limpiar la mesa</Button>
+          </g>
+        ))}
+      </svg>
+    } resultado={
+      <Titular frase={hayPares ? 'Todavía hay pares opuestos por cancelar.' : 'Expresión reducida: no quedan pares opuestos.'}>{completa}</Titular>
+    }>
+      <div>
+        {CLASES.flatMap(({ clase, nombre }) => ([0, 1] as const).map((signo) => {
+          const ficha = `${signo ? '−' : '+'}${nombre}`
+          return (
+            <div key={ficha} className="flex items-center gap-2 border-t py-2.5">
+              <span className="min-w-0 flex-1 font-semibold">Fichas {ficha}</span>
+              <Button variant="outline" size="icon" aria-label={`Quitar una ficha ${ficha}`} disabled={!e[clase][signo]} onClick={() => mover(clase, signo, -1)}><Minus /></Button>
+              <strong className="min-w-11 text-center text-[1.05rem] tabular-nums">{e[clase][signo]}</strong>
+              <Button variant="outline" size="icon" aria-label={`Agregar una ficha ${ficha}`} disabled={e[clase][signo] >= MAXIMO} onClick={() => mover(clase, signo, 1)}><Plus /></Button>
+            </div>
+          )
+        }))}
+      </div>
+      <div className="flex flex-wrap gap-2">
+        {CLASES.map(({ clase, nombre }) => (
+          <Button key={clase} variant="outline" className="px-3" disabled={!e[clase][0] || !e[clase][1]} onClick={() => cancelar(clase)}>Cancelar un par de {nombre}</Button>
+        ))}
+        <Button variant="outline" className="px-3" onClick={() => cambiar({ x2: [0, 0], x: [0, 0], u: [0, 0], canceladas: SIN_CANCELAR })}>Limpiar la mesa</Button>
+      </div>
       <Campo etiqueta="Expresión reducida que obtienes" valor={e.respuesta} ejemplo="3x^2 - x + 5" alCambiar={(respuesta) => cambiar({ respuesta })} />
     </Mesa>
   )
@@ -95,7 +109,6 @@ function VistaBaldosas({ estado: e, cambiar }: PropsVista<EstadoBaldosas>) {
 
 export const baldosas = simulador<EstadoBaldosas>({
   id: 'baldosas', desempeno: 'C2.3', titulo: 'Baldosas algebraicas',
-  descripcion: 'Representa una expresión con fichas y redúcela juntando las iguales y cancelando las opuestas.',
   guia: [
     'El cuadrado grande vale x², la barra vale x y el cuadrado pequeño vale 1.',
     'Una ficha positiva y una negativa de la misma clase suman cero: forman un par que se cancela.',
@@ -162,22 +175,44 @@ const resuelta = (e: EstadoBalanza) => {
   return diferencia(e) === 0 && conX.x === 1 && conX.u === 0 && sinX.x === 0
 }
 
+/** Un platillo con sus bloques: las x abajo y las unidades encima, en filas de 9. `y`: cuánto baja. */
+function Colgado({ x, u, cx, y }: Platillo & { cx: number; y: number }) {
+  return (
+    <g style={{ transform: `translateY(${y}px)`, transition: 'transform .5s' }}>
+      <path d={`M${cx - 70} 178L${cx} 70l70 108`} fill="none" stroke="currentColor" strokeWidth="2" />
+      <rect x={cx - 74} y="176" width="148" height="7" />
+      {Array.from({ length: x }, (_, i) => (
+        <g key={`x${i}`} transform={`translate(${cx - 68 + i * 27} 149)`}>
+          <rect width="25" height="26" fill="var(--primary)" />
+          <text x="12.5" y="18" fontSize="16" fill="var(--portada)">x</text>
+        </g>
+      ))}
+      {Array.from({ length: u }, (_, i) => (
+        <g key={`u${i}`} transform={`translate(${cx - 68 + (i % 9) * 15} ${161 - (x ? 28 : 0) - Math.floor(i / 9) * 15})`}>
+          <rect width="14" height="14" fill="var(--card)" stroke="currentColor" strokeWidth="1.5" />
+          <text x="7" y="11" fontSize="11">1</text>
+        </g>
+      ))}
+    </g>
+  )
+}
+
 function VistaBalanza({ estado: e, cambiar }: PropsVista<EstadoBalanza>) {
   const d = diferencia(e)
+  const baja = Math.max(-22, Math.min(22, d * 3.7))
   const elegidos = e.lado === 'ambos' ? (['izq', 'der'] as const) : [e.lado]
   return (
     <Mesa dibujo={
-      <div className="grid w-full gap-2">
-        <div role="img" aria-label={`Balanza: ${miembro(e.izq)} a la izquierda y ${miembro(e.der)} a la derecha`}>
-          <Balanza izq={e.izq} der={e.der} inclinacion={Math.max(-9, Math.min(9, d * 1.5))} />
-        </div>
-        <div aria-live="polite" className="grid justify-items-center gap-1 text-center">
-          <p className="font-heading text-[2.1rem] leading-tight font-black tabular-nums [font-stretch:125%] @min-[54rem]:text-5xl">{miembro(e.izq)} {d === 0 ? '=' : d < 0 ? '>' : '<'} {miembro(e.der)}</p>
-          <Nota>
-            {d !== 0 ? `Se inclinó: pesa más la ${d < 0 ? 'izquierda' : 'derecha'}. Haz la misma operación en el otro lado.` : resuelta(e) ? 'En equilibrio y con una sola x: ya conoces su valor.' : 'En equilibrio: la igualdad se mantiene.'}
-          </Nota>
-        </div>
-      </div>
+      <svg role="img" aria-label={`Balanza: ${miembro(e.izq)} a la izquierda y ${miembro(e.der)} a la derecha`} viewBox="0 34 360 206" className="w-full" fill="currentColor" fontWeight="700" textAnchor="middle">
+        <path d="M92 70h176" stroke="currentColor" strokeWidth="2" style={{ transform: `skewY(${Math.atan(baja / 88)}rad)`, transformOrigin: '180px 70px', transition: 'transform .5s' }} />
+        <path d="M175 40h10v186h45v9h-100v-9h45z" />
+        <Colgado {...e.izq} cx={92} y={-baja} />
+        <Colgado {...e.der} cx={268} y={baja} />
+      </svg>
+    } resultado={
+      <Titular frase={d !== 0 ? `Se inclinó: pesa más la ${d < 0 ? 'izquierda' : 'derecha'}. Haz la misma operación en el otro lado.` : resuelta(e) ? 'En equilibrio y con una sola x: ya conoces su valor.' : 'En equilibrio: la igualdad se mantiene.'}>
+        {miembro(e.izq)} {d === 0 ? '=' : d < 0 ? '>' : '<'} {miembro(e.der)}
+      </Titular>
     }>
       <Opciones
         etiqueta="Ecuación" valor={e.ecuacion}
@@ -188,10 +223,10 @@ function VistaBalanza({ estado: e, cambiar }: PropsVista<EstadoBalanza>) {
         etiqueta="Hago la operación en" valor={e.lado} alCambiar={(lado) => cambiar({ lado })}
         opciones={[{ valor: 'ambos', texto: 'Ambos lados' }, { valor: 'izq', texto: 'Izquierda' }, { valor: 'der', texto: 'Derecha' }]}
       />
-      <div className="grid grid-cols-2 gap-2" role="group" aria-label="Operaciones">
+      <div className="flex flex-wrap gap-2" role="group" aria-label="Operaciones">
         {OPERACIONES.map((o) => (
           <Button
-            key={o.texto} variant="outline" disabled={!elegidos.every((l) => o.posible(e[l]))}
+            key={o.texto} variant="outline" className="px-3" disabled={!elegidos.every((l) => o.posible(e[l]))}
             onClick={() => cambiar((s) => ({
               ...Object.fromEntries(elegidos.map((l) => [l, o.aplicar(s[l])])), historial: [...s.historial, `${o.texto} ${EN[e.lado]}`],
             }))}
@@ -204,7 +239,7 @@ function VistaBalanza({ estado: e, cambiar }: PropsVista<EstadoBalanza>) {
       {e.historial.length > 0 && (
         <div>
           <p className="font-bold">Pasos realizados</p>
-          <ol className="max-h-32 list-decimal overflow-y-auto pl-5">{e.historial.map((h, i) => <li key={i}>{h}</li>)}</ol>
+          <ol tabIndex={0} aria-label="Pasos realizados" className="max-h-32 list-decimal overflow-y-auto pl-5">{e.historial.map((h, i) => <li key={i}>{h}</li>)}</ol>
         </div>
       )}
     </Mesa>
@@ -213,7 +248,6 @@ function VistaBalanza({ estado: e, cambiar }: PropsVista<EstadoBalanza>) {
 
 export const balanza = simulador<EstadoBalanza>({
   id: 'balanza', desempeno: 'C2.4', titulo: 'Balanza de ecuaciones',
-  descripcion: 'Una ecuación es una balanza en equilibrio: lo que haces en un lado, hazlo también en el otro.',
   guia: [
     'Cada bloque x pesa lo mismo y cada bloque 1 pesa una unidad.',
     'Quita de ambos lados hasta dejar las x en un solo platillo.',

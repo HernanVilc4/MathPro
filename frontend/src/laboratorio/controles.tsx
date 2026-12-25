@@ -16,9 +16,9 @@ export function Deslizador({ etiqueta, valor, min, max, paso = 1, unidad = '', m
   const id = useId()
   return (
     <div>
-      <label htmlFor={id} className="flex items-baseline justify-between gap-3 text-[1.05rem] leading-6 font-bold">
+      <label htmlFor={id} className="flex items-baseline justify-between gap-3 text-base leading-5.5 font-bold">
         <span>{etiqueta}</span>
-        <output htmlFor={id} className="shrink-0 font-heading text-[1.6rem] leading-8 font-black tabular-nums [font-stretch:125%]">{mostrar ?? `${num(valor, 2)}${unidad && ` ${unidad}`}`}</output>
+        <output htmlFor={id} className="shrink-0 font-heading text-[1.3rem] leading-7 font-black tabular-nums [font-stretch:125%]">{mostrar ?? `${num(valor, 2)}${unidad && ` ${unidad}`}`}</output>
       </label>
       <input
         id={id} type="range" min={min} max={max} step={paso} value={valor}
@@ -41,7 +41,7 @@ export function Opciones<T extends string | number>({ etiqueta, valor, opciones,
   const nombre = useId()
   return (
     <fieldset className={cn('grid min-w-0', className)}>
-      <legend className={cn('mb-1.5 text-sm font-semibold', sinTitulo && 'sr-only')}>{etiqueta}</legend>
+      <legend className={cn('mb-2 text-base leading-5.5 font-bold', sinTitulo && 'sr-only')}>{etiqueta}</legend>
       <div className={cn('flex flex-wrap gap-2', opciones[0]?.corto && 'max-sm:grid max-sm:auto-cols-fr max-sm:grid-flow-col')}>
         {opciones.map((o) => (
           <label
@@ -58,16 +58,19 @@ export function Opciones<T extends string | number>({ etiqueta, valor, opciones,
   )
 }
 
-/** Dato calculado, en grande. `principal`: el resultado que se busca. */
-export function Dato({ etiqueta, principal, children }: { etiqueta: string; principal?: boolean; children: ReactNode }) {
-  return (
-    <div className="min-w-0">
-      <p>{etiqueta}</p>
-      <p className={cn('font-heading break-words tabular-nums [font-stretch:125%]', principal ? 'text-[2.6rem] leading-[1.1] font-black tracking-tight @min-[54rem]:text-6xl' : 'text-[1.6rem] leading-[1.3] font-extrabold')}>{children}</p>
-    </div>
-  )
-}
-export const Datos = (p: { children: ReactNode }) => <div className="flex flex-wrap gap-x-10 gap-y-3.5" {...p} />
+/** Lo que se lee en el dibujo, en grande, y la frase que lo explica. */
+export const Titular = ({ frase, children }: { frase: ReactNode; children: ReactNode }) => (
+  <div aria-live="polite">
+    <p className="font-heading text-[1.6rem] leading-8 font-black tracking-tight wrap-anywhere tabular-nums [font-stretch:125%] @min-[54rem]:text-[2.4rem] @min-[54rem]:leading-11">{children}</p>
+    <p className="mt-1 leading-6 font-semibold">{frase}</p>
+  </div>
+)
+
+/** Datos calculados junto a los controles: una franja por dato. */
+export const Lecturas = (p: { children: ReactNode }) => <div aria-live="polite" className="grid gap-0.75" {...p} />
+export const Lectura = ({ etiqueta, children }: { etiqueta: ReactNode; children: ReactNode }) => (
+  <div className="flex items-center justify-between gap-3.5 bg-muted px-3.5 py-2.5 leading-5.5"><span>{etiqueta}</span><strong className="text-right tabular-nums">{children}</strong></div>
+)
 
 /** Frase que explica el resultado. */
 export const Nota = (p: { children: ReactNode }) => <p className="text-[1.05rem] leading-6 font-semibold" {...p} />
@@ -75,18 +78,17 @@ export const Nota = (p: { children: ReactNode }) => <p className="text-[1.05rem]
 /** Operación escrita paso a paso, junto a los controles. */
 export const Cuenta = (p: { children: ReactNode }) => <div className="bg-muted px-4 py-3.5 text-[1.05rem] leading-6 font-semibold tabular-nums" {...p} />
 
-/** Dibujo y resultado a la izquierda, controles a la derecha. Son dos celdas de la cuadrícula de `Marco`, que pone las actividades bajo los controles. */
+/** Dibujo y resultado en la franja; controles y lecturas al lado. Son las dos primeras celdas de la cuadrícula de `Marco`, que pone las actividades debajo. */
 export function Mesa({ dibujo, resultado, children }: { dibujo: ReactNode; resultado?: ReactNode; children: ReactNode }) {
   return (
     <>
-      <div className="min-w-0 bg-portada px-(--lado) py-5.5 text-portada-texto [--border:color-mix(in_srgb,var(--portada-texto)_45%,transparent)] [--muted-foreground:var(--portada-texto)] [--rejilla:color-mix(in_srgb,var(--portada-texto)_28%,transparent)] @min-[54rem]:row-span-2 @min-[54rem]:grid @min-[54rem]:items-end @min-[54rem]:py-9">
-        {/* Se fija por abajo: si es más alto que la ventana, el resultado sigue a la vista. */}
-        <div className="mx-auto grid w-full max-w-4xl min-w-0 content-center gap-5 @min-[54rem]:sticky @min-[54rem]:bottom-9 @min-[54rem]:min-h-[calc(100dvh_-_13rem)]">
+      <div className="min-w-0 bg-portada px-(--lado) py-5 text-portada-texto [--border:color-mix(in_srgb,var(--portada-texto)_45%,transparent)] [--muted-foreground:var(--portada-texto)] [--rejilla:color-mix(in_srgb,var(--portada-texto)_28%,transparent)] @min-[54rem]:pt-6.5 @min-[54rem]:pb-8">
+        <div className="mx-auto grid w-full max-w-4xl min-w-0 content-start gap-3.5 @min-[54rem]:sticky @min-[54rem]:top-6.5">
           <div className="grid min-w-0 place-items-center">{dibujo}</div>
           {resultado}
         </div>
       </div>
-      <div className="grid min-w-0 content-start gap-4.5 px-(--lado) pt-5.5 @min-[54rem]:pt-9">{children}</div>
+      <div className="grid min-w-0 content-start gap-4 px-(--lado) pt-5.5 pb-5.5 @min-[54rem]:py-7">{children}</div>
     </>
   )
 }

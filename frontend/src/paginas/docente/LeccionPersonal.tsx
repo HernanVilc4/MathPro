@@ -86,7 +86,7 @@ function Vista({ l }: { l: Leccion }) {
           </>
         )}
       >
-        <p className="flex flex-wrap items-center gap-x-3 gap-y-1.5"><CodigoDesempeno codigo={l.desempeno} />{TEMAS[l.desempeno]?.nombre}. {l.es_alternativa ? 'Lección alternativa' : 'Lección principal'}.<Revision estado={l.estado_revision} /></p>
+        <p><CodigoDesempeno codigo={l.desempeno} className="mr-2" />{TEMAS[l.desempeno]?.nombre}. {l.es_alternativa ? 'Lección alternativa' : 'Lección principal'}. <Revision estado={l.estado_revision} /></p>
         {l.revisado_por_nombre && <p className="mt-1 text-[0.95rem]">Revisada por {l.revisado_por_nombre} el {fecha(l.fecha_revision, 'hora')}{l.nota_revision && `: ${l.nota_revision}`}</p>}
       </Encabezado>
       {editar

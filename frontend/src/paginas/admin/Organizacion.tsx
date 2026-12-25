@@ -39,7 +39,7 @@ function Gestion<T extends { id: number }>({ numero, titulo, ruta, columnas, cel
               <tr key={f.id}>
                 {celdas(f).map((c, i) => (i ? <td key={i}>{c}</td> : <th key={i} scope="row" className="min-w-40 text-left font-bold">{c}</th>))}
                 <td>
-                  <span className="flex justify-end gap-1">
+                  <span className="flex gap-1 sm:justify-end">
                     <Button size="sm" variant="outline" aria-label={`Editar ${nombre(f)}`} onClick={() => setEditar(f)}>Editar</Button>
                     {!sinCrear && <Button size="icon" variant="ghost" aria-label={`Eliminar ${nombre(f)}`} onClick={() => confirmar({ titulo: `Eliminar ${nombre(f)}`, texto: 'Solo se puede eliminar si nada depende de este registro.', aceptar: 'Eliminar', peligro: true, alAceptar: () => borrar.mutate(f.id) })}><Trash2 /></Button>}
                   </span>
@@ -67,7 +67,7 @@ export default function Organizacion() {
   const donde = (id: number) => instituciones.find((i) => i.id === id)?.nombre ?? ''
   const segunda = (texto: string) => <span className="block text-sm font-normal text-muted-foreground">{texto}</span>
   const conLugar = (texto: string, id: number) => (varias ? `${texto} · ${donde(id)}` : texto)
-  const institucion: CampoDef = { clave: 'institucion', etiqueta: 'Institución', tipo: 'lista', opciones: instituciones.map((i) => ({ valor: i.id, texto: i.nombre })) }
+  const institucion: CampoDef = { clave: 'institucion', etiqueta: 'Institución', tipo: 'lista', mitad: true, opciones: instituciones.map((i) => ({ valor: i.id, texto: i.nombre })) }
   const propia = { institucion: yo.institucion ?? (instituciones.length === 1 ? instituciones[0].id : '') }
   return (
     <>
@@ -75,26 +75,26 @@ export default function Organizacion() {
       <div className="grid gap-5 xl:grid-cols-2">
         <Gestion<Institucion>
           numero={1} titulo="Instituciones" ruta="/instituciones" sinCrear={!general} nombre={(i) => i.nombre} inicial={{ activa: true }}
-          columnas={['Nombre', 'Ciudad', 'Situación']} celdas={(i) => [i.nombre, i.ciudad || '—', <span key="s" className="flex flex-wrap gap-1">{i.activa ? <Etiqueta tono="exito">Activa</Etiqueta> : <Etiqueta>Inactiva</Etiqueta>}{i.es_demo && <Etiqueta tono="aviso">Datos ficticios</Etiqueta>}</span>]}
+          columnas={['Nombre', 'Ciudad', 'Situación']} celdas={(i) => [i.nombre, i.ciudad || '—', <span key="s" className="flex flex-wrap max-sm:inline-flex gap-1">{i.activa ? <Etiqueta tono="exito">Activa</Etiqueta> : <Etiqueta>Inactiva</Etiqueta>}{i.es_demo && <Etiqueta tono="aviso">Datos ficticios</Etiqueta>}</span>]}
           campos={[{ clave: 'nombre', etiqueta: 'Nombre' }, { clave: 'ciudad', etiqueta: 'Ciudad', opcional: true }, { clave: 'activa', etiqueta: 'Activa: sus usuarios pueden ingresar', tipo: 'casilla' }]}
         />
         <Gestion<Periodo>
           numero={2} titulo="Periodos" ruta="/periodos" nombre={(p) => p.nombre} inicial={{ ...propia, activo: true }}
           columnas={['Nombre', 'Fechas', 'Situación']} celdas={(p) => [<>{p.nombre}{varias && segunda(donde(p.institucion))}</>, `${fecha(p.inicio)} a ${fecha(p.fin, 'larga')}`, p.activo ? <Etiqueta key="a" tono="exito">Actual</Etiqueta> : <Etiqueta key="a">Cerrado</Etiqueta>]}
-          campos={[institucion, { clave: 'nombre', etiqueta: 'Nombre', ayuda: 'Por ejemplo: 2026' }, { clave: 'inicio', etiqueta: 'Inicio', tipo: 'fecha' }, { clave: 'fin', etiqueta: 'Fin', tipo: 'fecha' }, { clave: 'activo', etiqueta: 'Periodo actual', tipo: 'casilla' }]}
+          campos={[institucion, { clave: 'nombre', etiqueta: 'Nombre', mitad: true, ayuda: 'Por ejemplo: 2026' }, { clave: 'inicio', etiqueta: 'Inicio', tipo: 'fecha' }, { clave: 'fin', etiqueta: 'Fin', tipo: 'fecha' }, { clave: 'activo', etiqueta: 'Periodo actual', tipo: 'casilla' }]}
         />
         <Gestion<Grado>
           numero={3} titulo="Grados" ruta="/grados" nombre={(g) => g.nombre} inicial={{ ...propia, orden: grados.length + 1 }}
           columnas={['Nombre', 'Orden']} celdas={(g) => [<>{g.nombre}{varias && segunda(donde(g.institucion))}</>, g.orden]}
-          campos={[institucion, { clave: 'nombre', etiqueta: 'Nombre', ayuda: 'Por ejemplo: 2.º de secundaria' }, { clave: 'orden', etiqueta: 'Orden', tipo: 'numero' }]}
+          campos={[institucion, { clave: 'nombre', etiqueta: 'Nombre', mitad: true, ayuda: 'Por ejemplo: 2.º de secundaria' }, { clave: 'orden', etiqueta: 'Orden', tipo: 'numero' }]}
         />
         <Gestion<Seccion>
           numero={4} titulo="Secciones" ruta="/secciones" nombre={(s) => s.texto}
           columnas={['Sección', 'Docentes', 'Estudiantes']} celdas={(s) => [<>{s.texto}{segunda(conLugar(s.periodo_nombre, s.institucion))}</>, s.docentes.map((id) => docentes.find((d) => d.id === id)?.nombre).filter(Boolean).join(', ') || 'Sin docente', s.estudiantes]}
           campos={[
-            { clave: 'grado', etiqueta: 'Grado', tipo: 'lista', opciones: grados.map((g) => ({ valor: g.id, texto: conLugar(g.nombre, g.institucion) })) },
-            { clave: 'periodo', etiqueta: 'Periodo', tipo: 'lista', opciones: periodos.map((p) => ({ valor: p.id, texto: conLugar(p.nombre, p.institucion) })) },
-            { clave: 'nombre', etiqueta: 'Nombre', ayuda: 'Por ejemplo: A' },
+            { clave: 'grado', etiqueta: 'Grado', tipo: 'lista', mitad: true, opciones: grados.map((g) => ({ valor: g.id, texto: conLugar(g.nombre, g.institucion) })) },
+            { clave: 'periodo', etiqueta: 'Periodo', tipo: 'lista', mitad: true, opciones: periodos.map((p) => ({ valor: p.id, texto: conLugar(p.nombre, p.institucion) })) },
+            { clave: 'nombre', etiqueta: 'Nombre', mitad: true, ayuda: 'Por ejemplo: A' },
             { clave: 'docentes', etiqueta: 'Docentes asignados', tipo: 'multiple', opciones: docentes.map((d) => ({ valor: d.id, texto: conLugar(d.nombre, d.institucion) })) },
           ]}
         />

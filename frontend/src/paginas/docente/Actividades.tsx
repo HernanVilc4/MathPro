@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link } from 'react-router'
 
 import { Button } from '@/components/ui/button'
+import { DialogFooter } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import { Editor, Ventana, type CampoDef, type Opcion } from '@/comun/Editor'
@@ -46,6 +47,7 @@ function Formulario({ estudiante, inicial, alCerrar }: Destino & { alCerrar?: ()
       {(p) => <Selector {...p} required value={v[clave]} onChange={(e) => setV({ ...v, [clave]: e.target.value })}><option value="">Elige…</option>{opciones.map((o) => <option key={o.valor} value={o.valor}>{o.texto}</option>)}</Selector>}
     </Campo>
   )
+  const enviar = (clase?: string) => <Button type="submit" className={clase} disabled={asignar.isPending}>{asignar.isPending && <Girando />} {seccion ? `Asignar a ${plural(seccion.estudiantes, 'estudiante')}` : 'Asignar'}</Button>
   return (
     <form onSubmit={(e) => { e.preventDefault(); asignar.mutate() }} className="grid gap-3.5">
       {!estudiante && lista('seccion', 'Para', secciones.map((s) => ({ valor: s.id, texto: `Toda la sección ${s.texto}` })))}
@@ -55,10 +57,9 @@ function Formulario({ estudiante, inicial, alCerrar }: Destino & { alCerrar?: ()
       <Campo etiqueta="Fecha límite" error={errores.vence}>{(p) => <Input {...p} type="datetime-local" required value={v.vence} onChange={(e) => setV({ ...v, vence: e.target.value })} />}</Campo>
       <Campo etiqueta="Instrucciones (opcional)" error={errores.instrucciones}>{(p) => <Textarea {...p} rows={3} value={v.instrucciones} onChange={(e) => setV({ ...v, instrucciones: e.target.value })} />}</Campo>
       {sueltos.length > 0 && <p role="alert" className="bg-peligro-suave p-3 text-sm text-destructive">{sueltos.join(' ')}</p>}
-      <div className="flex flex-wrap gap-2.5">
-        {alCerrar && <Button type="button" variant="outline" className="h-13" onClick={alCerrar}>Cancelar</Button>}
-        <Button type="submit" className="h-13 flex-1 text-base" disabled={asignar.isPending}>{asignar.isPending && <Girando />} {seccion ? `Asignar a ${plural(seccion.estudiantes, 'estudiante')}` : 'Asignar'}</Button>
-      </div>
+      {alCerrar
+        ? <DialogFooter><Button type="button" variant="outline" onClick={alCerrar}>Cancelar</Button>{enviar()}</DialogFooter>
+        : enviar('h-13 text-base')}
     </form>
   )
 }

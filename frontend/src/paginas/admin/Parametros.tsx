@@ -62,14 +62,14 @@ function Formulario({ filas }: { filas: Parametro[] }) {
                   <Campo
                     key={f.clave} etiqueta={f.descripcion} error={error[f.clave]}
                     ayuda={cambiado ? <span className="font-semibold text-aviso">Sin guardar.{!logico && ` Antes: ${aTexto(f.valor)}`}</span> : ayuda}
-                    className={cn('grid-cols-[minmax(0,1fr)_3.75rem] items-center gap-x-3 border-t py-2 *:[label]:col-span-2 *:[label]:text-base *:[label]:font-normal *:[p]:col-span-2', !largo && 'sm:grid-cols-[minmax(0,1fr)_9.5rem_3.75rem] sm:gap-y-0 sm:*:[label]:col-span-1 sm:*:[p]:col-span-1')}
+                    className={cn('items-center gap-x-2 border-t py-2 *:[label]:text-base *:[label]:font-normal sm:gap-x-3', largo ? 'grid-cols-[minmax(0,1fr)_3.75rem] *:[label]:col-span-2 *:[p]:col-span-2' : 'grid-cols-[minmax(0,1fr)_8rem_3.75rem] gap-y-0 *:[label]:leading-5.5 sm:grid-cols-[minmax(0,1fr)_9.5rem_3.75rem]')}
                   >
                     {(p) => (
                       <>
                         {logico
-                          ? <Switch {...p} className="sm:has-[~p]:row-span-2" checked={valor as boolean} disabled={!general} onCheckedChange={(v) => poner(f, v)} />
-                          : <Input {...p} required className={cn('font-bold sm:has-[~p]:row-span-2', cambiado && 'border-3 border-aviso')} value={aTexto(valor as Valor)} inputMode={Array.isArray(f.defecto) ? 'text' : 'decimal'} onChange={(e) => poner(f, e.target.value)} />}
-                        <span className="flex min-h-11 items-center sm:has-[~p]:row-span-2">
+                          ? <Switch {...p} className="has-[~p]:row-span-2" checked={valor as boolean} disabled={!general} onCheckedChange={(v) => poner(f, v)} />
+                          : <Input {...p} required className={cn('font-bold max-sm:px-2 has-[~p]:row-span-2', cambiado && 'border-3 border-aviso')} value={aTexto(valor as Valor)} inputMode={Array.isArray(f.defecto) ? 'text' : 'decimal'} onChange={(e) => poner(f, e.target.value)} />}
+                        <span className="flex min-h-11 items-center has-[~p]:row-span-2">
                           {f.descripcion.startsWith('Porcentaje') && <span aria-hidden>%</span>}
                           {distinto && general && <Button type="button" size="icon" variant="ghost" aria-label={`Volver al valor inicial: ${f.descripcion}`} title={`Volver a ${aTexto(f.defecto)}`} onClick={() => poner(f, aTexto(f.defecto))}><RotateCcw /></Button>}
                         </span>

@@ -15,10 +15,11 @@ import type { Usuario } from '@/lib/tipos'
 import { cn } from '@/lib/utils'
 
 /** Lo que toca hacer y, al lado o encima, el plano. */
-export function Entrada({ children }: { children: ReactNode }) {
+export function Entrada({ completo, children }: { completo?: boolean; children: ReactNode }) {
   return (
     <main className="grid min-h-dvh grid-rows-[auto_1fr] lg:grid-cols-[minmax(0,35rem)_minmax(0,1fr)] lg:grid-rows-1">
-      <div className="relative h-60 lg:order-1 lg:h-auto"><Plano /></div>
+      <div className="h-60 lg:hidden"><Plano compacto completo={completo} /></div>
+      <div className="hidden lg:order-1 lg:block"><div className="sticky top-0 h-dvh"><Plano completo={completo} /></div></div>
       <div className="grid w-full min-w-0 content-start gap-6 px-5 pt-5 pb-6 lg:grid-rows-[auto_1fr_auto] lg:gap-8 lg:px-16 lg:pt-12 lg:pb-10 [&_label]:text-base [&_label]:font-bold">
         <Logo />
         {children}
@@ -30,12 +31,15 @@ export const H1 = 'text-[2.06rem] leading-[1.12] font-black tracking-[-0.035em] 
 const AYUDA = 'mt-2.5 text-[1.06rem] leading-relaxed text-muted-foreground'
 const CAMPO = 'h-14 px-3.5 text-[1.06rem]'
 
-function FormularioIngreso({ alRecuperar }: { alRecuperar: () => void }) {
+function FormularioIngreso({ alRecuperar, alCompletar }: { alRecuperar: () => void; alCompletar: (listo: boolean) => void }) {
   const { entrar } = useSesion()
   const [usuario, setUsuario] = useState('')
   const [clave, setClave] = useState('')
   const [ver, setVer] = useState(false)
   const [errores, setErrores] = useState<{ usuario?: string; clave?: string }>({})
+  const [mayusculas, setMayusculas] = useState(false)
+  const listo = usuario.trim() !== '' && clave !== ''
+  useEffect(() => { alCompletar(listo) }, [listo, alCompletar])
   // Sin useAccion: el error ya se lee sobre el botón y el aviso emergente lo repetiría.
   const ingreso = useMutation<{ usuario: Usuario }, ErrorApi>({
     mutationFn: () => api.post('/auth/ingresar', { usuario, clave }),
@@ -72,7 +76,7 @@ function FormularioIngreso({ alRecuperar }: { alRecuperar: () => void }) {
       <Campo etiqueta="Contraseña" error={errores.clave}>
         {(p) => (
           <div className="relative">
-            <Input {...p} {...invalido} className={cn(campo, 'pr-14')} type={ver ? 'text' : 'password'} autoComplete="current-password" value={clave} onChange={(e) => setClave(e.target.value)} />
+            <Input {...p} {...invalido} className={cn(campo, 'pr-14')} type={ver ? 'text' : 'password'} autoComplete="current-password" value={clave} onChange={(e) => setClave(e.target.value)} onKeyUp={(e) => setMayusculas(e.getModifierState('CapsLock'))} />
             <Button type="button" variant="ghost" size="icon" className="absolute inset-y-1 right-1" onClick={() => setVer(!ver)} aria-label={ver ? 'Ocultar contraseña' : 'Mostrar contraseña'} aria-pressed={ver}>
               {ver ? <EyeOff /> : <Eye />}
             </Button>
@@ -80,6 +84,7 @@ function FormularioIngreso({ alRecuperar }: { alRecuperar: () => void }) {
         )}
       </Campo>
       <div className="mt-1 grid gap-2">
+      {mayusculas && <p role="status" className="font-semibold text-aviso">Tienes las mayúsculas activadas.</p>}
         <Button type="submit" size="lg" className="h-15 justify-between" disabled={ingreso.isPending}>Ingresar {ingreso.isPending ? <Girando /> : <ArrowRight className="size-6" />}</Button>
         <Button type="button" variant="link" className="justify-self-start px-0 text-base font-semibold text-foreground" onClick={alRecuperar}>Olvidé mi contraseña</Button>
       </div>
@@ -111,5 +116,6 @@ function Recuperar({ alVolver }: { alVolver: () => void }) {
 export default function Ingreso() {
   const [recuperando, setRecuperando] = useState(false)
   useEffect(() => { document.title = 'Ingresar · MathPro' }, [])
-  return <Entrada>{recuperando ? <Recuperar alVolver={() => setRecuperando(false)} /> : <FormularioIngreso alRecuperar={() => setRecuperando(true)} />}</Entrada>
+  const [completo, setCompleto] = useState(false)
+  return <Entrada completo={completo && !recuperando}>{recuperando ? <Recuperar alVolver={() => setRecuperando(false)} /> : <FormularioIngreso alRecuperar={() => setRecuperando(true)} alCompletar={setCompleto} />}</Entrada>
 }

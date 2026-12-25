@@ -62,8 +62,7 @@ export function Barras(v: De<'barras'>) {
       {(px, py, base) => v.series.map((s, k) => s.valores.map((y, j) => {
         const ancho = Math.min(24, (px(1) - px(0) || 60) * 0.62 / v.series.length)
         const x = px(j) + (k - v.series.length / 2) * (ancho + 2) + 1
-        const alto = Math.abs(base - py(y))
-        return <path key={`${k}-${j}`} d={`M${x} ${base}v${-Math.max(0, alto - 4)}q0 -4 4 -4h${ancho - 8}q4 0 4 4v${Math.max(0, alto - 4)}z`} fill={COLORES[k % 3]} />
+        return <rect key={`${k}-${j}`} x={x} y={Math.min(base, py(y))} width={ancho} height={Math.abs(base - py(y))} fill={COLORES[k % 3]} />
       }))}
     </Marco>
   )

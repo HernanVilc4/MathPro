@@ -86,9 +86,9 @@
     --c2: #a3154a;
     --c3: #ad4e06;
     --c4: #3f6b1f;
-    --serie-pre: #ad4e06;
-    --serie-actual: #0a6e7c;
-    --serie-pos: #3f6b1f;
+    --serie-pre: #d9780f;
+    --serie-actual: #0888a0;
+    --serie-pos: #a3154a;
     --rejilla: #b7c6c6;
     --calor: 10 102 117;
     --nivel-2: #d5e8e9;
@@ -133,9 +133,9 @@
     --c2: #f27ba5;
     --c3: #f59e4b;
     --c4: #9ccb6b;
-    --serie-pre: #f59e4b;
-    --serie-actual: #4fc3d4;
-    --serie-pos: #9ccb6b;
+    --serie-pre: #d07a1c;
+    --serie-actual: #1a9db0;
+    --serie-pos: #d9457f;
     --rejilla: #34474b;
     --calor: 79 195 212;
     --nivel-2: #1e4148;
@@ -157,6 +157,21 @@
   .plano .curva { stroke-dasharray: 1; animation: trazar 1.5s ease-out backwards; }
   .plano .relleno { animation: llenar 0.7s 0.7s ease-out backwards; }
 }
+/* Espera: la curva de la pantalla inicial y la lanzadera que recorre cada bloque. Sin movimiento, quedan dibujadas. */
+.lanzadera { position: relative; overflow: hidden; }
+.lanzadera::after { content: ''; position: absolute; left: 0; bottom: 0; width: 100%; height: 4px; background: var(--maiz); }
+@media (prefers-reduced-motion: no-preference) {
+  .trazo { stroke-dasharray: 1; animation: repasar 2.2s ease-in-out infinite; }
+  .lanzadera::after { width: 30%; animation: pasar 1.5s ease-in-out infinite alternate; }
+}
+@keyframes repasar {
+  0% { stroke-dashoffset: 1; }
+  55%, 80% { stroke-dashoffset: 0; opacity: 1; }
+  100% { stroke-dashoffset: 0; opacity: 0; }
+}
+@keyframes pasar {
+  to { left: 70%; }
+}
 @keyframes trazar {
   from { stroke-dashoffset: 1; }
 }
@@ -167,6 +182,29 @@
 @keyframes tejer {
   from { clip-path: inset(100% 0 0 0); }
   to { clip-path: inset(0); }
+}
+
+/* En el celular, cada fila de una tabla es una ficha. `--colN` es el título de la columna N y lo pone `Tabla`. */
+@media (width < 40rem) {
+  .tabla-lista, .tabla-lista :is(tbody, tr, th, td) { display: block; }
+  .tabla-lista thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .tabla-lista tbody tr { height: auto; padding-block: 0.875rem; border-block: 1px solid var(--border); border-bottom: 0; }
+  .tabla-lista tbody :is(th, td) { padding: 0.2rem 0; }
+  .tabla-lista tbody th { font-size: 1.05rem; line-height: 1.4; }
+  .tabla-lista tbody td { min-height: 1.75rem; text-align: right; font-weight: 600; }
+  .tabla-lista tbody td::before { float: left; margin-right: 1rem; color: var(--muted-foreground); font-weight: 400; }
+  .tabla-lista tbody td:nth-child(1)::before { content: var(--col1); }
+  .tabla-lista tbody td:nth-child(2)::before { content: var(--col2); }
+  .tabla-lista tbody td:nth-child(3)::before { content: var(--col3); }
+  .tabla-lista tbody td:nth-child(4)::before { content: var(--col4); }
+  .tabla-lista tbody td:nth-child(5)::before { content: var(--col5); }
+  .tabla-lista tbody td:nth-child(6)::before { content: var(--col6); }
+  .tabla-lista tbody td:nth-child(7)::before { content: var(--col7); }
+  .tabla-lista tbody td:nth-child(8)::before { content: var(--col8); }
+  .tabla-lista tbody td:nth-child(9)::before { content: var(--col9); }
+  .tabla-lista tbody td:nth-child(10)::before { content: var(--col10); }
+  .tabla-lista tbody td:nth-child(11)::before { content: var(--col11); }
+  .tabla-lista tbody td:nth-child(12)::before { content: var(--col12); }
 }
 
 /* Lleva una franja de borde a borde de la página sin que cada página repita los márgenes del marco. */
@@ -219,3 +257,14 @@
     }
   }
 }
+
+/* Movimiento del avatar en Mi perfil. */
+.av-salta { animation: av-saltar .45s ease-out }
+.av-flota { animation: av-flotar 3.6s ease-in-out infinite }
+.av-parpadea { animation: av-parpadear 5s infinite; transform-origin: 50px 52px }
+.av-asoma { animation: av-asomar 2.4s ease-in-out infinite; transform-origin: 20px 38px }
+@keyframes av-saltar { 0% { transform: scale(.86, 1.08) } 45% { transform: scale(1.06, .94) } 100% { transform: none } }
+@keyframes av-flotar { 50% { transform: translateY(-2.5px) } }
+@keyframes av-parpadear { 0%, 94%, 100% { transform: none } 97% { transform: scaleY(.35) } }
+@keyframes av-asomar { 50% { transform: rotate(-4deg) } }
+@media (prefers-reduced-motion: reduce) { .av-salta, .av-flota, .av-parpadea, .av-asoma { animation: none } }

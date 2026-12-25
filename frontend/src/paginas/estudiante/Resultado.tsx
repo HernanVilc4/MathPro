@@ -83,7 +83,7 @@ export function VerResultado({ r, nombre, children }: { r: Resultado; nombre?: s
               <div className="flex flex-wrap items-center gap-2.5 border-b-3 border-foreground pb-2">
                 <Icono className="size-6 shrink-0" strokeWidth={2.4} style={{ color }} aria-hidden />
                 <h2 className="min-w-0 flex-1 text-lg leading-6 font-extrabold [font-stretch:100%]">{titulo}</h2>
-                <Nivel nivel={g.nivel} />
+                <span className="max-xl:order-last max-xl:-mt-1.5 max-xl:basis-full max-xl:pl-8.5"><Nivel nivel={g.nivel} /></span>
                 <strong className="min-w-16 text-right font-heading text-[1.35rem] whitespace-nowrap [font-stretch:125%]">{porc(g.porcentaje)}</strong>
               </div>
               <ul>

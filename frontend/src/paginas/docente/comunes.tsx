@@ -1,9 +1,10 @@
 import { Bell, Copy, KeyRound, SlidersHorizontal, X } from 'lucide-react'
-import { useState, type ReactNode } from 'react'
+import { useState, type CSSProperties, type ReactNode } from 'react'
 import { useSearchParams } from 'react-router'
 import { toast } from 'sonner'
 
 import { Button } from '@/components/ui/button'
+import { DialogFooter } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Ventana, type Opcion } from '@/comun/Editor'
 import { Campo, Panel, Selector, useConfirmar } from '@/comun/bloques'
@@ -41,7 +42,7 @@ type Filtros = ReturnType<typeof useFiltros>
 
 export function FiltroLista({ f, clave, etiqueta, opciones, todos = 'Todos' }: { f: Filtros; clave: string; etiqueta: string; opciones: Opcion[]; todos?: string }) {
   return (
-    <Campo etiqueta={etiqueta} className="w-full sm:w-44">
+    <Campo etiqueta={etiqueta} className="flex-[1_1_9.4rem] sm:w-44 sm:flex-none">
       {(p) => <Selector {...p} value={f.valores[clave] ?? ''} onChange={(e) => f.poner({ [clave]: e.target.value })}><option value="">{todos}</option>{opciones.map((o) => <option key={o.valor} value={o.valor}>{o.texto}</option>)}</Selector>}
     </Campo>
   )
@@ -65,7 +66,7 @@ export const FiltroNivel = ({ f }: { f: Filtros }) => <FiltroLista f={f} clave="
 
 export function FiltroFechas({ f }: { f: Filtros }) {
   return (['desde', 'hasta'] as const).map((c) => (
-    <Campo key={c} etiqueta={c === 'desde' ? 'Desde' : 'Hasta'} className="w-full sm:w-44">{(p) => <Input {...p} type="date" className="bg-card" value={f.valores[c] ?? ''} onChange={(e) => f.poner({ [c]: e.target.value })} />}</Campo>
+    <Campo key={c} etiqueta={c === 'desde' ? 'Desde' : 'Hasta'} className="flex-[1_1_9.4rem] sm:w-44 sm:flex-none">{(p) => <Input {...p} type="date" className="bg-card" value={f.valores[c] ?? ''} onChange={(e) => f.poner({ [c]: e.target.value })} />}</Campo>
   ))
 }
 
@@ -147,14 +148,14 @@ export interface Clave { usuario: string; nombre: string; clave_temporal: string
 export function MostrarClave({ clave, alCerrar }: { clave: Clave; alCerrar: () => void }) {
   return (
     <Ventana titulo="Clave temporal" descripcion={`Entrégala a ${clave.nombre} en persona. No volverá a mostrarse y se cambia en el primer ingreso.`} alCerrar={alCerrar}>
-      <dl className="grid gap-3 bg-muted p-4">
+      <dl className="grid gap-3 bg-muted p-5">
         <div><dt className="text-sm text-muted-foreground">Usuario</dt><dd className="font-medium">{clave.usuario}</dd></div>
-        <div><dt className="text-sm text-muted-foreground">Clave temporal</dt><dd className="font-mono text-xl font-semibold select-all">{clave.clave_temporal}</dd></div>
+        <div><dt className="text-sm text-muted-foreground">Clave temporal</dt><dd className="font-heading text-[2rem] leading-10 font-extrabold break-words [font-stretch:125%] select-all">{clave.clave_temporal}</dd></div>
       </dl>
-      <div className="flex justify-end gap-2">
+      <DialogFooter>
         <Button variant="outline" onClick={() => void navigator.clipboard.writeText(clave.clave_temporal).then(() => toast.success('Clave copiada'), () => toast.error('Cópiala a mano: el navegador no dio permiso.'))}><Copy /> Copiar</Button>
         <Button onClick={alCerrar}>Listo</Button>
-      </div>
+      </DialogFooter>
     </Ventana>
   )
 }
@@ -202,10 +203,12 @@ export const TONO_NIVEL: Record<Nivel, string> = {
 export const temasIniciales = (dominio: Record<string, number | null>, umbral: number) => Object.values(dominio).filter((v) => v !== null && v < umbral).length
 
 /** Tabla que se desplaza en pantallas pequeñas sin romper la página. El enlace del nombre se puede tocar en toda su celda. */
-export function Tabla({ etiqueta, columnas, children }: { etiqueta: string; columnas: ReactNode[]; children: ReactNode }) {
+/** En el celular cada fila pasa a ser una ficha: el nombre arriba y cada dato con el título de su columna. `fija`: sigue siendo tabla y se desliza. */
+export function Tabla({ etiqueta, columnas, children, fija }: { etiqueta: string; columnas: ReactNode[]; children: ReactNode; fija?: boolean }) {
+  const titulos = Object.fromEntries(columnas.map((c, i) => [`--col${i + 1}`, JSON.stringify(typeof c === 'string' ? c : '')])) as CSSProperties
   return (
     <div className="overflow-x-auto" tabIndex={0} role="region" aria-label={etiqueta}>
-      <table className="w-full text-[0.95rem] leading-5 [&_:is(td,th)]:py-2.5 [&_:is(td,th)]:pr-3.5 [&_tbody_tr]:h-13 [&_tbody_tr]:border-b [&_tbody_th]:relative [&_tbody_th_a]:after:absolute [&_tbody_th_a]:after:inset-0">
+      <table style={titulos} className={cn('w-full text-[0.95rem] leading-5 [&_:is(td,th)]:py-2.5 [&_:is(td,th)]:pr-3.5 [&_tbody_tr]:h-13 [&_tbody_tr]:border-b [&_tbody_th]:relative [&_tbody_th_a]:after:absolute [&_tbody_th_a]:after:inset-0', !fija && 'tabla-lista')}>
         <thead className="border-b-2 border-foreground text-left align-bottom"><tr>{columnas.map((c, i) => <th key={i} scope="col" className="font-bold">{c}</th>)}</tr></thead>
         <tbody>{children}</tbody>
       </table>

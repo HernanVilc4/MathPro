@@ -6,13 +6,13 @@ Después del plan se agregó la **práctica guiada paso a paso**: el estudiante 
 
 También se simplificó el lenguaje de las pantallas del estudiante: «tema» en lugar de «desempeño», «avance» en lugar de «dominio», una frase sencilla por tema en vez de la descripción del currículo (`TEMAS` en `frontend/src/comun/competencias.tsx`), qué significa cada nivel y cada tipo de práctica, y el motivo de cada recomendación dicho con la regla a la vista. El docente conserva sus términos.
 
-Las pantallas existentes de los tres roles siguen el diseño **«Telar»** (rama `rediseno-telar`): una sola página adaptable por pantalla, en claro y oscuro. No cambió ninguna regla pedagógica ni la base de datos. También se agregaron la **revisión con IA de la foto del procedimiento**, con el error marcado sobre la imagen; los **grupos de apoyo** y el **resumen semanal** del docente; la **bienvenida**, los minutos estimados y el avance de las insignias del estudiante; el **reporte por evaluación**; y los filtros y la exportación de Auditoría.
+Las pantallas existentes de los tres roles siguen el diseño **«Telar»** (rama `rediseno-telar`): una sola página adaptable por pantalla, en claro y oscuro. No cambió ninguna regla pedagógica ni la base de datos. También se agregaron la **revisión con IA de la foto del procedimiento**, con el error marcado sobre la imagen; los **grupos de apoyo** y el **resumen semanal** del docente; la **bienvenida**, los minutos estimados, el avance de las insignias y el **avatar de seis partes** del estudiante; la **hoja de claves** para imprimir tras una importación; el **reporte por evaluación**; y los filtros y la exportación de Auditoría.
 
 ## Última verificación
 
 | Prueba | Resultado |
 |---|---|
-| Backend (Pytest con PostgreSQL) | 183 aprobadas |
+| Backend (Pytest con PostgreSQL) | 185 aprobadas |
 | Frontend (Vitest) | 68 aprobadas; TypeScript y ESLint sin errores |
 | Extremo a extremo (Playwright, escritorio y Pixel 7) | 40 aprobadas; 2 omitidas porque cada una aplica a un solo dispositivo |
 | Extremo a extremo en Firefox y WebKit (motor de Safari), escritorio | Antes del rediseño; falta repetirla. Firefox: todas aprobadas. WebKit: todas menos «navegar solo con el teclado», porque Safari no lleva a los enlaces con Tab salvo que se active en sus ajustes o se use Option+Tab |
@@ -28,7 +28,7 @@ Las pantallas existentes de los tres roles siguen el diseño **«Telar»** (rama
 - **Videos**: no se incluye ninguno. Los registra el docente. El tiempo de reproducción de YouTube o Vimeo no cuenta como tiempo activo si no hay otra interacción.
 - **Tutor con IA**: integrado y probado con un proveedor simulado, no con uno real. La revisión de fotos del procedimiento depende de él: falta medir qué tan bien lee la letra de los estudiantes. El docente no ve estas revisiones.
 - **Preguntas propias**: admiten tabla, barras y líneas, no imágenes subidas.
-- **Simuladores**: las funciones cuadrática y de valor absoluto se muestran como puntos enteros; monedas y dados llegan a 2 000 lanzamientos; no hay modelo de área para factorizar.
+- **Simuladores**: monedas y dados llegan a 2 000 lanzamientos; no hay modelo de área para factorizar.
 - **Recuperación de acceso**: la atiende el docente o la administración; no hay correo.
 - **Paso a paso**: 64 de las 141 plantillas de práctica tienen al menos dos valores por calcular. C2.3 y C4.3 no tienen ninguna y su práctica guiada sigue siendo de respuesta directa; en otros desempeños puede incluir ejercicios intermedios. Lo que el estudiante hace en cada paso se guarda, pero todavía no se muestra al docente.
 - **Alertas de calendario**: requieren programar `generar_alertas` ([despliegue](docs/despliegue.md#tareas-programadas)).
@@ -38,7 +38,7 @@ Las pantallas existentes de los tres roles siguen el diseño **«Telar»** (rama
 
 ### 1. Pantallas del diseño que aún no existen
 
-El paquete `MathPro-Telar.zip` no está en el repositorio: guárdalo, porque contiene las imágenes y las instrucciones.
+El paquete `MathPro-Telar (2).zip`, el más reciente, no está en el repositorio: guárdalo, porque contiene las imágenes y las instrucciones.
 
 | Pantalla | Qué necesita |
 |---|---|
@@ -53,6 +53,8 @@ El paquete `MathPro-Telar.zip` no está en el repositorio: guárdalo, porque con
 
 ### 3. Límites conocidos de lo más reciente
 
+- Simulador de fracciones: con 8 partes o más, cada parte mide menos de 44 px en el celular; los deslizadores hacen lo mismo.
+- Servidor de desarrollo: con muchas páginas abiertas a la vez agota las conexiones de PostgreSQL y responde 500. No ocurre con Gunicorn.
 - Resumen semanal: siempre es una hoja. Si muchos necesitan apoyo, muestra a los primeros y dice cuántos faltan.
 - Grupos de apoyo: avisa si ya hay una actividad abierta mirando solo las 100 asignaciones más recientes.
 - La alerta de inactividad de quien acaba de volver puede seguir en el Panel hasta una hora.

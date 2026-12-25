@@ -85,7 +85,7 @@ Las columnas de la exportación de investigación tienen su propio diccionario d
 | `usuario_id` | bigint único | Sí | Referencia a `cuentas_usuario`, se elimina junto con ella |
 | `codigo_anonimo` | varchar(20) único | Sí | Código aleatorio que reemplaza al nombre en las exportaciones |
 | `grupo` | varchar(15) | Sí | Valores: `sin_asignar` (Sin asignar), `experimental` (Experimental), `control` (Control) |
-| `avatar` | jsonb | No | Figura, color y accesorio elegidos |
+| `avatar` | jsonb | No | Figura, color, cara, accesorio, compañero y fondo elegidos |
 | `autorizacion_familiar` | boolean | Sí | Si la institución registró el consentimiento de la familia |
 | `fecha_autorizacion` | date | No | Fecha del consentimiento familiar |
 

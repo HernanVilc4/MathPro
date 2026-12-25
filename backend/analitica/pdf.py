@@ -1,18 +1,18 @@
 """Reportes en PDF con los datos guardados. Colores y niveles coinciden con los de la plataforma."""
 from datetime import timedelta
 from io import BytesIO
+from pathlib import Path
 from xml.sax.saxutils import escape
 
 from django.utils import timezone
 from django.utils.formats import date_format
-from reportlab.graphics.charts.barcharts import VerticalBarChart
-from reportlab.graphics.charts.legends import Legend
-from reportlab.graphics.shapes import Drawing, Rect, String
+from reportlab.graphics.shapes import Drawing, Line, Rect, String
 from reportlab.lib import colors
-from reportlab.lib.enums import TA_CENTER
 from reportlab.lib.pagesizes import A4, landscape
 from reportlab.lib.styles import ParagraphStyle
 from reportlab.lib.units import cm
+from reportlab.pdfbase import pdfmetrics
+from reportlab.pdfbase.ttfonts import TTFont
 from reportlab.platypus import KeepTogether, Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
 
 from aprendizaje.motor import NIVELES
@@ -22,15 +22,37 @@ from contenidos.numeros import num
 from .consultas import promedio
 from .estadistica import analizar, comparar_grupos
 
-PETROLEO, PRE, POS, TINTA, SUAVE, LINEA = (colors.HexColor(c) for c in ("#07424D", "#AD4E06", "#3F6B1F", "#10262B", "#E6EDEC", "#B7C6C6"))
+PETROLEO, TINTA, SUAVE, LINEA, MAIZ, GRIS = (colors.HexColor(c) for c in ("#07424D", "#10262B", "#EEF3F2", "#B7C6C6", "#FFC02E", "#465A5F"))
+SERIES = (colors.HexColor("#D9780F"), colors.HexColor("#A3154A"))  # pretest y postest
+COLOR_COMPETENCIA = {"C1": "#0A6E7C", "C2": "#A3154A", "C3": "#AD4E06", "C4": "#3F6B1F"}
+# Fondo y texto de cada nivel, como en la matriz de la plataforma. El nombre del nivel va siempre escrito.
+COLOR_NIVEL = {
+    "inicial": ("#FFC02E", "#10262B"), "en_proceso": ("#D5E8E9", "#10262B"), "logrado": ("#7DB7BE", "#10262B"), "destacado": ("#0A5F6C", "#FFFFFF"),
+}
+
+
+def _fuentes():
+    """Archivo, la tipografía de la plataforma. Si faltan los archivos, el reporte sale igual con Helvetica."""
+    carpeta = Path(__file__).parent / "fuentes"
+    nombres = ("Archivo-Regular", "Archivo-Bold", "Archivo-Titulo")
+    if not all((carpeta / f"{n}.ttf").exists() for n in nombres):
+        return "Helvetica", "Helvetica-Bold", "Helvetica-Bold"
+    for n in nombres:
+        pdfmetrics.registerFont(TTFont(n, str(carpeta / f"{n}.ttf")))
+    pdfmetrics.registerFontFamily(nombres[0], normal=nombres[0], bold=nombres[1], italic=nombres[0], boldItalic=nombres[1])
+    return nombres
+
+
+NORMAL, NEGRITA, TITULAR = _fuentes()
+ALTO_FRANJA = 2.1 * cm
 CORTO = {c: corto for c, _, corto in COMPETENCIAS}
-BASE = ParagraphStyle("base", fontName="Helvetica", fontSize=9, leading=12.5, textColor=TINTA)
-CELDA = ParagraphStyle("celda", BASE, fontSize=8, leading=10)
-CABECERA = ParagraphStyle("cabecera", CELDA, fontName="Helvetica-Bold", textColor=colors.white)
-TITULO = ParagraphStyle("titulo", BASE, fontName="Helvetica-Bold", fontSize=17, leading=21)
-SUBTITULO = ParagraphStyle("subtitulo", BASE, fontName="Helvetica-Bold", fontSize=11.5, leading=15, spaceBefore=12, spaceAfter=5, textColor=PETROLEO)
-CIFRA = ParagraphStyle("cifra", BASE, fontName="Helvetica-Bold", fontSize=15, leading=18, alignment=TA_CENTER)
-PIE_CIFRA = ParagraphStyle("pie", BASE, fontSize=7.5, leading=9, alignment=TA_CENTER)
+BASE = ParagraphStyle("base", fontName=NORMAL, fontSize=9.5, leading=13.5, textColor=TINTA)
+CELDA = ParagraphStyle("celda", BASE, fontSize=8.5, leading=10.5)
+CABECERA = ParagraphStyle("cabecera", CELDA, fontName=NEGRITA)
+TITULO = ParagraphStyle("titulo", BASE, fontName=TITULAR, fontSize=20, leading=24, spaceAfter=3)
+SUBTITULO = ParagraphStyle("subtitulo", BASE, fontName=TITULAR, fontSize=12.5, leading=16, spaceBefore=15, spaceAfter=6)
+CIFRA = ParagraphStyle("cifra", BASE, fontName=TITULAR, fontSize=17, leading=20)
+PIE_CIFRA = ParagraphStyle("pie", BASE, fontSize=8.5, leading=10.5)
 
 
 def _valor(v, sufijo="", signo=False):
@@ -42,76 +64,163 @@ def _valor(v, sufijo="", signo=False):
 
 def _tabla(encabezado, filas, anchos, extra=()):
     datos = [[Paragraph(escape(str(c)), CABECERA) for c in encabezado]]
-    datos += [[Paragraph(escape(str(c)), CELDA) for c in fila] for fila in filas]
+    datos += [[Paragraph(escape(str(c)), CELDA) if not isinstance(c, Paragraph) else c for c in fila] for fila in filas]
     tabla = Table(datos, colWidths=anchos, repeatRows=1)
     tabla.setStyle(TableStyle([
-        ("BACKGROUND", (0, 0), (-1, 0), PETROLEO), ("ROWBACKGROUNDS", (0, 1), (-1, -1), [colors.white, SUAVE]),
-        ("LINEBELOW", (0, 0), (-1, -1), 0.4, LINEA), ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
-        ("TOPPADDING", (0, 0), (-1, -1), 3), ("BOTTOMPADDING", (0, 0), (-1, -1), 3), *extra,
+        ("LINEBELOW", (0, 0), (-1, 0), 1.6, TINTA), ("LINEBELOW", (0, 1), (-1, -1), 0.5, LINEA), ("VALIGN", (0, 0), (-1, -1), "MIDDLE"), ("VALIGN", (0, 0), (-1, 0), "BOTTOM"),
+        ("LEFTPADDING", (0, 0), (-1, -1), 5), ("RIGHTPADDING", (0, 0), (-1, -1), 4), ("TOPPADDING", (0, 0), (-1, -1), 3.5), ("BOTTOMPADDING", (0, 0), (-1, -1), 4), *extra,
     ]))
     return tabla
 
 
 def _cifras(pares, ancho):
+    """La primera cifra va en maíz: es por donde se empieza a leer."""
     tabla = Table([[Paragraph(escape(v), CIFRA) for v, _ in pares], [Paragraph(escape(t), PIE_CIFRA) for _, t in pares]], colWidths=[ancho / len(pares)] * len(pares))
     tabla.setStyle(TableStyle([
-        ("BACKGROUND", (0, 0), (-1, -1), SUAVE), ("INNERGRID", (0, 0), (-1, -1), 4, colors.white), ("LINEBELOW", (0, 0), (-1, 0), 0, SUAVE),
-        ("TOPPADDING", (0, 0), (-1, 0), 8), ("BOTTOMPADDING", (0, 1), (-1, 1), 8),
+        ("BACKGROUND", (0, 0), (0, -1), MAIZ), ("BACKGROUND", (1, 0), (-1, -1), SUAVE), ("LINEAFTER", (0, 0), (-2, -1), 3, colors.white), ("VALIGN", (0, 0), (-1, -1), "TOP"),
+        ("LEFTPADDING", (0, 0), (-1, -1), 9), ("RIGHTPADDING", (0, 0), (-1, -1), 5), ("TOPPADDING", (0, 0), (-1, 0), 9), ("BOTTOMPADDING", (0, 0), (-1, 0), 1),
+        ("TOPPADDING", (0, 1), (-1, 1), 0), ("BOTTOMPADDING", (0, 1), (-1, 1), 10),
     ]))
     return tabla
 
 
+def _barra(dibujo, x, y, largo, alto, serie):
+    """Con hilos (pretest) o sólida (postest): se distinguen también en una copia en blanco y negro."""
+    color = SERIES[serie]
+    dibujo.add(Rect(x, y, largo, alto, fillColor=color if serie else colors.white, strokeColor=color, strokeWidth=1.1))
+    if not serie:
+        for paso in range(1, int(alto // 2.6)):
+            dibujo.add(Line(x, y + paso * 2.6, x + largo, y + paso * 2.6, strokeColor=color, strokeWidth=0.9))
+
+
 def _barras(etiquetas, series, ancho, titulo):
-    """Barras agrupadas de 0 a 100 %. Un dato ausente deja el espacio vacío."""
-    dibujo = Drawing(ancho, 175)
-    dibujo.add(String(0, 163, titulo, fontName="Helvetica-Bold", fontSize=9, fillColor=TINTA))
-    g = VerticalBarChart()
-    g.x, g.y, g.width, g.height = 28, 28, ancho - 40, 110
-    g.data = [tuple(valores) for _, valores in series]
-    g.categoryAxis.categoryNames = etiquetas
-    for textos in (g.categoryAxis.labels, g.valueAxis.labels, g.barLabels):
-        textos.fontName, textos.fontSize = "Helvetica", 7.5
-    g.valueAxis.valueMin, g.valueAxis.valueMax, g.valueAxis.valueStep = 0, 100, 25
-    g.valueAxis.visibleGrid, g.valueAxis.gridStrokeColor = True, LINEA
-    g.barSpacing, g.groupSpacing = 1, 12
-    g.barLabels.nudge = 6
-    g.barLabelFormat = lambda v: "" if v is None else f"{v:.0f}"
-    for i, color in enumerate((PRE, POS)[: len(series)]):
-        g.bars[i].fillColor, g.bars[i].strokeColor = color, None
-    dibujo.add(g)
-    leyenda = Legend()
-    leyenda.x, leyenda.y, leyenda.fontSize, leyenda.alignment = ancho - 150, 168, 8, "right"
-    leyenda.fontName, leyenda.columnMaximum, leyenda.dx, leyenda.dy, leyenda.deltax = "Helvetica", 1, 7, 7, 70
-    leyenda.colorNamePairs = [(c, n) for c, (n, _) in zip((PRE, POS), series)]
-    dibujo.add(leyenda)
+    """Barras agrupadas de 0 a 100 %. Un dato ausente se dice con palabras."""
+    texto = lambda x, y, t, **e: dibujo.add(String(x, y, t, **{"fontName": NORMAL, "fontSize": 9.5, "fillColor": TINTA, **e}))  # noqa: E731
+    fila, alto, izquierda, base = 28, 10, 118, 22
+    total = 30 + fila * len(etiquetas) + base
+    dibujo = Drawing(ancho, total)
+    texto(0, total - 10, titulo)
+    x = ancho
+    for i in (1, 0):
+        x -= pdfmetrics.stringWidth(series[i][0], NORMAL, 9.5) + 28
+        _barra(dibujo, x, total - 12, 10, 10, i)
+        texto(x + 14, total - 10, series[i][0])
+    escala = (ancho - izquierda - 44) / 100
+    for v in (0, 25, 50, 75, 100):
+        dibujo.add(Line(izquierda + v * escala, base, izquierda + v * escala, total - 26, strokeColor=LINEA if v else TINTA, strokeWidth=0.5 if v else 1.6))
+        texto(izquierda + v * escala, 11, f"{v} %", fontSize=7.5, fillColor=GRIS, textAnchor="middle")
+    for n, etiqueta in enumerate(etiquetas):
+        y = total - 30 - fila * (n + 1) + 2
+        texto(0, y + 8, etiqueta, fontName=NEGRITA)
+        for i, (_, valores) in enumerate(series):
+            v, abajo = valores[n], y + (1 - i) * (alto + 2)
+            if v is not None:
+                _barra(dibujo, izquierda, abajo, max(v * escala, 1), alto, i)
+            texto(izquierda + (v or 0) * escala + 5, abajo + 2, "Sin dato" if v is None else f"{v:.0f}", fontName=NEGRITA, fontSize=8.5)
     return dibujo
+
+
+def _logo(lienzo, x, y, lado):
+    e = lado / 40
+    lienzo.setFillColor(MAIZ)
+    lienzo.rect(x, y, lado, lado, stroke=0, fill=1)
+    lienzo.setStrokeColor(TINTA)
+    lienzo.setLineWidth(3.8 * e)
+    trazo = lienzo.beginPath()
+    for i, (px, py) in enumerate(((8, 30), (15, 12), (21, 23), (27, 10), (32, 30))):
+        (trazo.lineTo if i else trazo.moveTo)(x + px * e, y + (40 - py) * e)
+    lienzo.drawPath(trazo)
+    lienzo.setFillColor(SERIES[1])
+    lienzo.rect(x + 24 * e, y + 29 * e, 6 * e, 6 * e, stroke=0, fill=1)
+
+
+def _greca(lienzo, y, ancho):
+    """Greca escalonada, el remate del tejido, con los colores de las cuatro competencias."""
+    u, tonos = 2.4, [colors.HexColor(c) for c in ("#FFC02E", "#4FC3D4", "#F27BA5", "#9BCB6B")]
+    for i in range(int(ancho // (u * 7)) + 1):
+        lienzo.setFillColor(tonos[i % 4])
+        for paso, largo in enumerate((6, 4, 2)):
+            lienzo.rect(i * u * 7 + (6 - largo) / 2 * u, y + paso * u, largo * u, u, stroke=0, fill=1)
 
 
 def _pie(aviso):
     def dibujar(lienzo, doc):
         lienzo.saveState()
-        lienzo.setFont("Helvetica", 7.5)
-        lienzo.setFillColor(colors.HexColor("#465A5F"))
-        lienzo.drawString(doc.leftMargin, 1 * cm, f"MathPro · Generado el {timezone.localtime():%d/%m/%Y %H:%M} · {aviso}")
+        lienzo.setFont(NORMAL, 8)
+        lienzo.setFillColor(GRIS)
+        lienzo.drawString(doc.leftMargin, 1 * cm, f"Generado el {timezone.localtime():%d/%m/%Y %H:%M} · {aviso}")
         lienzo.drawRightString(doc.pagesize[0] - doc.rightMargin, 1 * cm, f"Página {doc.page}")
         lienzo.restoreState()
 
     return dibujar
 
 
+def _recortar(texto, fuente, cuerpo, ancho):
+    """El título de la franja va en una sola línea: si no cabe, termina en puntos suspensivos."""
+    if pdfmetrics.stringWidth(texto, fuente, cuerpo) <= ancho:
+        return texto
+    while texto and pdfmetrics.stringWidth(f"{texto}…", fuente, cuerpo) > ancho:
+        texto = texto[:-1]
+    return f"{texto.rstrip()}…"
+
+
+def _cabecera(titulo):
+    def dibujar(lienzo, doc):
+        ancho, alto = doc.pagesize
+        lienzo.saveState()
+        lienzo.setFillColor(PETROLEO)
+        lienzo.rect(0, alto - ALTO_FRANJA, ancho, ALTO_FRANJA, stroke=0, fill=1)
+        _greca(lienzo, alto - ALTO_FRANJA, ancho)
+        _logo(lienzo, doc.leftMargin, alto - 1.45 * cm, 0.95 * cm)
+        lienzo.setFillColor(colors.white)
+        lienzo.setFont(TITULAR, 13)
+        lienzo.drawString(doc.leftMargin + 1.25 * cm, alto - 1.13 * cm, "MathPro")
+        lienzo.setFont(NORMAL, 9.5)
+        lienzo.drawRightString(ancho - doc.rightMargin, alto - 1.1 * cm, _recortar(titulo, NORMAL, 9.5, doc.width - 4.5 * cm))
+        lienzo.restoreState()
+
+    return dibujar
+
+
+def _nivel(n, antes=""):
+    estilo = ParagraphStyle("nivel", CELDA, textColor=colors.HexColor(COLOR_NIVEL[n][1])) if n in COLOR_NIVEL else CELDA
+    return Paragraph(escape(f"{antes}{NIVELES.get(n, 'Sin dato')}"), estilo)
+
+
+def _fondo_niveles(filas, columnas):
+    """Pinta las celdas de nivel. `columnas`: posición de la columna y clave del nivel en cada fila."""
+    estilo = []
+    for i, f in enumerate(filas, 1):
+        for columna, clave in columnas:
+            if f[clave] in COLOR_NIVEL:
+                celda = (columna, i), (columna, i)
+                estilo += [("BACKGROUND", *celda, colors.HexColor(COLOR_NIVEL[f[clave]][0])), ("BOX", *celda, 1.5, colors.white)]
+    return estilo
+
+
+def _desempeno(codigo, nombre):
+    return Paragraph(f'<font color="{COLOR_COMPETENCIA[codigo[:2]]}"><b>{codigo}</b></font> {escape(nombre)}', CELDA)
+
+
 def _documento(historia, titulo, es_demo, pagina=A4, portada=None):
+    """`portada` reemplaza la franja con la marca; la usa el resumen semanal, que es una hoja para imprimir."""
     salida = BytesIO()
     doc = SimpleDocTemplate(
-        salida, pagesize=pagina, title=titulo, author="MathPro", leftMargin=1.8 * cm, rightMargin=1.8 * cm, topMargin=1.5 * cm, bottomMargin=1.8 * cm
+        salida, pagesize=pagina, title=titulo, author="MathPro", leftMargin=1.8 * cm, rightMargin=1.8 * cm,
+        topMargin=1.5 * cm if portada else ALTO_FRANJA + 0.6 * cm, bottomMargin=1.8 * cm,
     )
-    pie = _pie("Datos ficticios de demostración" if es_demo else "Uso interno de la institución")
+    pie, cabecera = _pie("Datos ficticios de demostración" if es_demo else "Uso interno de la institución"), _cabecera(titulo)
 
     def primera(lienzo, doc):
-        if portada:
-            portada(lienzo)
+        portada(lienzo) if portada else cabecera(lienzo, doc)
         pie(lienzo, doc)
 
-    doc.build(historia, onFirstPage=primera, onLaterPages=pie)
+    def siguientes(lienzo, doc):
+        if not portada:
+            cabecera(lienzo, doc)
+        pie(lienzo, doc)
+
+    doc.build(historia, onFirstPage=primera, onLaterPages=siguientes)
     return salida.getvalue()
 
 
@@ -123,7 +232,6 @@ def individual(ficha):
     e, c, r = ficha["estudiante"], ficha["comparacion"], ficha["resumen"]
     ancho = A4[0] - 3.6 * cm
     matriz = {f["codigo"]: f for f in ficha["matriz"]}
-    nivel = lambda n: NIVELES.get(n, "Sin dato")  # noqa: E731
     fortalezas = [f"{x} {DESEMPENOS[x][1]} ({matriz[x]['dominio']:.0f} %)" for x in ficha["superados"]]
     dificultades = [
         f"{x} {DESEMPENOS[x][1]} ({matriz[x]['dominio']:.0f} %)" + (f": {matriz[x]['dificultad_identificada'].lower()}" if matriz[x]["dificultad_identificada"] else "")
@@ -137,7 +245,7 @@ def individual(ficha):
             + (f"{timezone.localtime(e['ultima_conexion']):%d/%m/%Y %H:%M}" if e["ultima_conexion"] else "nunca"),
             BASE,
         ),
-        Spacer(1, 10),
+        Spacer(1, 12),
         _cifras([
             (_valor(c["pretest"]), "Examen inicial (0-20)"), (_valor(c["postest"]), "Examen final (0-20)"), (_valor(c["diferencia"], signo=True), "Diferencia de notas"),
             (_valor(c["puntos_porcentuales"], signo=True), "Puntos porcentuales"), (_valor(ficha["progreso"], " %"), "Progreso general"),
@@ -172,14 +280,17 @@ def individual(ficha):
             ["Desempeño", "Inicial", "Dominio actual", "Final", "Ejerc.", "Dificultad identificada", "Estado"],
             [
                 [
-                    f"{f['codigo']} {f['nombre']}", nivel(f["nivel_inicial"]),
-                    f"{_valor(f['dominio'], ' %')} · {nivel(f['nivel'])}" if f["dominio"] is not None else "Sin dato", nivel(f["nivel_final"]), f["ejercicios"],
-                    f["dificultad_identificada"] or "No identificada", f["estado_texto"] + ("" if f["evidencia_suficiente"] else " (evidencia preliminar)"),
+                    _desempeno(f["codigo"], f["nombre"]), _nivel(f["nivel_inicial"]),
+                    _nivel(f["nivel"], f"{_valor(f['dominio'], ' %')} · ") if f["dominio"] is not None else "Sin dato", _nivel(f["nivel_final"]), f["ejercicios"],
+                    f["dificultad_identificada"] or "—", f["estado_texto"] + ("" if f["evidencia_suficiente"] else " *"),
                 ]
                 for f in ficha["matriz"]
             ],
-            [ancho * p for p in (0.26, 0.12, 0.19, 0.11, 0.07, 0.13, 0.12)],
+            [ancho * p for p in (0.26, 0.11, 0.18, 0.11, 0.08, 0.14, 0.12)],
+            _fondo_niveles(ficha["matriz"], ((1, "nivel_inicial"), (2, "nivel"), (3, "nivel_final"))),
         ),
+        Spacer(1, 5),
+        Paragraph("* Evidencia preliminar: todavía hay pocos ejercicios resueltos para confirmar el nivel.", CELDA),
         KeepTogether([Paragraph("Fortalezas", SUBTITULO), _lista(fortalezas, "Aún no hay desempeños con dominio confirmado.")]),
         KeepTogether([Paragraph("Dificultades por reforzar", SUBTITULO), _lista(dificultades, "No se registran desempeños por debajo del nivel Logrado.")]),
         KeepTogether([
@@ -205,7 +316,7 @@ def grupal(filas, alcance, es_demo):
     )
     nombres = {"pre_nota": "Pretest", "pos_nota": "Postest", "dif_nota": "Diferencia", "minutos": "Minutos activos", "ejercicios": "Ejercicios"}
     historia = [
-        Paragraph("Reporte grupal", TITULO), Paragraph(escape(alcance), BASE), Spacer(1, 10),
+        Paragraph("Reporte grupal", TITULO), Paragraph(escape(alcance), BASE), Spacer(1, 12),
         _cifras([
             (str(len(filas)), "Estudiantes"), (_valor(a["descriptivos"]["pre_nota"]["media"]), "Promedio del pretest"), (_valor(a["descriptivos"]["pos_nota"]["media"]), "Promedio del postest"),
             (_valor(a["descriptivos"]["dif_nota"]["media"], signo=True), f"Mejora promedio (n = {a['completos']})"), (str(len(apoyo)), "Requieren apoyo"),
@@ -247,7 +358,7 @@ def evaluacion(titulo, alcance, cifras, intervalos, columnas, filas, es_demo):
     ancho = A4[0] - 3.6 * cm
     texto = lambda v: v if isinstance(v, str) else _valor(v)  # noqa: E731
     historia = [
-        Paragraph(escape(titulo), TITULO), Paragraph(escape(alcance), BASE), Spacer(1, 10),
+        Paragraph(escape(titulo), TITULO), Paragraph(escape(alcance), BASE), Spacer(1, 12),
         _cifras([(texto(v), t) for t, v in cifras], ancho),
         Paragraph("Estudiantes por intervalo de nota", SUBTITULO),
         _tabla([i for i, _ in intervalos], [[n for _, n in intervalos]], [ancho / len(intervalos)] * len(intervalos)),
@@ -263,7 +374,7 @@ def evaluacion(titulo, alcance, cifras, intervalos, columnas, filas, es_demo):
 TITULO_HOJA = ParagraphStyle("titulo_hoja", TITULO, fontSize=22, leading=27)
 SECCION_HOJA = ParagraphStyle("seccion_hoja", SUBTITULO, fontSize=13, leading=17, spaceBefore=14, textColor=TINTA)
 PIE_HOJA = ParagraphStyle("pie_hoja", BASE, fontSize=7.5, leading=9.5)
-CIFRA_HOJA = ParagraphStyle("cifra_hoja", BASE, fontName="Helvetica-Bold", fontSize=18, leading=22)
+CIFRA_HOJA = ParagraphStyle("cifra_hoja", BASE, fontName=TITULAR, fontSize=18, leading=22)
 ROMBO = ((2,), (1, 2, 3), (0, 1, 3, 4), (1, 2, 3), (2,))
 VERBOS = {"inactividad": "Contacta a", "asignacion": "Acuerda un nuevo plazo con", "evaluacion": "Programa el examen de"}
 

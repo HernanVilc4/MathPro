@@ -7,7 +7,7 @@ import { CodigoDesempeno, COMPETENCIAS, Nivel, TEMAS } from './competencias'
 import { Columnas, Grafico, SERIES, SERIES_ESTUDIANTE, Semanal } from './graficos'
 
 /** Quita la caja blanca de un `Panel` o `Grafico` en las pantallas del estudiante. */
-export const SIN_CAJA = 'bg-transparent p-0 sm:p-0 [&_h2]:text-[1.4rem]'
+export const SIN_CAJA = 'border-0! bg-transparent p-0 sm:p-0 [&_h2]:text-[1.4rem]'
 
 /** Antes y después. Distingue puntos porcentuales de incremento relativo para no confundirlos.
  * `paraEstudiante`: sin medidas de investigación (puntos porcentuales, incremento relativo) y con nombres simples. */
@@ -18,7 +18,7 @@ export function Comparar({ c, paraEstudiante = false }: { c: Comparacion; paraEs
   const dato = paraEstudiante ? 'border-t-3 border-foreground bg-transparent px-0 pt-3 pb-0' : undefined
   return (
     <div className={paraEstudiante ? 'grid gap-9' : 'grid gap-4'}>
-      <div className={cn('grid grid-cols-2 lg:grid-cols-4', paraEstudiante ? 'gap-x-5 gap-y-6' : 'gap-0.5')}>
+      <div className={cn('grid grid-cols-2 lg:grid-cols-4', paraEstudiante ? 'gap-x-5 gap-y-6' : 'gap-0.5 max-lg:-mx-(--margen) max-lg:[&>div]:px-(--margen)')}>
         <Indicador className={dato} etiqueta="Examen inicial" valor={num(c.pretest, 2)} detalle={porc(c.porcentaje_inicial)} />
         <Indicador className={dato} etiqueta="Examen final" valor={num(c.postest, 2)} detalle={c.postest === null ? 'Pendiente' : porc(c.porcentaje_final)} />
         {c.completo && <Indicador className={dato} etiqueta="Diferencia" valor={`${conSigno(c.diferencia, 2)} puntos`} detalle={paraEstudiante ? 'en una nota de 0 a 20' : `${conSigno(c.puntos_porcentuales)} puntos porcentuales`} />}

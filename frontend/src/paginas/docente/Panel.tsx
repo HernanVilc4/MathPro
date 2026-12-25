@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button'
 import { Encabezado, Indicador, Panel } from '@/comun/bloques'
 import { CodigoDesempeno, COMPETENCIAS, Nivel, competenciaDe } from '@/comun/competencias'
 import { Datos, Girando, Vacio } from '@/comun/estados'
-import { Columnas, Grafico, RadarCompetencias, SERIES, Semanal } from '@/comun/graficos'
+import { Columnas, Grafico, MomentosCompetencias, SERIES, Semanal } from '@/comun/graficos'
 import { useUsuario } from '@/comun/sesion'
 import { consulta as url, descargar } from '@/lib/api'
 import { useAccion, useDatos } from '@/lib/datos'
@@ -33,31 +33,31 @@ function Dato({ etiqueta, valor, detalle, a, destaca }: { etiqueta: string; valo
   return a ? <Link to={a} className={clase}>{cuerpo}</Link> : <div className={clase}>{cuerpo}</div>
 }
 
-/** En el teléfono, lo urgente va sin caja y con el título de una lista por hacer. */
-const SIN_CAJA = 'sm:p-6 max-sm:bg-transparent max-sm:p-0 max-sm:[&_h2]:text-[1.45rem]'
+/** En el teléfono, lo urgente va sin caja, dentro del margen de la página y con el título de una lista por hacer. */
+const SIN_CAJA = 'max-sm:bg-transparent max-sm:py-0 max-sm:[&_h2]:text-[1.45rem]'
 
 function AlertasPendientes({ d, enlace }: { d: DatosPanel; enlace: string }) {
   return (
     <Panel
       className={SIN_CAJA}
       titulo={<><span className="sm:hidden">Atiende primero</span><span className="max-sm:hidden">Alertas pendientes</span></>}
-      accion={<Link to={enlace} className="flex min-h-11 items-center font-bold underline underline-offset-4 sm:-my-2">Ver todas las alertas</Link>}
+      accion={<Link to={enlace} className="flex min-h-11 items-center font-bold underline underline-offset-4 sm:-my-2"><span>Ver todas<span className="max-sm:sr-only"> las alertas</span></span></Link>}
     >
       {d.alertas.length
         ? (
           <ul>
-            {d.alertas.map((a) => (
+            {d.alertas.map((a, n) => (
               <li key={a.id} className="flex flex-wrap items-center gap-x-5 gap-y-3 border-t py-3.5 max-sm:border-t-3 max-sm:border-foreground max-sm:pb-4.5">
                 <div className="min-w-0 flex-[1_1_18rem]">
                   <p className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
                     <Prioridad valor={a.prioridad} texto={a.prioridad_texto} />
-                    <Link to={`/estudiantes/${a.estudiante}`} className="font-bold underline underline-offset-2 max-sm:text-lg">{a.nombre}</Link>
+                    <Link to={`/estudiantes/${a.estudiante}`} className="font-bold underline underline-offset-2 max-sm:order-last max-sm:basis-full max-sm:text-lg">{a.nombre}</Link>
                     {(a.desempeno ?? a.competencia) && <CodigoDesempeno codigo={(a.desempeno ?? a.competencia)!} />}
                   </p>
                   <p className="mt-1.5 text-[0.95rem] max-sm:text-base"><strong>Por qué:</strong> {a.motivo}</p>
                   <p className="mt-0.5 text-[0.95rem] max-sm:text-base"><strong>Qué hacer:</strong> {a.recomendacion}</p>
                 </div>
-                <AccionAlerta a={a} className="max-sm:h-12 max-sm:w-full" />
+                <AccionAlerta a={a} className={cn('max-sm:h-12 max-sm:w-full', n > 0 && 'max-sm:border-foreground max-sm:bg-transparent max-sm:text-foreground max-sm:hover:bg-muted')} />
               </li>
             ))}
           </ul>
@@ -88,7 +88,7 @@ function PorNivel({ d }: { d: DatosPanel }) {
 function MasDificiles({ d, grupos }: { d: DatosPanel; grupos: string }) {
   const temas = d.desempenos.filter((x) => x.actual !== null).sort((a, b) => a.actual! - b.actual!).slice(0, 5)
   return (
-    <Panel titulo="Temas con más dificultad" descripcion="Dominio promedio del grupo" className={cn(SIN_CAJA, 'flex-1 max-sm:my-3')}>
+    <Panel titulo="Desempeños con más dificultad" descripcion="Dominio promedio del grupo" className={cn(SIN_CAJA, 'flex-1 max-sm:my-3')}>
       {temas.length
         ? (
           <ol className="mb-4">
@@ -118,7 +118,7 @@ function Mapa({ d, elegir }: { d: DatosPanel; elegir: (codigo: string) => void }
     return <td key={codigo} title={texto} aria-label={texto} className={cn('h-10 min-w-10 border-r-2 border-b-2 border-card text-center font-medium tabular-nums', typeof v === 'number' ? TONO_NIVEL[nivelDe(v)] : 'text-muted-foreground')}>{typeof v === 'number' ? Math.round(v) : '·'}</td>
   }
   return (
-    <Panel titulo="Dominio por estudiante y desempeño" descripcion="En porcentaje. Primero, quienes tienen más temas en nivel inicial. Elige un código para filtrar por ese desempeño." className="mt-5 sm:p-6">
+    <Panel titulo="Dominio por estudiante y desempeño" descripcion="En porcentaje. Primero, quienes tienen más desempeños en nivel inicial. Elige un código para filtrar por ese desempeño." className="mt-5 sm:p-6">
       <ul className="mb-4 flex flex-wrap gap-x-4 gap-y-2 text-sm" aria-label="Qué significa cada color">
         {leyenda.map(([n, de, a]) => <li key={n} className="flex items-center gap-2"><span className={cn('grid h-6 min-w-7.5 place-items-center font-medium', TONO_NIVEL[n])} aria-hidden>{Math.round((de + a) / 2)}</span>{NIVELES[n]} ({num(de, 0)} a {num(a, 0)} %)</li>)}
         <li className="flex items-center gap-2"><span aria-hidden>·</span>Sin datos</li>
@@ -170,7 +170,7 @@ function Contenido({ d, f }: { d: DatosPanel; f: Filtros }) {
   const alertas = `/alertas?estado=pendiente${seccion ? `&seccion=${seccion}` : ''}`
   return (
     <>
-      <section aria-label="Indicadores del grupo" className="grid grid-cols-2 gap-0.5 max-lg:-mx-(--margen) max-lg:[header+div_&]:-mt-6 lg:grid-cols-3 xl:grid-cols-6">
+      <section aria-label="Indicadores del grupo" className="grid grid-cols-2 gap-0.5 max-lg:-mx-(--margen) max-lg:[header+div_&]:-mt-4 lg:grid-cols-3 xl:grid-cols-6">
         <Dato etiqueta="Necesitan apoyo" valor={i.necesitan_apoyo} detalle="Ver quiénes son" a={apoyo} destaca={i.necesitan_apoyo > 0} />
         <Dato etiqueta="Alertas pendientes" valor={i.alertas} detalle={`${i.alertas_altas} de prioridad alta`} a={alertas} destaca={i.alertas > 0} />
         <Dato etiqueta="Dominio promedio" valor={porc(i.dominio)} detalle={`${plural(i.estudiantes, 'estudiante')}, ${plural(d.desempenos.length, 'desempeño')}`} />
@@ -187,7 +187,7 @@ function Contenido({ d, f }: { d: DatosPanel; f: Filtros }) {
       <Mapa d={d} elegir={(codigo) => f.poner({ desempeno: f.valores.desempeno === codigo ? '' : codigo })} />
 
       <h2 className="mt-10 text-xl font-extrabold">Exámenes y evolución</h2>
-      <div className="mt-4 grid gap-0.5 sm:grid-cols-3">
+      <div className="mt-4 grid gap-0.5 max-lg:-mx-(--margen) sm:grid-cols-3 max-lg:[&>div]:px-(--margen)">
         <Indicador etiqueta="Promedio del pretest" valor={num(i.pretest, 2)} detalle={`${i.rindieron_pretest} rindieron`} />
         <Indicador etiqueta="Promedio del postest" valor={num(i.postest, 2)} detalle={`${i.rindieron_postest} rindieron`} />
         <Indicador etiqueta="Mejora promedio" icono={<TrendingUp />} valor={i.mejora === null ? '—' : `${conSigno(i.mejora, 2)} puntos`} detalle={`${i.con_ambos} con ambos exámenes`} />
@@ -195,7 +195,7 @@ function Contenido({ d, f }: { d: DatosPanel; f: Filtros }) {
       <div className="mt-5 grid gap-5 xl:grid-cols-2 xl:[&>:last-child:nth-child(odd)]:col-span-2">
         <Grafico titulo="Pretest y postest por competencia" descripcion="Promedio de acierto" tabla={tablaRadar}><Columnas datos={radar} series={[SERIES.pre, SERIES.pos]} /></Grafico>
         <Grafico titulo="Perfil de competencias" descripcion="Inicio, dominio actual y examen final" tabla={tablaRadar}>
-          {radar.length > 2 ? <RadarCompetencias datos={radar} series={[SERIES.pre, SERIES.actual, SERIES.pos]} /> : <Columnas datos={radar} series={[SERIES.pre, SERIES.actual, SERIES.pos]} />}
+          {radar.length > 2 ? <MomentosCompetencias datos={radar} series={[SERIES.pre, SERIES.actual, SERIES.pos]} /> : <Columnas datos={radar} series={[SERIES.pre, SERIES.actual, SERIES.pos]} />}
         </Grafico>
         <Grafico titulo="Aciertos por semana" descripcion="Correctos al primer intento" tabla={tablaSemanas} vacio={!d.semanas.some((s) => s.ejercicios)}><Semanal datos={d.semanas as never} campo="porcentaje" nombre="Aciertos" unidad="%" maximo={100} /></Grafico>
         <Grafico titulo="Tiempo de estudio por semana" descripcion="Minutos activos de todo el grupo" tabla={tablaSemanas} vacio={!d.semanas.some((s) => s.minutos)}><Semanal datos={d.semanas as never} campo="minutos" nombre="Tiempo" unidad="min" /></Grafico>
@@ -236,7 +236,8 @@ const OTROS = ['desempeno', 'nivel', ...AVANZADOS]
 
 /** En el teléfono, los controles siguen dentro de la franja petróleo del título: así lo urgente queda pegado a la cabecera. */
 const FRANJA = cn(
-  'flex flex-wrap items-end gap-2.5 lg:justify-end lg:[&>div]:w-36 lg:[&>div:first-child]:w-48',
+  // En pantallas anchas, dos filas a la derecha del título: los filtros y, debajo, las descargas.
+  'flex flex-wrap items-end gap-2.5 lg:max-w-152 min-[84rem]:justify-end lg:[header:has(>div>&)]:items-start lg:[&>div]:w-36 lg:[&>div:first-child]:w-48',
   'max-lg:-mx-(--margen) max-lg:-mt-4 max-lg:shrink-0 max-lg:basis-[calc(100%+2*var(--margen))] max-lg:bg-petroleo max-lg:px-(--margen) max-lg:pb-5 max-lg:text-white',
   'max-lg:[&_button]:border-white max-lg:[&_button]:text-white max-lg:[&_button:hover]:bg-white/15 max-lg:[&_button[aria-expanded=true]]:bg-white/15 max-lg:[&_select]:text-foreground',
   'max-sm:grid max-sm:grid-cols-2 max-sm:[&_select]:px-2 max-sm:[&>button]:gap-1 max-sm:[&>button]:px-1 max-sm:[&>button]:text-sm max-sm:[&>button_svg]:hidden',

@@ -76,7 +76,7 @@ function Filtros({ f }: { f: ReturnType<typeof useFiltros> }) {
 }
 
 /** Tabla de cifras: se comparan mejor alineadas a la derecha. */
-function Cifras(p: { etiqueta: string; columnas: string[]; children: ReactNode }) {
+function Cifras(p: { etiqueta: string; columnas: string[]; children: ReactNode; fija?: boolean }) {
   return <div className="[&_:is(td,th+th)]:text-right"><Tabla {...p} /></div>
 }
 
@@ -87,8 +87,8 @@ function Descriptivos({ d }: { d: DatosInvestigacion }) {
   return (
     <div className="grid gap-5">
       {d.grupos.length > 1 && <Opciones etiqueta="Grupo analizado" valor={grupo} alCambiar={setGrupo} opciones={[{ valor: 'todos', texto: 'Todos' }, ...d.grupos.map((g) => ({ valor: g.grupo, texto: `${g.nombre} (${g.total})` }))]} />}
-      <Panel titulo="Estadística descriptiva">
-        <Cifras etiqueta="Estadística descriptiva" columnas={['Variable', 'n', 'Media', 'Mediana', 'Moda', 'Desviación', 'Varianza', 'Mínimo', 'Máximo']}>
+      <Panel enmarcado titulo="Estadística descriptiva">
+        <Cifras fija etiqueta="Estadística descriptiva" columnas={['Variable', 'n', 'Media', 'Mediana', 'Moda', 'Desviación', 'Varianza', 'Mínimo', 'Máximo']}>
           {Object.entries(a.descriptivos).map(([c, e]) => (
             <tr key={c}>
               <th scope="row" className="text-left font-normal">{VARIABLES[c]}</th>
@@ -119,7 +119,7 @@ function Correlaciones({ d }: { d: DatosInvestigacion }) {
   const puntos = d.puntos.filter((p) => p[x] !== null && p[y] !== null)
   return (
     <>
-      <Panel titulo="Matriz de correlaciones" descripcion="Coeficiente r de Pearson. Verde: crecen juntas; naranja: una sube cuando la otra baja. Una correlación no demuestra causa.">
+      <Panel enmarcado titulo="Matriz de correlaciones" descripcion="Coeficiente r de Pearson. Petróleo: crecen juntas; naranja: una sube cuando la otra baja. Una correlación no demuestra causa.">
         <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Matriz de correlaciones">
           <table className="border-separate border-spacing-0.5 text-sm">
             <thead><tr><th />{variables.map((v) => <th key={v.clave} scope="col" className="max-w-24 px-1 py-2 text-xs font-medium">{v.nombre}</th>)}</tr></thead>
@@ -130,7 +130,7 @@ function Correlaciones({ d }: { d: DatosInvestigacion }) {
                   {valores[i].map((c, j) => (
                     <td
                       key={j} title={`${v.nombre} y ${variables[j].nombre}: n = ${c.n}`} className="h-9 min-w-16 text-center tabular-nums"
-                      style={c.r === null ? undefined : { background: `color-mix(in srgb, ${c.r < 0 ? 'var(--serie-pre)' : 'var(--serie-pos)'} ${Math.round(Math.abs(c.r) * 45)}%, var(--card))` }}
+                      style={c.r === null ? undefined : { background: `color-mix(in srgb, ${c.r < 0 ? 'var(--serie-pre)' : 'var(--serie-actual)'} ${Math.round(Math.abs(c.r) * 45)}%, var(--card))` }}
                     >
                       {c.r === null ? '—' : num(c.r, 2)}
                     </td>
@@ -181,7 +181,7 @@ function Contenido({ d }: { d: DatosInvestigacion }) {
   const { mejora, pareados: { pre_nota: pre, pos_nota: pos } } = d
   return (
     <div className="grid gap-5">
-      <ul className="grid gap-0.5 sm:grid-cols-2 xl:grid-cols-4">
+      <ul className="grid grid-cols-2 gap-0.5 max-lg:-mx-(--margen) xl:grid-cols-4">
         <Cifra valor={num(d.completos, 0)} etiqueta="con ambos exámenes" detalle={`de ${d.total}; ${d.incompletos} sin alguno de los dos`} />
         <Cifra valor={d.completos ? `${num(pre.media)} a ${num(pos.media)}` : '—'} etiqueta="media inicial y final, de 20" detalle="de las mismas personas" />
         <Cifra valor={d.completos ? `${mejora.mejoraron} de ${d.completos}` : '—'} etiqueta="mejoraron" detalle={d.completos ? `${porc(mejora.porcentaje_mejoraron)}; ${mejora.igual} igual y ${mejora.bajaron} con menos nota` : 'aún nadie rindió ambos exámenes'} />
@@ -215,8 +215,23 @@ function Contenido({ d }: { d: DatosInvestigacion }) {
           <ul className="mt-1.5 grid list-disc gap-1 pl-5">{d.notas.map((n) => <li key={n}>{n}</li>)}</ul>
         </div>
       </Panel>
-      <Panel titulo="Mejora por desempeño">
-        <Cifras etiqueta="Mejora por desempeño" columnas={['Desempeño', 'n', 'Pretest', 'Desv.', 'Postest', 'Desv.', 'Diferencia (p. p.)']}>
+      <Descriptivos d={d} />
+      <div className="grid gap-5 xl:grid-cols-2">
+        <Grafico
+          titulo="Nota media por grupo" descripcion="De 0 a 20, de quienes rindieron ambos exámenes"
+          tabla={{ columnas: ['Grupo', 'n', 'Pretest', 'Postest'], filas: d.grupos.map((g) => [g.nombre, g.completos, num(g.pareados.pre_nota.media, 2), num(g.pareados.pos_nota.media, 2)]) }}
+        >
+          <Columnas datos={d.grupos.map((g) => ({ nombre: g.nombre, pre: g.pareados.pre_nota.media, pos: g.pareados.pos_nota.media }))} series={[SERIES.pre, SERIES.pos]} maximo={20} unidad="puntos" />
+        </Grafico>
+        <Grafico
+          titulo="Acierto por competencia" descripcion="Porcentaje medio en cada examen"
+          tabla={{ columnas: ['Competencia', 'n', 'Pretest', 'Postest', 'Diferencia (p. p.)'], filas: d.competencias.map((c) => [COMPETENCIAS[c.codigo as CodigoC].nombre, c.n, porc(c.pre, 1), porc(c.pos, 1), conSigno(c.diferencia)]) }}
+        >
+          <Columnas datos={d.competencias.map((c) => ({ nombre: COMPETENCIAS[c.codigo as CodigoC].nombre.split(' ')[0], pre: c.pre, pos: c.pos }))} series={[SERIES.pre, SERIES.pos]} />
+        </Grafico>
+      </div>
+      <Panel enmarcado titulo="Mejora por desempeño">
+        <Cifras fija etiqueta="Mejora por desempeño" columnas={['Desempeño', 'n', 'Pretest', 'Desv.', 'Postest', 'Desv.', 'Diferencia (p. p.)']}>
           {d.desempenos.map((f) => (
             <tr key={f.codigo}>
               <th scope="row" className="text-left"><CodigoDesempeno codigo={f.codigo} /></th>
@@ -225,7 +240,6 @@ function Contenido({ d }: { d: DatosInvestigacion }) {
           ))}
         </Cifras>
       </Panel>
-      <Descriptivos d={d} />
       <Correlaciones d={d} />
     </div>
   )
@@ -253,7 +267,7 @@ export default function Investigacion() {
       </Encabezado>
       <Filtros f={f} />
       <Datos consulta={consulta} filas={4}>{(d) => <Contenido d={d} />}</Datos>
-      <Panel titulo="Diccionario de datos" descripcion="Significado de cada columna de la exportación" className="mt-5" accion={<Button variant="outline" aria-expanded={verDiccionario} onClick={() => setVerDiccionario(!verDiccionario)}>{verDiccionario ? 'Ocultar' : 'Mostrar'}</Button>}>
+      <Panel enmarcado titulo="Diccionario de datos" descripcion="Significado de cada columna de la exportación" className="mt-5" accion={<Button variant="outline" aria-expanded={verDiccionario} onClick={() => setVerDiccionario(!verDiccionario)}>{verDiccionario ? 'Ocultar' : 'Mostrar'}</Button>}>
         {verDiccionario && <Datos consulta={diccionario} filas={1}>{(filas) => <TablaSimple columnas={['Variable', 'Descripción', 'Tipo', 'Valores']} filas={filas.map((x) => [<code key="v">{x.variable}</code>, x.descripcion, x.tipo, x.valores])} />}</Datos>}
       </Panel>
     </>

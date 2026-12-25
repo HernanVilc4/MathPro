@@ -33,7 +33,7 @@ COMUNES = {
     "archivo": "Ruta del archivo en el almacenamiento protegido",
     "atendida": "Momento en que se entregó la clave temporal",
     "autorizacion_familiar": "Si la institución registró el consentimiento de la familia",
-    "avatar": "Figura, color y accesorio elegidos",
+    "avatar": "Figura, color, cara, accesorio, compañero y fondo elegidos",
     "cerrada": "La sesión terminó",
     "ciudad": "Ciudad de la institución",
     "clave": "Identificador único que evita duplicar el registro",

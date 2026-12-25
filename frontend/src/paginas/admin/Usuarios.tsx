@@ -3,10 +3,12 @@ import { useState } from 'react'
 import { Link } from 'react-router'
 
 import { Button } from '@/components/ui/button'
+import { DialogFooter } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Editor, Ventana, type CampoDef, type Opcion } from '@/comun/Editor'
 import { Campo, Encabezado, Panel, useConfirmar } from '@/comun/bloques'
 import { Datos, Vacio } from '@/comun/estados'
+import { HojaClaves } from '@/comun/HojaClaves'
 import { TablaSimple } from '@/comun/graficos'
 import { useUsuario } from '@/comun/sesion'
 import { api, consulta as url, descargar } from '@/lib/api'
@@ -28,10 +30,15 @@ const TAMANO = 25
 function ResultadoImportacion({ r, alCerrar }: { r: Importacion; alCerrar: () => void }) {
   return (
     <Ventana ancha titulo="Resultado de la importación" descripcion="Las claves temporales se muestran una sola vez. Imprime o guarda esta lista antes de cerrar." alCerrar={alCerrar}>
-      <p>{plural(r.creados.length, 'cuenta creada', 'cuentas creadas')}{r.errores.length > 0 && ` y ${plural(r.errores.length, 'fila con error', 'filas con error')}`}.</p>
-      {r.creados.length > 0 && <TablaSimple columnas={['Código', 'Nombre', 'Clave temporal']} filas={r.creados.map((c) => [c.codigo, c.nombre, <code key="c" className="select-all">{c.clave_temporal}</code>])} />}
-      {r.errores.length > 0 && <TablaSimple columnas={['Fila', 'Código', 'Problema']} filas={r.errores.map((e) => [e.fila, e.codigo, e.error])} />}
-      <div className="flex flex-wrap justify-end gap-2.5"><Button variant="outline" onClick={() => window.print()}>Imprimir</Button><Button onClick={alCerrar}>Listo</Button></div>
+      <p><strong>{plural(r.creados.length, 'cuenta creada', 'cuentas creadas')}</strong>{r.errores.length > 0 && ` y ${plural(r.errores.length, 'fila con error', 'filas con error')}`}.</p>
+      {r.creados.length > 0 && <HojaClaves creados={r.creados} />}
+      {r.creados.length > 0 && <TablaSimple columnas={['Código', 'Nombre', 'Clave temporal']} filas={r.creados.map((c) => [<span key="u" className="whitespace-nowrap">{c.codigo}</span>, c.nombre, <code key="c" className="whitespace-nowrap select-all">{c.clave_temporal}</code>])} />}
+      {r.errores.length > 0 && (
+        <ul className="grid max-h-56 gap-2 overflow-y-auto bg-aviso-suave px-4 py-3" tabIndex={0} aria-label="Filas con error">
+          {r.errores.map((e, i) => <li key={i}><strong className="text-aviso">Fila {e.fila}{e.codigo && `, código ${e.codigo}`}:</strong> {e.error}</li>)}
+        </ul>
+      )}
+      <DialogFooter>{r.creados.length > 0 && <Button variant="outline" onClick={() => window.print()}>Imprimir</Button>}<Button onClick={alCerrar}>Listo</Button></DialogFooter>
     </Ventana>
   )
 }
@@ -56,13 +63,13 @@ export default function Usuarios() {
   const opcionesSeccion = (institucion?: unknown): Opcion[] => secciones.filter((s) => !institucion || s.institucion === Number(institucion)).map((s) => ({ valor: s.id, texto: `${s.texto} · ${s.periodo_nombre}` }))
   const rolDe = (v: Record<string, unknown>) => (cuenta ? cuenta.rol : v.rol)
   const campos: CampoDef[] = [
-    ...(nuevo ? [{ clave: 'rol', etiqueta: 'Rol', tipo: 'lista' as const, opciones: opcionesDe(ROLES) }] : []),
-    { clave: 'username', etiqueta: 'Usuario o código', ayuda: 'Usa el código de la institución, no el DNI.' },
-    { clave: 'first_name', etiqueta: 'Nombres' },
-    { clave: 'last_name', etiqueta: 'Apellidos' },
+    ...(nuevo ? [{ clave: 'rol', etiqueta: 'Rol', tipo: 'lista' as const, mitad: true, opciones: opcionesDe(ROLES) }] : []),
+    { clave: 'username', etiqueta: 'Usuario o código', mitad: nuevo, ayuda: 'Usa el código de la institución, no el DNI.' },
+    { clave: 'first_name', etiqueta: 'Nombres', mitad: true },
+    { clave: 'last_name', etiqueta: 'Apellidos', mitad: true },
     { clave: 'institucion', etiqueta: 'Institución', tipo: 'lista', opciones: instituciones.map((i) => ({ valor: i.id, texto: i.nombre })), opcional: true, ayuda: 'Solo la administración general queda sin institución.' },
-    { clave: 'seccion', etiqueta: 'Sección', tipo: 'lista', opciones: (v) => opcionesSeccion(v.institucion), opcional: true, si: (v) => rolDe(v) === 'estudiante' },
-    { clave: 'grupo', etiqueta: 'Grupo de estudio', tipo: 'lista', opciones: opcionesDe(GRUPOS), si: (v) => rolDe(v) === 'estudiante' },
+    { clave: 'seccion', etiqueta: 'Sección', tipo: 'lista', mitad: true, opciones: (v) => opcionesSeccion(v.institucion), opcional: true, si: (v) => rolDe(v) === 'estudiante' },
+    { clave: 'grupo', etiqueta: 'Grupo de estudio', tipo: 'lista', mitad: true, opciones: opcionesDe(GRUPOS), si: (v) => rolDe(v) === 'estudiante' },
     { clave: 'autorizacion_familiar', etiqueta: 'Tiene autorización familiar firmada', tipo: 'casilla', si: (v) => rolDe(v) === 'estudiante' },
     { clave: 'is_active', etiqueta: 'Cuenta activa', tipo: 'casilla' },
   ]
@@ -104,7 +111,7 @@ export default function Usuarios() {
                       <td>{ROLES[u.rol]}</td>
                       <td>{u.seccion_texto ?? '—'}</td>
                       <td className="whitespace-nowrap">{hace(u.last_login)}</td>
-                      <td><span className="flex flex-wrap gap-1">{u.is_active ? <Etiqueta tono="exito">Activa</Etiqueta> : <Etiqueta>Inactiva</Etiqueta>}{u.rol === 'estudiante' && !u.autorizacion_familiar && <Etiqueta tono="aviso">Sin autorización</Etiqueta>}</span></td>
+                      <td><span className="flex flex-wrap gap-1 max-sm:inline-flex">{u.is_active ? <Etiqueta tono="exito">Activa</Etiqueta> : <Etiqueta>Inactiva</Etiqueta>}{u.rol === 'estudiante' && !u.autorizacion_familiar && <Etiqueta tono="aviso">Sin autorización</Etiqueta>}</span></td>
                       <td>
                         <span className="flex gap-2">
                           <Button size="sm" variant="outline" aria-label={`Editar a ${u.nombre}`} onClick={() => setEditar(u)}>Editar</Button>
@@ -141,7 +148,7 @@ export default function Usuarios() {
       {importar && (
         <Editor<Importacion>
           titulo="Importar estudiantes" descripcion="Usa la plantilla de Excel: código, nombres y apellidos. No pide DNI ni correo." ruta="/usuarios/importar" refresca={['/usuarios', '/secciones', '/panel']} exito="Archivo procesado" boton="Importar"
-          campos={[{ clave: 'seccion', etiqueta: 'Sección', tipo: 'lista', opciones: opcionesSeccion() }, { clave: 'archivo', etiqueta: 'Archivo .xlsx', tipo: 'archivo', acepta: '.xlsx' }]}
+          campos={[{ clave: 'seccion', etiqueta: 'Sección', tipo: 'lista', opciones: opcionesSeccion() }, { clave: 'archivo', etiqueta: 'Archivo .xlsx', tipo: 'archivo', acepta: '.xlsx', ayuda: <Button type="button" variant="link" className="px-0" onClick={() => bajar.mutate('/usuarios/plantilla')}><Download /> Descargar plantilla</Button> }]}
           alGuardar={setImportacion} alCerrar={() => setImportar(false)}
         />
       )}

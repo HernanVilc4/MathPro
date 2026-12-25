@@ -64,14 +64,14 @@ export default function Resultados() {
           const notas = filas.flatMap((f) => f.intentos.filter((i) => i.nota !== null).slice(-1).map((i) => i.nota!))
           return (
             <>
-              <dl className="mb-5 grid grid-cols-2 gap-0.5 lg:grid-cols-4">
+              <dl className="mb-5 grid grid-cols-2 gap-0.5 max-lg:-mx-(--margen) lg:grid-cols-4">
                 {[
                   ['rindieron', `${notas.length} de ${filas.length}`],
                   ['promedio de 20', notas.length ? num(notas.reduce((a, b) => a + b, 0) / notas.length, 2) : '—'],
                   ['nota más alta', notas.length ? num(Math.max(...notas), 2) : '—'],
                   ['nota más baja', notas.length ? num(Math.min(...notas), 2) : '—'],
                 ].map(([etiqueta, valor]) => (
-                  <div key={etiqueta} className="flex flex-col-reverse justify-end bg-card px-4 py-4 sm:px-5">
+                  <div key={etiqueta} className="flex flex-col-reverse justify-end bg-card px-5 py-4">
                     <dt className="text-[0.95rem] leading-5 font-semibold">{etiqueta}</dt>
                     <dd className="font-heading text-2xl leading-9 font-extrabold tracking-tight [font-stretch:125%] sm:text-3xl">{valor}</dd>
                   </div>
@@ -87,7 +87,7 @@ export default function Resultados() {
                         <td className="whitespace-nowrap tabular-nums">{porc(i?.porcentaje, 1)}</td>
                         <td>{i ? <><Etiqueta tono={i.estado === 'entregado' ? 'exito' : 'neutro'}>{i.estado_texto}</Etiqueta>{i.numero > 1 && <span className="block text-sm">Intento {i.numero}</span>}</> : <Etiqueta tono="aviso">Sin rendir</Etiqueta>}</td>
                         <td className="whitespace-nowrap">{i ? fecha(i.inicio, 'hora') : '—'}</td>
-                        <td className="text-right">{i?.fin && i.nota !== null && <Button asChild variant="outline" className="px-3.5"><Link to={`/intentos/${i.id}`} aria-label={`Ver respuestas de ${f.nombre}${i.numero > 1 ? `, intento ${i.numero}` : ''}`}>Ver</Link></Button>}</td>
+                        <td className="text-right max-sm:text-left! max-sm:empty:hidden!">{i?.fin && i.nota !== null && <Button asChild variant="outline" className="px-3.5"><Link to={`/intentos/${i.id}`} aria-label={`Ver respuestas de ${f.nombre}${i.numero > 1 ? `, intento ${i.numero}` : ''}`}>Ver</Link></Button>}</td>
                       </tr>
                     )))}
                   </Tabla>

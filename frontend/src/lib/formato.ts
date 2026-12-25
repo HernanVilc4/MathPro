@@ -11,7 +11,7 @@ export function num(v: number | null | undefined, decimales = 1) {
   return (v < 0 && Number(texto.replace('\u00a0', '')) !== 0 ? '−' : '') + texto
 }
 
-export const porc = (v: number | null | undefined, decimales = 0) => (v === null || v === undefined ? '—' : `${num(v, decimales)} %`)
+export const porc = (v: number | null | undefined, decimales = 0) => (v === null || v === undefined ? '—' : `${num(v, decimales)}\u00a0%`)
 export const conSigno = (v: number | null | undefined, decimales = 1) => (v === null || v === undefined ? '—' : `${v > 0 ? '+' : ''}${num(v, decimales)}`)
 
 /** Las fechas sin hora («2026-12-16») no deben moverse de día por la zona horaria. */

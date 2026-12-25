@@ -37,11 +37,24 @@ INSIGNIAS = [
 
 # Recompensas virtuales: nivel que desbloquea cada pieza del avatar.
 AVATAR = {
-    "figura": {"circulo": 1, "cuadrado": 1, "triangulo": 1, "pentagono": 2, "hexagono": 3, "estrella": 5, "rombo": 7, "octagono": 10},
-    "color": dict.fromkeys(["indigo", "turquesa", "verde", "naranja", "rosa", "morado", "rojo", "gris"], 1),
-    "accesorio": {"ninguno": 1, "lentes": 2, "gorra": 3, "audifonos": 4, "chullo": 6, "birrete": 8, "corona": 12},
+    "figura": {
+        "circulo": 1, "cuadrado": 1, "triangulo": 1, "trapecio": 1, "pentagono": 2, "corazon": 2, "hexagono": 3, "nube": 4, "estrella": 5, "flor": 6,
+        "rombo": 7, "cubo": 9, "octagono": 10, "cilindro": 13, "cono": 16,
+    },
+    "color": {
+        **dict.fromkeys(["indigo", "turquesa", "verde", "naranja", "rosa", "morado", "rojo", "gris"], 1), "celeste": 2, "menta": 4, "lima": 7, "crema": 10,
+    },
+    "rostro": {"alegre": 1, "guino": 1, "risa": 1, "calma": 1, "curioso": 2, "lengua": 3, "sorpresa": 5, "tierno": 7, "travieso": 9, "asombro": 11},
+    "accesorio": {
+        "ninguno": 1, "vincha": 1, "lentes": 2, "gorra": 3, "audifonos": 4, "lazo": 5, "chullo": 6, "sol": 7, "birrete": 8, "sombrero": 9, "boina": 10,
+        "cantuta": 11, "corona": 12, "antenas": 13, "mago": 15, "casco": 18,
+    },
+    "companero": {
+        "ninguno": 1, "lapiz": 1, "cuy": 2, "dado": 3, "gato": 4, "cactus": 5, "escuadra": 6, "llama": 8, "buho": 9, "calculadora": 11, "robot": 14, "condor": 17,
+    },
+    "fondo": {"liso": 1, "puntos": 1, "plano": 2, "olas": 3, "tejido": 5, "montanas": 6, "mosaico": 8, "rayos": 10, "noche": 12, "espiral": 15},
 }
-AVATAR_INICIAL = {"figura": "circulo", "color": "indigo", "accesorio": "ninguno"}
+AVATAR_INICIAL = {"figura": "circulo", "color": "indigo", "rostro": "alegre", "accesorio": "ninguno", "companero": "ninguno", "fondo": "liso"}
 
 # clave, texto, meta, medida, puntos
 RETOS_DIARIOS = [
@@ -232,7 +245,9 @@ def actualizar(estudiante, p=None):
 
 
 def validar_avatar(avatar, nivel):
-    """Devuelve el avatar si todas sus piezas existen y están desbloqueadas; si no, None."""
-    if not isinstance(avatar, dict) or set(avatar) != set(AVATAR):
+    """Devuelve el avatar completo si sus piezas existen y están desbloqueadas; si no, None. Las partes que no llegan toman su valor inicial."""
+    if not isinstance(avatar, dict) or not avatar or not set(avatar) <= set(AVATAR):
         return None
-    return avatar if all(AVATAR[parte].get(valor, 999) <= nivel for parte, valor in avatar.items()) else None
+    if not all(isinstance(valor, str) and AVATAR[parte].get(valor, 999) <= nivel for parte, valor in avatar.items()):
+        return None
+    return {**AVATAR_INICIAL, **avatar}

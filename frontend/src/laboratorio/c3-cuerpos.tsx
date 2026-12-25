@@ -1,12 +1,13 @@
 import { RotateCcw } from 'lucide-react'
-import { Suspense, lazy, type ComponentProps } from 'react'
+import { Suspense, lazy, type ComponentProps, type SVGProps } from 'react'
 
 import { Button } from '@/components/ui/button'
 import { num } from '@/lib/formato'
-import type { Forma } from '@/lib/tipos'
-import { Cubos, Geometria, Solido, Vista as Silueta } from '@/visuales/geometricos'
-import { Campo, cerca } from './c3-comun'
-import { Dato, Datos, Deslizador, Mesa, Opciones } from './controles'
+import { cn } from '@/lib/utils'
+import { Cubos, Solido } from '@/visuales/geometricos'
+import { Campo } from './c1-campo'
+import { cerca } from './c3-comun'
+import { Deslizador, Lectura, Lecturas, Mesa, Opciones, Titular } from './controles'
 import type { Pieza } from './Escena3D'
 import { simulador } from './tipos'
 
@@ -46,8 +47,9 @@ function piezasVolumen(e: EstadoVolumen): Pieza[] {
     return { forma: { t: 'tronco', abajo: a(desde), arriba: a(hasta), alto: hasta - desde, lados: m.redondo ? 48 : 4 }, pos, ...extra }
   }
   return [
-    ...Array.from({ length: m.nivel }, (_, i) => parte(i, i + 1, { color: i % 2 ? 'claro' : 'cuerpo' })),
-    ...(m.nivel < m.alto ? [parte(m.nivel, m.alto, { color: 'cuerpo', opacidad: 0.16 })] : []),
+    ...Array.from({ length: m.nivel }, (_, i) => parte(i, i + 1, { color: i % 2 ? 'claro' : 'tinta' })),
+    ...(m.nivel && !(m.punta && m.nivel === m.alto) ? [parte(m.nivel, m.nivel + m.alto / 250, { color: 'tapa' })] : []),
+    ...(m.nivel < m.alto ? [parte(m.nivel, m.alto, { color: 'tinta', opacidad: 0.08 })] : []),
   ]
 }
 
@@ -55,7 +57,6 @@ export const volumenes = simulador<EstadoVolumen>({
   id: 'volumenes',
   desempeno: 'C3.2',
   titulo: 'Volúmenes',
-  descripcion: 'Elige un cuerpo, cambia sus medidas y llénalo capa por capa.',
   guia: [
     'Cada capa tiene 1 cm de alto. Gira el cuerpo para verlo desde todos los lados.',
     'En el prisma, el cubo y el cilindro todas las capas son iguales. ¿Qué pasa en el cono y la pirámide?',
@@ -68,17 +69,13 @@ export const volumenes = simulador<EstadoVolumen>({
       <Mesa
         dibujo={
           <Escena
-            piezas={piezasVolumen(e)} tamano={Math.hypot(m.ancho, m.fondo, m.alto)}
+            piezas={piezasVolumen(e)} planta={Math.hypot(m.ancho, m.fondo)} alto={m.alto}
             descripcion={`${CUERPOS[e.solido]} de ${num(m.alto)} cm de alto con ${m.nivel} capas llenas.`}
             alternativa={<Solido solido={e.solido} etiquetas={{ ...(m.redondo ? { radio: cm(e.radio) } : { ancho: cm(m.ancho), fondo: cm(m.fondo) }), alto: cm(m.alto) }} />}
           />
         }
         resultado={
-          <Datos>
-            <Dato principal etiqueta={m.nivel === m.alto ? 'Volumen total (está lleno)' : 'Volumen llenado hasta ahora'}>{num(m.lleno)} cm³</Dato>
-            <Dato etiqueta="Área de la base">{num(m.base)} cm²</Dato>
-            <Dato etiqueta="Última capa llena">{num(m.ultima)} cm³</Dato>
-          </Datos>
+          <Titular frase={m.nivel === m.alto ? 'Está lleno: es el volumen total.' : `Es el volumen llenado hasta ahora: ${m.nivel} de ${m.alto} ${m.alto === 1 ? 'capa' : 'capas'}.`}>{num(m.lleno)} cm³</Titular>
         }
       >
         <Opciones etiqueta="Cuerpo" valor={e.solido} opciones={opciones(['prisma', 'cubo', 'cilindro', 'cono', 'piramide'])} alCambiar={(solido) => cambiar({ solido })} />
@@ -89,6 +86,10 @@ export const volumenes = simulador<EstadoVolumen>({
         {e.solido !== 'cubo' && <Deslizador etiqueta="Altura" valor={e.alto} min={1} max={10} unidad="cm" alCambiar={(alto) => cambiar({ alto })} />}
         <Deslizador etiqueta="Capas llenas" valor={m.nivel} min={0} max={m.alto} mostrar={`${m.nivel} de ${m.alto}`} alCambiar={(nivel) => cambiar({ nivel })} />
         <Campo etiqueta="Tu respuesta (actividades 2 y 3)" valor={e.respuesta} alCambiar={(respuesta) => cambiar({ respuesta })} />
+        <Lecturas>
+          <Lectura etiqueta="Área de la base">{num(m.base)} cm²</Lectura>
+          <Lectura etiqueta="Última capa llena">{num(m.ultima)} cm³</Lectura>
+        </Lecturas>
       </Mesa>
     )
   },
@@ -135,6 +136,9 @@ export function medirSeccion({ solido, medida, alto: altura, h: corte }: EstadoS
   return { alto, h, cuadrada, valor, hay: valor > 1e-6, area: cuadrada ? valor ** 2 : Math.PI * valor ** 2 }
 }
 
+/** Lado del plano de corte respecto del radio o del lado del cuerpo. */
+const PLANO = [2.3, 1.35]
+
 function piezasSeccion(e: EstadoSeccion): Pieza[] {
   const s = medirSeccion(e)
   const lados = s.cuadrada ? 4 : 48
@@ -149,33 +153,36 @@ function piezasSeccion(e: EstadoSeccion): Pieza[] {
     return [{ forma: { t: 'tronco', abajo: radio(desde), arriba: radio(hasta), alto: hasta - desde, lados }, pos: [0, y((desde + hasta) / 2), 0], ...extra }]
   }
   const fino = s.alto / 250
-  const tapa: Pieza = { forma: { t: 'tronco', abajo: radio(s.h), arriba: radio(s.h), alto: fino, lados }, pos: [0, y(s.h) + fino, 0], color: 'corte' }
+  // La superficie cortada sobresale apenas de un borde de otro color.
+  const disco = (r: number, nivel: number, color: Pieza['color']): Pieza => ({ forma: { t: 'tronco', abajo: r, arriba: r, alto: fino, lados }, pos: [0, y(s.h) + fino * nivel, 0], color })
   return [
-    ...parte(0, s.h, { color: 'cuerpo' }),
-    ...(s.hay ? [tapa] : []),
-    ...parte(s.h, s.alto, { color: 'cuerpo', opacidad: 0.18 }),
-    { forma: { t: 'plano', lado: e.medida * (s.cuadrada ? 1.6 : 2.7) }, pos: [0, y(s.h), 0], color: 'plano', opacidad: 0.25 },
+    ...parte(0, s.h, { color: 'tinta' }),
+    ...(s.hay ? [disco(radio(s.h) + e.medida * 0.05, 1, 'corte'), disco(radio(s.h), 2, 'tapa')] : []),
+    ...parte(s.h, s.alto, { color: 'tinta', opacidad: 0.08 }),
+    { forma: { t: 'plano', lado: e.medida * PLANO[+s.cuadrada] }, pos: [0, y(s.h), 0], color: 'corte', opacidad: 0.22 },
   ]
 }
 
+const nombreCorte = (e: EstadoSeccion) => {
+  const { valor, cuadrada } = medirSeccion(e)
+  return cuadrada ? `cuadrado de ${cm(valor)} de lado` : `círculo de ${cm(valor)} de radio`
+}
+
+/** El corte visto desde arriba. El contorno a rayas es la sección más grande: así se ve cómo se achica. */
 function Corte({ e }: { e: EstadoSeccion }) {
   const { valor, cuadrada, hay } = medirSeccion(e)
-  const figura = (v: number, relleno: 'color' | 'ninguno'): Forma => (cuadrada
-    ? { t: 'poligono', p: [[-v / 2, -v / 2], [v / 2, -v / 2], [v / 2, v / 2], [-v / 2, v / 2]], relleno }
-    : { t: 'circulo', c: [0, 0], r: v, relleno })
-  // El contorno de la sección más grande fija la escala: así se ve cómo se achica el corte.
-  const formas = [figura(e.medida, 'ninguno')]
-  if (hay) formas.push(figura(valor, 'color'))
-  if (hay && !cuadrada) formas.push({ t: 'linea', p: [[0, 0], [valor, 0]] })
-  const nombre = cuadrada ? `cuadrado de ${cm(valor)} de lado` : `círculo de ${cm(valor)} de radio`
+  const figura = (v: number, estilo: SVGProps<SVGRectElement & SVGCircleElement>) => {
+    const r = (v / e.medida) * 46
+    return cuadrada ? <rect x={-r} y={-r} width={2 * r} height={2 * r} {...estilo} /> : <circle r={r} {...estilo} />
+  }
   return (
-    <figure className="grid justify-items-center gap-1">
-      <div role="img" aria-label={hay ? `El corte es un ${nombre}` : 'El plano toca el cuerpo en un solo punto'} className="w-full max-w-52">
-        <Geometria formas={formas} etiquetas={hay ? [{ x: cuadrada ? 0 : valor / 2, y: cuadrada ? 0 : e.medida * 0.12, texto: cm(valor) }] : []} />
-      </div>
-      <figcaption className="text-center">
-        {hay ? `Visto desde arriba, el corte es un ${nombre}. El borde exterior es la sección más grande.` : 'El plano solo toca un punto: no hay superficie cortada.'}
-      </figcaption>
+    <figure className="mx-auto grid w-full max-w-56 justify-items-center gap-2">
+      <svg viewBox="-50 -50 100 100" role="img" aria-label={hay ? `Visto desde arriba, el corte es un ${nombreCorte(e)}` : 'El plano toca el cuerpo en un solo punto'} className="w-full" fill="none" stroke="currentColor">
+        {figura(e.medida, { strokeWidth: 1.4, strokeDasharray: '4 3' })}
+        {hay && figura(valor, { strokeWidth: 2.4, stroke: 'var(--c2)', fill: 'var(--card)' })}
+        {hay && !cuadrada && <path d={`M0 0H${(valor / e.medida) * 46}`} strokeWidth="1.2" />}
+      </svg>
+      <figcaption className="text-center leading-5 font-bold">Desde arriba{hay && <span className="block tabular-nums">{cuadrada ? 'Lado' : 'Radio'}: {cm(valor)}</span>}</figcaption>
     </figure>
   )
 }
@@ -184,7 +191,6 @@ export const secciones = simulador<EstadoSeccion>({
   id: 'secciones',
   desempeno: 'C3.4',
   titulo: 'Secciones y cortes',
-  descripcion: 'Corta un cuerpo con un plano paralelo a la base y estudia la figura que aparece.',
   guia: [
     'Sube y baja el plano: en algunos cuerpos el corte siempre es igual y en otros cambia de tamaño.',
     'Compara el dibujo plano del corte con el cuerpo en 3D.',
@@ -193,20 +199,18 @@ export const secciones = simulador<EstadoSeccion>({
   inicial: { solido: 'prisma', medida: 4, alto: 8, h: 3, respuesta: '' },
   Vista: ({ estado: e, cambiar }) => {
     const s = medirSeccion(e)
-    const ancho = e.medida * (s.cuadrada ? 1.4 : 2.4)
+    const planta = e.medida * PLANO[+s.cuadrada] * Math.SQRT2
     return (
       <Mesa
         dibujo={
           <Escena
-            piezas={piezasSeccion(e)} tamano={Math.hypot(ancho, ancho, s.alto)} descripcion={`${CUERPOS[e.solido]} cortado a ${num(s.h)} cm de la base.`}
+            piezas={piezasSeccion(e)} planta={planta} alto={s.alto} descripcion={`${CUERPOS[e.solido]} cortado a ${num(s.h)} cm de la base.`}
+            junto={<Corte e={e} />}
             alternativa={<Solido solido={e.solido} etiquetas={{ ...(s.cuadrada ? { lado: cm(e.medida) } : { radio: cm(e.medida) }), alto: cm(s.alto) }} />}
           />
         }
         resultado={
-          <div className="grid items-center gap-4 sm:grid-cols-2">
-            <Dato principal etiqueta="Área de la sección">{num(s.area)} cm²</Dato>
-            <Corte e={e} />
-          </div>
+          <Titular frase={s.hay ? `Es el área del corte: un ${nombreCorte(e)}.` : 'El plano solo toca un punto: no hay superficie cortada.'}>{num(s.area)} cm²</Titular>
         }
       >
         <Opciones etiqueta="Cuerpo" valor={e.solido} opciones={opciones(['prisma', 'cilindro', 'cono', 'piramide', 'esfera'])} alCambiar={(solido) => cambiar({ solido })} />
@@ -242,6 +246,17 @@ export const secciones = simulador<EstadoSeccion>({
 // --- Vistas ---------------------------------------------------------------------------------------------------------
 
 const TRES = [0, 1, 2]
+/** Lo ocupado va lleno; los huecos se ven claros. */
+function Silueta({ celdas, titulo, texto }: { celdas: number[][]; titulo: string; texto: string }) {
+  return (
+    <figure className="grid items-center gap-x-3 gap-y-1 @min-[54rem]:grid-cols-[auto_minmax(0,1fr)]">
+      <div role="img" aria-label={texto} className="grid w-max grid-cols-3 gap-0.75">
+        {celdas.flat().map((lleno, i) => <span key={i} className={cn('size-4.5 @min-[54rem]:size-8', lleno ? 'bg-primary' : 'bg-card/70')} />)}
+      </div>
+      <figcaption className="text-sm leading-4.5 font-bold @min-[54rem]:text-base">{titulo}</figcaption>
+    </figure>
+  )
+}
 const silueta = (alturas: number[]) => [3, 2, 1].map((piso) => alturas.map((h) => (h >= piso ? 1 : 0)))
 
 /** `m[fila][columna]`, de atrás hacia adelante. Desde la derecha, la fila de adelante queda a la izquierda. */
@@ -264,7 +279,6 @@ export const vistas = simulador<{ alturas: number[][] }>({
   id: 'vistas',
   desempeno: 'C3.5',
   titulo: 'Vistas de cuerpos',
-  descripcion: 'Construye con cubos y compara lo que se ve de frente, desde arriba y desde la derecha.',
   guia: [
     'Toca una casilla para apilar cubos: de 0 a 3 y vuelve a 0.',
     'Usa los botones «Frente», «Arriba» y «Derecha» para mirar el cuerpo desde cada posición.',
@@ -274,9 +288,9 @@ export const vistas = simulador<{ alturas: number[][] }>({
   Vista: ({ estado: { alturas: m }, cambiar }) => {
     const v = medirVistas(m)
     const alto = Math.max(1, ...v.columnas)
-    const piezas = m.flatMap((fila, f) => fila.flatMap((h, c) => Array.from({ length: h }, (_, z): Pieza => (
-      { forma: { t: 'caja', tam: [1, 1, 1] }, pos: [c - 1, z + 0.5 - alto / 2, f - 1], color: 'cuerpo' }
-    ))))
+    const piezas = m.flatMap((fila, f) => fila.flatMap((h, c): Pieza[] => (h
+      ? Array.from({ length: h }, (_, z): Pieza => ({ forma: { t: 'caja', tam: [1, 1, 1] }, pos: [c - 1, z + 0.5 - alto / 2, f - 1], color: 'cubo' }))
+      : [{ forma: { t: 'plano', lado: 1 }, pos: [c - 1, -alto / 2, f - 1], color: 'suelo', opacidad: 0.04 }])))
     const siluetas = [
       { titulo: 'Vista frontal', celdas: v.frontal, texto: `Alturas de izquierda a derecha: ${v.columnas.join(', ')}` },
       { titulo: 'Vista superior', celdas: v.superior, texto: `Casillas ocupadas (1) y vacías (0), de atrás hacia adelante: ${v.superior.map((f) => f.join(' ')).join('; ')}` },
@@ -286,22 +300,13 @@ export const vistas = simulador<{ alturas: number[][] }>({
       <Mesa
         dibujo={
           <Escena
-            piezas={piezas} tamano={5.2} descripcion={`Construcción de ${v.total} cubos.`} alternativa={<Cubos alturas={m} />}
+            piezas={piezas} planta={3 * Math.SQRT2} alto={alto} descripcion={`Construcción de ${v.total} cubos.`} alternativa={<Cubos alturas={m} />}
+            junto={<div className="grid gap-3 @min-[54rem]:gap-5">{siluetas.map((s) => <Silueta key={s.titulo} {...s} />)}</div>}
             vistas={[{ texto: 'Frente', giro: [0, 0] }, { texto: 'Arriba', giro: [Math.PI / 2, 0] }, { texto: 'Derecha', giro: [0, -Math.PI / 2] }]}
           />
         }
         resultado={
-          <>
-            <div className="grid grid-cols-3 gap-3">
-              {siluetas.map((s) => (
-                <figure key={s.titulo} className="grid content-between justify-items-center gap-2">
-                  <div role="img" aria-label={s.texto} className="w-full"><Silueta celdas={s.celdas} /></div>
-                  <figcaption className="text-center font-bold">{s.titulo}</figcaption>
-                </figure>
-              ))}
-            </div>
-            <Dato principal etiqueta="Cubos usados">{v.total}</Dato>
-          </>
+          <Titular frase="Es el mismo cuerpo visto de frente, desde arriba y desde la derecha.">{v.total} {v.total === 1 ? 'cubo' : 'cubos'}</Titular>
         }
       >
         <div className="grid justify-items-center gap-1.5">
@@ -310,7 +315,7 @@ export const vistas = simulador<{ alturas: number[][] }>({
             {m.map((fila, f) => fila.map((h, c) => (
               <button
                 key={`${f}-${c}`} type="button" aria-label={`Fila de ${FILAS[f]}, columna ${COLUMNAS[c]}: ${h} cubos. Tocar para cambiar.`} data-lleno={h > 0}
-                className="size-16 border-2 border-input bg-card text-xl font-extrabold hover:border-foreground data-[lleno=true]:border-c3 data-[lleno=true]:bg-c3/20"
+                className="size-16 border-2 border-input bg-card text-xl font-extrabold hover:border-foreground data-[lleno=true]:border-foreground data-[lleno=true]:bg-foreground data-[lleno=true]:text-background"
                 onClick={() => cambiar({ alturas: m.map((x, i) => x.map((y, j) => (i === f && j === c ? (y + 1) % 4 : y))) })}
               >
                 {h}

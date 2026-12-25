@@ -19,7 +19,6 @@ export interface Simulador<E = any> { // eslint-disable-line @typescript-eslint/
   id: string
   desempeno: string
   titulo: string
-  descripcion: string
   /** Qué observar al manipular el simulador. */
   guia: string[]
   inicial: E

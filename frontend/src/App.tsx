@@ -4,10 +4,9 @@ import { ThemeProvider } from 'next-themes'
 import { Component, Suspense, lazy, type ReactNode } from 'react'
 import { BrowserRouter } from 'react-router'
 
-import { Button } from '@/components/ui/button'
 import { Toaster } from '@/components/ui/sonner'
 import { TooltipProvider } from '@/components/ui/tooltip'
-import { CargaInicial } from '@/comun/estados'
+import { CargaInicial, FalloGeneral } from '@/comun/estados'
 import { ProveedorSesion, useSesion } from '@/comun/sesion'
 import { cliente } from '@/lib/datos'
 import Ingreso from '@/paginas/Ingreso'
@@ -23,13 +22,7 @@ class Barrera extends Component<{ children: ReactNode }, { fallo: boolean }> {
   state = { fallo: false }
   static getDerivedStateFromError() { return { fallo: true } }
   render() {
-    if (!this.state.fallo) return this.props.children
-    return (
-      <div role="alert" className="grid min-h-dvh place-content-center justify-items-center gap-4 p-6 text-center">
-        <p className="max-w-md">Esta pantalla tuvo un problema. Tu avance está guardado en el servidor.</p>
-        <Button onClick={() => location.assign('/')}>Volver al inicio</Button>
-      </div>
-    )
+    return this.state.fallo ? <FalloGeneral /> : this.props.children
   }
 }
 
@@ -54,7 +47,7 @@ export default function App() {
                 </ProveedorSesion>
               </BrowserRouter>
             </Barrera>
-            <Toaster position="top-center" richColors closeButton />
+            <Toaster position="top-right" closeButton expand />
           </TooltipProvider>
         </MotionConfig>
       </QueryClientProvider>

@@ -110,15 +110,15 @@ function Formulario({ inicial, id, alCancelar }: { inicial: Borrador; id?: numbe
   )
   return (
     <>
-      <Encabezado titulo={id ? 'Editar pregunta' : 'Crear pregunta'} acciones={<div className="flex gap-2.5 max-lg:hidden">{botones}</div>}>
+      <Encabezado titulo={id ? 'Editar pregunta' : 'Crear pregunta'} acciones={botones}>
         {id ? 'Los intentos ya respondidos conservan la versión con la que se rindieron.' : 'Al guardarla quedará en el banco para tus evaluaciones y prácticas.'}
       </Encabezado>
       <form id={formulario} onSubmit={(e) => { e.preventDefault(); guardar.mutate() }} className="grid items-start gap-5 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <Panel className="grid gap-5">
           {guardar.error && Object.keys(error).length > 0 && <p role="alert" ref={alVerse} className="flex items-start gap-2 bg-aviso-suave p-3 font-semibold text-aviso"><CircleAlert className="mt-0.5 size-5 shrink-0" aria-hidden />{guardar.error.message}</p>}
-          <div className="grid gap-4 sm:grid-cols-2">
-            <Campo etiqueta="Desempeño" error={error.desempeno}>{(x) => <Selector {...x} required value={p.desempeno} onChange={(e) => setP({ ...p, desempeno: e.target.value })}><option value="">Elige…</option>{desempenos.map((d) => <option key={d.valor} value={d.valor}>{d.texto}</option>)}</Selector>}</Campo>
-            <Campo etiqueta="Banco" error={error.banco}>{(x) => <Selector {...x} disabled={Boolean(id)} value={p.banco} onChange={(e) => setP({ ...p, banco: e.target.value })}>{Object.entries(BANCOS).filter(([b]) => admin || id || ['practica', 'evaluacion'].includes(b)).map(([b, t]) => <option key={b} value={b}>{t}</option>)}</Selector>}</Campo>
+          <div className="grid grid-cols-2 gap-4">
+            <Campo etiqueta="Desempeño" error={error.desempeno} className="max-sm:col-span-full">{(x) => <Selector {...x} required value={p.desempeno} onChange={(e) => setP({ ...p, desempeno: e.target.value })}><option value="">Elige…</option>{desempenos.map((d) => <option key={d.valor} value={d.valor}>{d.texto}</option>)}</Selector>}</Campo>
+            <Campo etiqueta="Banco" error={error.banco} className="max-sm:col-span-full">{(x) => <Selector {...x} disabled={Boolean(id)} value={p.banco} onChange={(e) => setP({ ...p, banco: e.target.value })}>{Object.entries(BANCOS).filter(([b]) => admin || id || ['practica', 'evaluacion'].includes(b)).map(([b, t]) => <option key={b} value={b}>{t}</option>)}</Selector>}</Campo>
             <Campo etiqueta="Tipo" error={error.tipo}>{(x) => <Selector {...x} value={p.tipo} onChange={(e) => setP({ ...p, tipo: e.target.value, contenido: { ...c, alternativas: e.target.value === 'numerica' ? [] : c.alternativas.length ? c.alternativas : NUEVA.contenido.alternativas } })}>{Object.entries(TIPOS_PREGUNTA).map(([t, n]) => <option key={t} value={t}>{n}</option>)}</Selector>}</Campo>
             <Campo etiqueta="Dificultad" error={error.dificultad}>{(x) => <Selector {...x} value={p.dificultad} onChange={(e) => setP({ ...p, dificultad: Number(e.target.value) })}>{Object.entries(DIFICULTADES).map(([v, t]) => <option key={v} value={v}>{t}</option>)}</Selector>}</Campo>
           </div>
@@ -199,7 +199,7 @@ function Vista({ p }: { p: Pregunta }) {
           </>
         )}
       >
-        <p className="flex flex-wrap items-center gap-x-3 gap-y-1.5"><CodigoDesempeno codigo={p.desempeno} />{BANCOS[p.banco]} · {TIPOS_PREGUNTA[p.tipo]} · {DIFICULTADES[p.dificultad]} · {ORIGENES[p.origen]}<Revision estado={p.estado_revision} />{!p.activa && <Etiqueta>Inactiva</Etiqueta>}</p>
+        <p><CodigoDesempeno codigo={p.desempeno} className="mr-2" />{BANCOS[p.banco]} · {TIPOS_PREGUNTA[p.tipo]} · {DIFICULTADES[p.dificultad]} · {ORIGENES[p.origen]} <Revision estado={p.estado_revision} /> {!p.activa && <Etiqueta>Inactiva</Etiqueta>}</p>
         {p.revisado_por_nombre && <p className="mt-1 text-sm">Revisada por {p.revisado_por_nombre} el {fecha(p.fecha_revision, 'hora')}{p.nota_revision && `: ${p.nota_revision}`}</p>}
       </Encabezado>
       <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">

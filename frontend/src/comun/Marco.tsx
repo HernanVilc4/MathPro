@@ -174,7 +174,7 @@ export function Marco({ enlaces, cabecera, tiempo, saludo, solo, children }: { e
             <ul>
               {otros.map((e) => (
                 <li key={e.a} className="border-t">
-                  <Link to={e.a} onClick={() => setAbierto(false)} className="flex min-h-16 items-center gap-4 text-lg font-semibold [&_svg]:size-6">
+                  <Link to={e.a} onClick={() => setAbierto(false)} className={cn(estudiante ? 'min-h-16' : 'min-h-15', 'flex items-center gap-4 text-lg font-semibold [&_svg]:size-6')}>
                     <e.icono aria-hidden /><span className="flex-1">{e.texto}</span><Aviso n={e.aviso} className="px-2 text-[0.95rem] leading-6" /><ArrowRight aria-hidden />
                   </Link>
                 </li>

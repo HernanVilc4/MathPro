@@ -65,10 +65,10 @@ export default function Laboratorio() {
   if (!elegido) return <Vacio titulo="Ese simulador no existe"><Link to="/laboratorio" className="text-primary underline">Ver todos los simuladores</Link></Vacio>
   return (
     <>
-      {/* Los nombres largos, como «Proporcionalidad», se parten con guion en el teléfono. */}
-      <div className="hyphens-auto [hyphenate-limit-chars:14]">
+      {/* Un nombre largo se parte con guion solo si no cabe: con las líneas equilibradas se partía siempre. */}
+      <div className="hyphens-auto [&_h1]:text-wrap max-sm:[&_h1]:tracking-[-0.035em]! [hyphenate-limit-chars:14]">
         <Volver a={`/laboratorio?competencia=${competenciaDe(elegido.desempeno)}`}>Laboratorio</Volver>
-        <Encabezado titulo={elegido.titulo}><p><CodigoDesempeno codigo={elegido.desempeno} className="mr-2 align-[-0.15em]" />{elegido.resumen}</p></Encabezado>
+        <Encabezado titulo={elegido.titulo}><p><CodigoDesempeno codigo={elegido.desempeno} className="mr-2 align-[-0.15em]" />{elegido.descripcion}</p></Encabezado>
       </div>
       <div className="sangre px-0 max-lg:-mt-6 lg:-mb-10"><Simular id={elegido.id} /></div>
     </>

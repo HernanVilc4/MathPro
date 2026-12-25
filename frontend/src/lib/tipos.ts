@@ -24,7 +24,7 @@ export interface Usuario {
 
 export interface Desempeno { codigo: string; nombre: string; descripcion: string; competencia: CodigoC }
 export interface Pagina<T> { results: T[]; count: number }
-export interface AvatarDatos { figura: string; color: string; accesorio: string }
+export interface AvatarDatos { figura: string; color: string; rostro: string; accesorio: string; companero: string; fondo: string }
 
 export type Forma =
   | { t: 'poligono'; p: [number, number][]; relleno?: Relleno }

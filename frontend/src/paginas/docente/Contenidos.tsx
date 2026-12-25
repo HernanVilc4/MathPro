@@ -35,10 +35,10 @@ function Recursos({ editar, setEditar }: { editar: EnEdicion; setEditar: (r: EnE
   const nuevo = editar === 'nuevo'
   const campos: CampoDef[] = [
     { clave: 'desempeno', etiqueta: 'Desempeño', tipo: 'lista', opciones: desempenos },
-    ...(nuevo ? [{ clave: 'tipo', etiqueta: 'Tipo de material', tipo: 'lista' as const, opciones: opcionesDe(TIPOS) }] : []),
+    ...(nuevo ? [{ clave: 'tipo', etiqueta: 'Tipo de material', tipo: 'lista' as const, mitad: true, opciones: opcionesDe(TIPOS) }] : []),
+    { clave: 'fuente', etiqueta: 'Fuente o autor', mitad: nuevo, opcional: true },
     { clave: 'titulo', etiqueta: 'Título' },
     { clave: 'descripcion', etiqueta: 'Descripción', tipo: 'area', opcional: true },
-    { clave: 'fuente', etiqueta: 'Fuente o autor', opcional: true },
     { clave: 'url', etiqueta: 'Enlace', tipo: 'url', ayuda: 'Debe empezar con https://. Comprueba que el video existe y que puedes usarlo.', si: (v) => esEnlace(nuevo ? v.tipo : editar && editar.tipo) },
     ...(nuevo ? [{ clave: 'archivo', etiqueta: 'Archivo', tipo: 'archivo' as const, acepta: '.pdf,.mp4,.webm', ayuda: 'PDF, MP4 o WebM.', si: (v: Record<string, unknown>) => Boolean(v.tipo) && !esEnlace(v.tipo) }] : []),
   ]
@@ -109,7 +109,7 @@ export default function Contenidos() {
                     <li key={l.id} className="flex flex-wrap items-center gap-x-5 gap-y-2.5 border-t py-3.5">
                       <div className="min-w-0 flex-[1_1_20rem] max-sm:basis-full"><p className="flex items-center gap-3"><CodigoDesempeno codigo={l.desempeno} />{l.es_alternativa && <span className="text-sm text-muted-foreground">Alternativa</span>}</p><p className="text-[1.05rem] leading-6 font-bold">{l.titulo}</p></div>
                       {!l.publicada && <Etiqueta>No publicada</Etiqueta>}<Revision estado={l.estado_revision} />
-                      <Button asChild variant="outline" className="max-sm:ml-auto"><Link to={`/contenidos/${l.id}`} aria-label={`Revisar «${l.titulo}»`}>Revisar</Link></Button>
+                      <Button asChild variant="outline"><Link to={`/contenidos/${l.id}`} aria-label={`Revisar «${l.titulo}»`}>Revisar</Link></Button>
                     </li>
                   ))}
                 </ul>

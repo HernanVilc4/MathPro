@@ -1,12 +1,13 @@
-import { Dices, Eraser, RefreshCw } from 'lucide-react'
+import { Fragment } from 'react'
 
 import { Button } from '@/components/ui/button'
 import { num, plural, porc } from '@/lib/formato'
 import { cn } from '@/lib/utils'
 import { Barras } from '@/visuales/cartesianos'
-import { Ruleta, Tabla } from '@/visuales/objetos'
-import { Campo, cerca } from './c3-comun'
-import { Dato, Datos, Deslizador, Mesa, Opciones } from './controles'
+import { Ruleta } from '@/visuales/objetos'
+import { Campo } from './c1-campo'
+import { cerca } from './c3-comun'
+import { Deslizador, Lectura, Lecturas, Mesa, Opciones, Titular } from './controles'
 import { simulador } from './tipos'
 
 const MAXIMO = 2000
@@ -16,18 +17,14 @@ const alAzar = (n: number) => Math.floor(Math.random() * n)
 
 function Repetir({ nombre, hechos, alRepetir, alBorrar }: { nombre: string; hechos: number; alRepetir: (veces: number) => void; alBorrar: () => void }) {
   return (
-    <div className="grid gap-2">
-      <div className="grid grid-cols-3 gap-2">
+    <div>
+      <div className="flex flex-wrap gap-2">
         {[1, 10, 100].map((n) => (
-          <Button key={n} size="lg" className="gap-1.5 px-1 text-base" variant={n === 1 ? 'default' : 'outline'} disabled={hechos >= MAXIMO} onClick={() => alRepetir(Math.min(n, MAXIMO - hechos))}>
-            {n === 1 ? <RefreshCw /> : null}{nombre} {n}
-          </Button>
+          <Button key={n} className="border-2 px-3 text-base font-bold" variant="outline" disabled={hechos >= MAXIMO} onClick={() => alRepetir(Math.min(n, MAXIMO - hechos))}>{nombre} {n}</Button>
         ))}
-        <Button variant="ghost" className="col-span-3 justify-self-start" disabled={!hechos} onClick={alBorrar}><Eraser /> Borrar resultados</Button>
+        <Button className="border-2 px-3 text-base font-bold" variant="outline" disabled={!hechos} onClick={alBorrar}>Borrar resultados</Button>
       </div>
-      <p className="font-semibold" aria-live="polite">
-        {hechos >= MAXIMO ? `Llegaste al máximo de ${num(MAXIMO, 0)} repeticiones.` : `Repeticiones: ${num(hechos, 0)}`}
-      </p>
+      <div aria-live="polite">{hechos >= MAXIMO && <p className="mt-2 font-semibold">Llegaste al máximo de {num(MAXIMO, 0)} repeticiones.</p>}</div>
     </div>
   )
 }
@@ -42,7 +39,6 @@ export const ruleta = simulador<EstadoRuleta>({
   id: 'ruleta',
   desempeno: 'C4.1',
   titulo: 'Ruleta',
-  descripcion: 'Diseña una ruleta, gírala muchas veces y compara lo que esperabas con lo que salió.',
   guia: [
     'La probabilidad teórica es la cantidad de sectores de un color entre el total de sectores.',
     'La frecuencia experimental es la cantidad de veces que salió ese color entre el total de giros.',
@@ -68,40 +64,49 @@ export const ruleta = simulador<EstadoRuleta>({
     return (
       <Mesa
         dibujo={
-          <div className="grid w-full gap-3">
-            <div role="img" aria-label={`Ruleta con ${COLORES.map(([, t], i) => `${e.sectores[i]} sectores de color ${t.toLowerCase()}`).join(', ')}`}>
-              <Ruleta giro={e.giro} sectores={COLORES.map(([color, texto], i) => ({ color, texto: texto.slice(0, 2), n: e.sectores[i] }))} />
-            </div>
-            <p className="text-center text-lg font-bold" aria-live="polite">{e.ultimo === null ? 'Aún no has girado la ruleta.' : `Último resultado: ${COLORES[e.ultimo][1]}`}</p>
-            <Barras
-              titulo="Teórica y experimental (%)" x={COLORES.map(([, t]) => t)}
-              series={[
-                { nombre: 'Teórica', valores: e.sectores.map((n) => (100 * n) / total) },
-                ...(giros ? [{ nombre: 'Experimental', valores: e.conteos.map((n) => (100 * n) / giros) }] : []),
-              ]}
-            />
+          // Los bordes de los sectores toman la tinta de la franja.
+          <div
+            role="img" aria-label={`Ruleta con ${COLORES.map(([, t], i) => `${e.sectores[i]} sectores de color ${t.toLowerCase()}`).join(', ')}`}
+            className="w-full [--card:var(--portada-texto)] @min-[54rem]:[&>svg]:max-h-104"
+          >
+            <Ruleta giro={e.giro} sectores={COLORES.map(([color, texto], i) => ({ color, texto: texto.slice(0, 2), n: e.sectores[i] }))} />
           </div>
         }
+        resultado={
+          <>
+            <Titular frase={giros ? `Llevas ${plural(giros, 'giro')}.` : 'Aún no has girado la ruleta.'}>{e.ultimo === null ? 'Gira para empezar' : `Salió ${COLORES[e.ultimo][1].toLowerCase()}`}</Titular>
+            <div className="bg-card p-3 text-foreground [&_text]:text-[12.5px] [--serie-actual:var(--c4)] [--serie-pos:var(--foreground)]">
+              <Barras
+                titulo="Teórica y experimental (%)" x={COLORES.map(([, t]) => t)}
+                series={[
+                  { nombre: 'Teórica', valores: e.sectores.map((n) => (100 * n) / total) },
+                  ...(giros ? [{ nombre: 'Experimental', valores: e.conteos.map((n) => (100 * n) / giros) }] : []),
+                ]}
+              />
+            </div>
+          </>
+        }
       >
-        <div className="grid gap-x-5 sm:grid-cols-2">
-          {COLORES.map(([, texto], i) => (
-            <Deslizador
-              key={texto} etiqueta={`Sectores: ${texto.toLowerCase()}`} valor={e.sectores[i]} min={0} max={6}
-              alCambiar={(n) => {
-                const sectores = e.sectores.map((v, j) => (j === i ? n : v))
-                if (suma(sectores)) cambiar({ sectores, conteos: [0, 0, 0, 0], ultimo: null })
-              }}
-            />
-          ))}
-        </div>
-        <Repetir nombre="Girar" hechos={giros} alRepetir={girar} alBorrar={() => cambiar({ conteos: [0, 0, 0, 0], ultimo: null })} />
-        <div className="overflow-x-auto">
-          <Tabla
-            columnas={['Color', 'Teórica', 'Experimental']}
-            filas={COLORES.map(([, texto], i) => [texto, `${e.sectores[i]}/${total} = ${porc((100 * e.sectores[i]) / total, 1)}`, giros ? `${e.conteos[i]}/${giros} = ${porc((100 * e.conteos[i]) / giros, 1)}` : '—'])}
+        {COLORES.map(([, texto], i) => (
+          <Deslizador
+            key={texto} etiqueta={`Sectores: ${texto.toLowerCase()}`} valor={e.sectores[i]} min={0} max={6}
+            alCambiar={(n) => {
+              const sectores = e.sectores.map((v, j) => (j === i ? n : v))
+              if (suma(sectores)) cambiar({ sectores, conteos: [0, 0, 0, 0], ultimo: null })
+            }}
           />
-        </div>
+        ))}
+        <Repetir nombre="Girar" hechos={giros} alRepetir={girar} alBorrar={() => cambiar({ conteos: [0, 0, 0, 0], ultimo: null })} />
         <Campo etiqueta="Tu respuesta, decimal o fracción (actividad 3)" valor={e.respuesta} alCambiar={(respuesta) => cambiar({ respuesta })} />
+        <Lecturas>
+          {COLORES.map(([, texto], i) => (
+            <Lectura key={texto} etiqueta={`Probabilidad de ${texto.toLowerCase()}`}>
+              {e.sectores[i]}/{total} = {porc((100 * e.sectores[i]) / total, 1)}
+              {giros > 0 && <span className="block font-normal whitespace-nowrap">Salió {e.conteos[i]} de {giros}: {porc((100 * e.conteos[i]) / giros, 1)}</span>}
+            </Lectura>
+          ))}
+        </Lecturas>
+        <p>Con pocos giros, la frecuencia experimental puede quedar lejos de la teórica.</p>
       </Mesa>
     )
   },
@@ -115,7 +120,7 @@ export const ruleta = simulador<EstadoRuleta>({
     {
       texto: 'Gira la ruleta al menos 200 veces hasta que la frecuencia de rojo difiera menos de 5 puntos porcentuales de la teórica.',
       cumple: (e) => suma(e.conteos) >= 200 && e.sectores[0] > 0 && Math.abs(razon(e.conteos[0], suma(e.conteos)) - e.sectores[0] / suma(e.sectores)) < 0.05,
-      ayuda: 'Completa 200 giros y compara las dos columnas de rojo. Si aún están lejos, sigue girando: con más repeticiones se acercan.',
+      ayuda: 'Completa 200 giros y compara los dos porcentajes de rojo. Si aún están lejos, sigue girando: con más repeticiones se acercan.',
       ejemplo: { conteos: [52, 47, 50, 51] },
     },
     {
@@ -129,8 +134,8 @@ export const ruleta = simulador<EstadoRuleta>({
 
 // --- Frecuencia acumulada, compartida por monedas y dados -----------------------------------------------------------
 
-interface Suceso { nombre: string; teorica: number; ocurre: (resultado: number) => boolean }
-const TRAZOS = [{ color: 'var(--serie-pos)', dash: undefined }, { color: 'var(--serie-actual)', dash: '7 4' }]
+interface Suceso { nombre: string; color: string; teorica: number; ocurre: (resultado: number) => boolean }
+const TRAZOS = [undefined, '7 4']
 
 /** Cómo se acerca la frecuencia relativa a la probabilidad teórica al repetir el experimento. */
 function Convergencia({ secuencia, sucesos }: { secuencia: number[]; sucesos: Suceso[] }) {
@@ -141,7 +146,8 @@ function Convergencia({ secuencia, sucesos }: { secuencia: number[]; sucesos: Su
   const resumen = sucesos.map((s) => `${s.nombre}: teórica ${porc(100 * s.teorica, 1)}${n ? `, experimental ${porc((100 * secuencia.filter(s.ocurre).length) / n, 1)}` : ''}`).join('. ')
   return (
     <figure className="grid w-full gap-1">
-      <svg viewBox="0 0 356 182" role="img" aria-label={`Frecuencia relativa acumulada en ${n} repeticiones. ${resumen}`} className="w-full" fill="currentColor" fontSize="10.5">
+      <svg viewBox="0 0 356 182" role="img" aria-label={`Frecuencia relativa acumulada en ${n} repeticiones. ${resumen}`} className="w-full" fill="currentColor" fontSize="12" fontWeight="700">
+        <rect x="40" y="14" width="300" height="140" fill="var(--card)" />
         {[0, 0.25, 0.5, 0.75, 1].map((v) => (
           <g key={v}>
             <line x1="40" x2="340" y1={py(v)} y2={py(v)} stroke="var(--rejilla)" />
@@ -158,20 +164,21 @@ function Convergencia({ secuencia, sucesos }: { secuencia: number[]; sucesos: Su
           })
           return (
             <g key={s.nombre}>
-              <line x1="40" x2="340" y1={py(s.teorica)} y2={py(s.teorica)} stroke="currentColor" strokeWidth="1.5" strokeDasharray="2 4" strokeOpacity="0.8" />
-              <polyline points={puntos.join(' ')} fill="none" stroke={TRAZOS[k].color} strokeWidth="2" strokeDasharray={TRAZOS[k].dash} />
+              <line x1="40" x2="340" y1={py(s.teorica)} y2={py(s.teorica)} stroke="currentColor" strokeWidth="2" strokeDasharray="2 4" />
+              <polyline points={puntos.join(' ')} fill="none" stroke={s.color} strokeWidth="3.5" strokeLinejoin="round" strokeDasharray={TRAZOS[k]} />
             </g>
           )
         })}
       </svg>
-      <figcaption className="flex flex-wrap justify-center gap-x-4 gap-y-1 text-sm">
-        {sucesos.map((s, k) => (
-          <span key={s.nombre} className="inline-flex items-center gap-1.5">
-            <svg viewBox="0 0 24 4" className="h-1 w-6" aria-hidden><line x2="24" y1="2" y2="2" stroke={TRAZOS[k].color} strokeWidth="3" strokeDasharray={TRAZOS[k].dash} /></svg>{s.nombre}
-          </span>
-        ))}
-        <span>Línea punteada: probabilidad teórica</span>
-      </figcaption>
+      {sucesos.length > 1 && (
+        <figcaption className="flex flex-wrap gap-x-5 gap-y-1 font-semibold">
+          {sucesos.map((s, k) => (
+            <span key={s.nombre} className="inline-flex items-center gap-2 bg-card px-2 py-0.5 text-foreground">
+              <svg viewBox="0 0 24 4" className="h-1 w-6" aria-hidden><line x2="24" y1="2" y2="2" stroke={s.color} strokeWidth="4" strokeDasharray={TRAZOS[k]} /></svg>{s.nombre}
+            </span>
+          ))}
+        </figcaption>
+      )}
     </figure>
   )
 }
@@ -189,7 +196,6 @@ export const monedas = simulador<{ monedas: number; caras: number; secuencia: nu
   id: 'monedas',
   desempeno: 'C4.3',
   titulo: 'Lanzamiento de monedas',
-  descripcion: 'Lanza monedas, elige un suceso y observa cómo su frecuencia se estabiliza.',
   guia: [
     'C es cara y S es sello. Los casos posibles se muestran completos: cuenta los favorables.',
     'La línea empieza a saltos y se calma al repetir. ¿A qué valor se acerca?',
@@ -200,26 +206,22 @@ export const monedas = simulador<{ monedas: number; caras: number; secuencia: nu
     const casos = Array.from({ length: 2 ** e.monedas }, (_, i) => i)
     const ocurre = (r: number) => caras(r) === e.caras
     const favorables = casos.filter(ocurre).length
+    const suceso = `Exactamente ${plural(e.caras, 'cara')}`
     const [n, veces] = [e.secuencia.length, e.secuencia.filter(ocurre).length]
     return (
       <Mesa
         dibujo={
           <div className="grid w-full gap-4">
-            <div className="flex min-h-16 items-center justify-center gap-3" aria-live="polite">
-              {n
-                ? [...leerMonedas(e.secuencia[n - 1], e.monedas)].map((m, i) => (
-                  <span key={i} className="grid size-16 place-items-center rounded-full border-4 border-aviso bg-aviso-suave font-heading text-sm font-bold text-aviso">{m === 'C' ? 'Cara' : 'Sello'}</span>
-                ))
-                : <p className="text-lg font-bold">Lanza las monedas para empezar.</p>}
+            <div className="flex justify-center gap-3" aria-live="polite">
+              {[...(n ? leerMonedas(e.secuencia[n - 1], e.monedas) : '?'.repeat(e.monedas))].map((m, i) => (
+                <span key={i} className="grid size-17 place-items-center rounded-full border-3 border-portada-texto bg-card font-bold @min-[54rem]:size-30">{m === 'C' ? 'Cara' : m === 'S' ? 'Sello' : m}</span>
+              ))}
             </div>
-            <Convergencia secuencia={e.secuencia} sucesos={[{ nombre: `Exactamente ${plural(e.caras, 'cara')}`, teorica: favorables / casos.length, ocurre }]} />
+            <Convergencia secuencia={e.secuencia} sucesos={[{ nombre: suceso, color: 'var(--c4)', teorica: favorables / casos.length, ocurre }]} />
           </div>
         }
         resultado={
-          <Datos>
-            <Dato etiqueta="Probabilidad teórica">{favorables}/{casos.length} = {porc((100 * favorables) / casos.length, 1)}</Dato>
-            <Dato etiqueta="Frecuencia experimental">{n ? `${veces}/${n} = ${porc((100 * veces) / n, 1)}` : '—'}</Dato>
-          </Datos>
+          <Titular frase={`${suceso}. Línea punteada: probabilidad teórica.`}>{n ? `${veces} de ${plural(n, 'vez', 'veces')}` : 'Lanza para empezar'}</Titular>
         }
       >
         <Opciones
@@ -231,17 +233,14 @@ export const monedas = simulador<{ monedas: number; caras: number; secuencia: nu
           alCambiar={(c) => cambiar({ caras: c })}
         />
         <Repetir nombre="Lanzar" hechos={n} alRepetir={(v) => cambiar((s) => repetir(2 ** s.monedas, v)(s))} alBorrar={() => cambiar({ secuencia: [] })} />
-        <div className="grid gap-1.5">
-          <p className="text-[1.05rem] font-bold">Casos posibles ({casos.length}); con ✓, los favorables:</p>
-          <ul className="flex flex-wrap gap-1.5">
-            {casos.map((c) => (
-              <li key={c} className={cn('border-2 border-border px-2.5 py-1', ocurre(c) && 'border-foreground bg-card font-bold')}>
-                {leerMonedas(c, e.monedas)}{ocurre(c) && ' ✓'}
-              </li>
-            ))}
-          </ul>
-        </div>
         <Campo etiqueta="Tu respuesta, decimal o fracción (actividad 3)" valor={e.respuesta} alCambiar={(respuesta) => cambiar({ respuesta })} />
+        <Lecturas>
+          <Lectura etiqueta="Probabilidad teórica">{favorables}/{casos.length} = {porc((100 * favorables) / casos.length, 1)}</Lectura>
+          <Lectura etiqueta="Frecuencia experimental">{n ? `${veces}/${n} = ${porc((100 * veces) / n, 1)}` : '—'}</Lectura>
+        </Lecturas>
+        <p>
+          Casos posibles ({casos.length}): {casos.map((c, i) => <Fragment key={c}>{i > 0 && ', '}{ocurre(c) ? <strong className="whitespace-nowrap">{leerMonedas(c, e.monedas)} ✓</strong> : leerMonedas(c, e.monedas)}</Fragment>)}. Con ✓, los favorables.
+        </p>
       </Mesa>
     )
   },
@@ -280,6 +279,12 @@ const SUCESOS: Record<string, { texto: string; dados: number; ocurre: (d: number
   dobles: { texto: 'Salen dobles', dados: 2, ocurre: ([x, y]) => x === y },
   unseis: { texto: 'Al menos un 6', dados: 2, ocurre: (d) => d.includes(6) },
 }
+const enFrase = (id: string) => SUCESOS[id].texto[0].toLowerCase() + SUCESOS[id].texto.slice(1)
+/** Fondo de cada casilla según los sucesos que cumple; la letra dice lo mismo sin depender del color. */
+const TONOS: Record<string, string> = {
+  '': 'bg-card', A: 'bg-portada-texto text-card',
+  B: 'bg-[color-mix(in_srgb,var(--c4)_45%,var(--card))]', AB: 'bg-[color-mix(in_srgb,var(--c2)_45%,var(--card))]',
+}
 const SEIS = [1, 2, 3, 4, 5, 6]
 const leerDados = (r: number, dados: number) => (dados === 1 ? [r + 1] : [Math.floor(r / 6) + 1, (r % 6) + 1])
 const ocurreEn = (id: string, dados: number) => (r: number) => SUCESOS[id].ocurre(leerDados(r, dados))
@@ -294,7 +299,6 @@ export const dados = simulador<{ dados: number; a: string; b: string; secuencia:
   id: 'dados',
   desempeno: 'C4.5',
   titulo: 'Dados y sucesos',
-  descripcion: 'Elige dos sucesos, cuenta sus casos favorables y comprueba cuál ocurre más.',
   guia: [
     'La tabla muestra todos los casos posibles. A y B marcan los casos favorables de cada suceso.',
     'Con dos dados, el primero va en las filas y el segundo en las columnas: (2, 5) y (5, 2) son casos distintos.',
@@ -306,47 +310,41 @@ export const dados = simulador<{ dados: number; a: string; b: string; secuencia:
     const elegibles = Object.entries(SUCESOS).filter(([, s]) => s.dados === e.dados).map(([valor, s]) => ({ valor, texto: s.texto }))
     const marca = (r: number) => `${ocurreEn(e.a, e.dados)(r) ? 'A' : ''}${ocurreEn(e.b, e.dados)(r) ? 'B' : ''}`
     const celda = (r: number) => (
-      <td key={r} className={cn('h-11 w-12 border-2 border-portada-texto text-center', marca(r) && 'bg-card font-extrabold')}>{marca(r) || '·'}</td>
+      <td key={r} className={cn('size-12 border-2 border-portada-texto text-center font-bold @min-[54rem]:size-16', TONOS[marca(r)])}>{marca(r)}</td>
     )
-    const dato = (id: string) => {
-      const c = contar(id, e.dados)
+    const c = { a: contar(e.a, e.dados), b: contar(e.b, e.dados) }
+    const salio = (id: string) => {
       const veces = e.secuencia.filter(ocurreEn(id, e.dados)).length
-      return (
-        <>
-          {c.favorables}/{c.casos} = {porc(100 * c.p, 1)}
-          <span className="block font-sans text-base font-normal [font-stretch:100%]">{n ? `Salió ${veces} de ${n}: ${porc((100 * veces) / n, 1)}` : 'Aún sin lanzamientos'}</span>
-        </>
-      )
+      return n ? `${veces} de ${n}: ${porc((100 * veces) / n, 1)}` : '—'
     }
     return (
       <Mesa
         dibujo={
           <div className="grid w-full gap-4">
-            <p className="flex items-center justify-center gap-2 text-xl font-extrabold" aria-live="polite">
-              <Dices className="size-6" aria-hidden />
-              {n ? `Salió ${leerDados(e.secuencia[n - 1], e.dados).join(' y ')}` : 'Lanza los dados para empezar'}
-            </p>
             <div className="overflow-x-auto">
-              <table className="mx-auto border-collapse">
-                <caption className="pb-1 font-bold">Casos posibles: {6 ** e.dados}</caption>
+              <table className="mx-auto border-collapse font-bold">
+                <caption className="pb-1">Casos posibles: {6 ** e.dados}</caption>
                 <thead>
-                  <tr>{e.dados === 2 && <td />}{SEIS.map((x) => <th key={x} scope="col" className="h-8 w-12 font-bold">{x}</th>)}</tr>
+                  <tr>{e.dados === 2 && <td />}{SEIS.map((x) => <th key={x} scope="col" className="h-9">{x}</th>)}</tr>
                 </thead>
                 <tbody>
                   {e.dados === 1
                     ? <tr>{SEIS.map((x) => celda(x - 1))}</tr>
-                    : SEIS.map((x) => <tr key={x}><th scope="row" className="w-8 font-bold">{x}</th>{SEIS.map((y) => celda((x - 1) * 6 + y - 1))}</tr>)}
+                    : SEIS.map((x) => <tr key={x}><th scope="row" className="w-9">{x}</th>{SEIS.map((y) => celda((x - 1) * 6 + y - 1))}</tr>)}
                 </tbody>
               </table>
             </div>
-            <Convergencia secuencia={e.secuencia} sucesos={(['a', 'b'] as const).map((s) => ({ nombre: `${s.toUpperCase()}: ${SUCESOS[e[s]].texto}`, teorica: contar(e[s], e.dados).p, ocurre: ocurreEn(e[s], e.dados) }))} />
           </div>
         }
         resultado={
-          <Datos>
-            <Dato etiqueta="Probabilidad de A">{dato(e.a)}</Dato>
-            <Dato etiqueta="Probabilidad de B">{dato(e.b)}</Dato>
-          </Datos>
+          <>
+            <Titular frase={`A: ${enFrase(e.a)}. B: ${enFrase(e.b)}.${n ? ` Llevas ${plural(n, 'lanzamiento')}.` : ''}`}>{n ? `Salió ${leerDados(e.secuencia[n - 1], e.dados).join(' y ')}` : 'Lanza para empezar'}</Titular>
+            <Convergencia
+              secuencia={e.secuencia}
+              sucesos={(['a', 'b'] as const).map((s) => ({ nombre: `${s.toUpperCase()}: ${enFrase(e[s])}`, color: s === 'a' ? 'var(--foreground)' : 'var(--c4)', teorica: c[s].p, ocurre: ocurreEn(e[s], e.dados) }))}
+            />
+            <p className="font-semibold">Línea punteada: probabilidad teórica.</p>
+          </>
         }
       >
         <Opciones
@@ -357,6 +355,12 @@ export const dados = simulador<{ dados: number; a: string; b: string; secuencia:
         <Opciones etiqueta="Suceso B" valor={e.b} opciones={elegibles} alCambiar={(b) => cambiar({ b })} />
         <Repetir nombre="Lanzar" hechos={n} alRepetir={(v) => cambiar((s) => repetir(6 ** s.dados, v)(s))} alBorrar={() => cambiar({ secuencia: [] })} />
         <Campo etiqueta="Tu respuesta, decimal o fracción (actividad 3)" valor={e.respuesta} alCambiar={(respuesta) => cambiar({ respuesta })} />
+        <Lecturas>
+          <Lectura etiqueta="Probabilidad de A">{c.a.favorables}/{c.a.casos} = {porc(100 * c.a.p, 1)}</Lectura>
+          <Lectura etiqueta="Probabilidad de B">{c.b.favorables}/{c.b.casos} = {porc(100 * c.b.p, 1)}</Lectura>
+          <Lectura etiqueta="A salió">{salio(e.a)}</Lectura>
+          <Lectura etiqueta="B salió">{salio(e.b)}</Lectura>
+        </Lecturas>
       </Mesa>
     )
   },

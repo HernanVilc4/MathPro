@@ -1,8 +1,9 @@
-import { Lock } from 'lucide-react'
-import { useState } from 'react'
+import { Building2, CalendarDays, ChevronDown, Dices, GraduationCap, Hash, Image, KeyRound, Lock, Palette, PawPrint, Save, Shapes, ShieldCheck, Smile, Undo2, UserRound, type LucideIcon } from 'lucide-react'
+import { useState, type SVGProps } from 'react'
 
 import { Button } from '@/components/ui/button'
-import { Avatar, COLORES_AVATAR } from '@/comun/Avatar'
+import { EscenaAvatar, PiezaAvatar } from '@/comun/Avatar'
+import { COLORES_AVATAR } from '@/comun/avatarPiezas'
 import { Encabezado } from '@/comun/bloques'
 import { Datos, Girando } from '@/comun/estados'
 import { api } from '@/lib/api'
@@ -19,64 +20,119 @@ interface DatosPerfil {
   seccion: string | null
   registro: string
   nivel: number
-  avatar: AvatarDatos
-  opciones: Record<keyof AvatarDatos, Record<string, number>>
+  avatar: Partial<AvatarDatos>
+  opciones: Partial<Record<keyof AvatarDatos, Record<string, number>>>
 }
-const GRUPOS: [keyof AvatarDatos, string][] = [['figura', 'Figura'], ['color', 'Color'], ['accesorio', 'Accesorio']]
-const NOMBRES: Record<string, string> = { circulo: 'Círculo', triangulo: 'Triángulo', pentagono: 'Pentágono', hexagono: 'Hexágono', octagono: 'Octágono', audifonos: 'Audífonos', indigo: 'Maíz' }
+type Parte = keyof AvatarDatos
+
+/** Un chullo en trazo, porque la biblioteca de iconos no trae ninguno. */
+const Chullo = ((p: SVGProps<SVGSVGElement>) => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...p}><path d="M5 14C5 3 19 3 19 14l2 6-4-2v-4H7v4l-4 2z" /><path d="M7 11l2.5-2 2.5 2 2.5-2 2.5 2M12 5V3" /></svg>
+)) as unknown as LucideIcon
+
+const PARTES: { clave: Parte; titulo: string; icono: LucideIcon }[] = [
+  { clave: 'figura', titulo: 'Figura', icono: Shapes }, { clave: 'rostro', titulo: 'Cara', icono: Smile }, { clave: 'color', titulo: 'Color', icono: Palette },
+  { clave: 'accesorio', titulo: 'Accesorio', icono: Chullo }, { clave: 'companero', titulo: 'Compañero', icono: PawPrint }, { clave: 'fondo', titulo: 'Fondo', icono: Image },
+]
+const INICIAL: AvatarDatos = { figura: 'circulo', color: 'indigo', rostro: 'alegre', accesorio: 'ninguno', companero: 'ninguno', fondo: 'liso' }
+const NOMBRES: Record<string, string> = {
+  circulo: 'Círculo', triangulo: 'Triángulo', pentagono: 'Pentágono', corazon: 'Corazón', hexagono: 'Hexágono', octagono: 'Octágono', guino: 'Guiño', audifonos: 'Audífonos', sol: 'Lentes de sol', indigo: 'Maíz',
+  lapiz: 'Lápiz', buho: 'Búho', condor: 'Cóndor', plano: 'Plano cartesiano', montanas: 'Montañas',
+}
 const nombreDe = (v: string) => NOMBRES[v] ?? v[0].toUpperCase() + v.slice(1)
-const H2 = 'font-heading text-[1.4rem] leading-7 font-extrabold'
-/** Cada pieza sola, en un tono: la figura sin cara y el accesorio sin figura. */
-const SILUETA: Partial<Record<keyof AvatarDatos, string>> = {
-  figura: '[&_path]:fill-foreground [&_g>path]:stroke-foreground',
-  accesorio: '[&_g>path:not([fill=none])]:fill-foreground [&_g>path]:stroke-foreground [&_g>path:nth-child(-n+2)]:hidden [&>path]:hidden',
-}
 
 function Vista({ d }: { d: DatosPerfil }) {
-  const [avatar, setAvatar] = useState(d.avatar)
+  const partes = PARTES.filter((p) => d.opciones[p.clave])
+  const inicial = Object.fromEntries(partes.map((p) => [p.clave, d.avatar[p.clave] ?? INICIAL[p.clave]])) as unknown as AvatarDatos
+  const [avatar, setAvatar] = useState(inicial)
+  const [parte, setParte] = useState<Parte>('figura')
+  const [historia, setHistoria] = useState<AvatarDatos[]>([])
   const guardar = useAccion(() => api.patch('/mi/perfil', { avatar }), { exito: 'Avatar guardado', refresca: ['/mi/perfil', '/mi/inicio'] })
-  const cambio = GRUPOS.some(([c]) => avatar[c] !== d.avatar[c])
+  const cambio = partes.some((p) => avatar[p.clave] !== inicial[p.clave])
+  const poner = (nuevo: AvatarDatos) => { setHistoria([...historia.slice(-19), avatar]); setAvatar(nuevo) }
+  const abiertas = (p: Parte) => Object.entries(d.opciones[p] ?? {}).filter(([, n]) => n <= d.nivel).map(([v]) => v)
+  const sorprender = () => poner(Object.fromEntries(partes.map((p) => {
+    const otras = abiertas(p.clave).filter((v) => v !== avatar[p.clave] && v !== 'ninguno')
+    return [p.clave, otras[Math.floor(Math.random() * otras.length)] ?? avatar[p.clave]]
+  })) as unknown as AvatarDatos)
+  const cerradas = partes.flatMap((p) => Object.entries(d.opciones[p.clave]!).filter(([, n]) => n > d.nivel).map(([valor, n]) => ({ parte: p.clave, valor, n })))
+  const proximo = Math.min(...cerradas.map((c) => c.n))
+  const premios = cerradas.filter((c) => c.n === proximo)
+
   return (
-    <>
-      <div className="sangre grid border-b-3 border-foreground px-0 max-lg:-mt-6 lg:grid-cols-[2fr_3fr]">
-        <div className="grid content-center justify-items-center gap-6 bg-portada px-(--margen) py-7 text-center font-semibold text-portada-texto">
-          <Avatar avatar={avatar} className="size-44 lg:size-72" />
-          <p className="text-[1.05rem]">Nivel {d.nivel}. Subir de nivel abre piezas nuevas.</p>
-        </div>
-        <div className="grid min-w-0 gap-5.5 px-(--margen) py-6.5">
-          {GRUPOS.map(([clave, titulo]) => (
-            <fieldset key={clave} className="min-w-0">
-              <legend className="mb-2 text-[1.05rem] font-bold">{titulo}</legend>
-              <div className="grid grid-cols-[repeat(auto-fill,minmax(4.4rem,1fr))] gap-2">
-                {Object.entries(d.opciones[clave]).map(([valor, nivel]) => {
-                  const bloqueado = nivel > d.nivel
-                  return (
-                    <label key={valor} className={cn('grid min-h-21 content-center justify-items-center gap-1 border-3 bg-card py-1 text-sm leading-4.5 font-semibold tracking-tight has-checked:border-foreground has-focus-visible:outline-3 has-focus-visible:outline-offset-3 has-focus-visible:outline-ring', !bloqueado && 'cursor-pointer not-has-checked:hover:border-input')}>
-                      <input type="radio" name={clave} className="sr-only" disabled={bloqueado} checked={avatar[clave] === valor} onChange={() => setAvatar({ ...avatar, [clave]: valor })} />
-                      {clave === 'color'
-                        ? <span className="size-11 border-2 border-foreground" style={{ background: COLORES_AVATAR[valor] }} />
-                        : <Avatar avatar={clave === 'figura' ? { figura: valor } : { accesorio: valor }} className={cn('size-11', SILUETA[clave], bloqueado && 'opacity-45')} />}
-                      <span className="flex items-center gap-1">{bloqueado && <><Lock className="size-3" aria-hidden /><span className="sr-only">{nombreDe(valor)}: se abre en el </span></>}{bloqueado ? `Nivel ${nivel}` : nombreDe(valor)}</span>
-                    </label>
-                  )
-                })}
-              </div>
-            </fieldset>
-          ))}
-          <Button size="lg" className="sm:justify-self-start" disabled={!cambio || guardar.isPending} onClick={() => guardar.mutate()}>{guardar.isPending && <Girando />} Guardar avatar</Button>
-        </div>
-      </div>
-      <div className="grid gap-x-14 gap-y-9 pt-8 lg:grid-cols-2">
-        <section className="min-w-0">
-          <h2 className={H2}>Mis datos</h2>
-          <dl className="mt-3.5 mb-4">
-            {[['Nombre', d.nombre], ['Código', d.codigo], ['Sección', d.seccion ?? 'Sin sección'], ['Institución', d.institucion], ['Desde', fecha(d.registro, 'larga')]].map(([c, v]) => <div key={c} className="flex justify-between gap-4 border-t py-3"><dt className="text-muted-foreground">{c}</dt><dd className="min-w-0 text-right font-semibold break-words">{v}</dd></div>)}
-          </dl>
-          <p className="text-muted-foreground">Guardamos solo lo necesario para acompañar tu aprendizaje: tus respuestas, tu avance y el tiempo que usas la plataforma. No usamos cámara, micrófono ni vemos otras páginas.</p>
+    <div className="grid gap-10">
+      <div className="grid border-2 border-foreground lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
+        <section aria-label="Tu avatar" className="flex min-w-0 flex-col max-lg:border-b-2 max-lg:border-b-foreground lg:border-r-2 lg:border-r-foreground">
+          <div className="aspect-[4/3] flex-1 overflow-hidden lg:aspect-auto lg:min-h-96"><EscenaAvatar avatar={avatar} /></div>
+          <div className="flex flex-wrap gap-2 bg-card p-3">
+            <Button variant="outline" size="lg" className="h-12 flex-1 px-4 text-base font-bold" onClick={sorprender}><Dices className="size-5" /> Sorpréndeme</Button>
+            <Button variant="outline" size="lg" className="size-12" aria-label="Deshacer" disabled={!historia.length} onClick={() => { setAvatar(historia[historia.length - 1]); setHistoria(historia.slice(0, -1)) }}><Undo2 className="size-5" /></Button>
+            <Button size="lg" className="h-12 flex-1 px-4 text-base font-bold" disabled={!cambio || guardar.isPending} onClick={() => guardar.mutate()}>{guardar.isPending ? <Girando /> : <Save className="size-5" />} {cambio ? 'Guardar' : 'Guardado'}</Button>
+          </div>
         </section>
-        <section className="min-w-0"><h2 className={cn(H2, 'mb-3.5')}>Cambiar contraseña</h2><FormularioClave /></section>
+
+        <section aria-label="Piezas" className="min-w-0">
+          <div role="group" aria-label="Qué quieres cambiar" className="grid grid-cols-3 sm:grid-cols-6">
+            {partes.map(({ clave, titulo, icono: Icono }) => (
+              <button
+                key={clave} type="button" aria-pressed={parte === clave} onClick={() => setParte(clave)}
+                className={cn('grid min-h-18 content-center justify-items-center gap-1 border-b-2 border-b-foreground px-1 py-2 text-sm font-semibold focus-visible:outline-3 focus-visible:-outline-offset-4 focus-visible:outline-ring', parte === clave ? 'bg-maiz text-[#10262b]' : 'bg-card hover:bg-muted')}
+              >
+                <Icono className="size-6" aria-hidden />{titulo}
+              </button>
+            ))}
+          </div>
+          <fieldset className="p-4 sm:p-5">
+            <legend className="sr-only">{PARTES.find((p) => p.clave === parte)?.titulo}</legend>
+            <div className="grid grid-cols-[repeat(auto-fill,minmax(5.75rem,1fr))] gap-2.5">
+              {Object.entries(d.opciones[parte]!).sort((a, b) => a[1] - b[1]).map(([valor, nivel]) => {
+                const cerrada = nivel > d.nivel
+                return (
+                  <label
+                    key={valor}
+                    className={cn('relative grid justify-items-center gap-1.5 border-3 border-transparent bg-muted p-1.5 pb-2 text-center text-sm leading-tight font-semibold has-checked:border-foreground has-checked:bg-card has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring', cerrada ? 'text-muted-foreground' : 'cursor-pointer hover:border-input')}
+                  >
+                    <input type="radio" name={parte} className="sr-only" disabled={cerrada} checked={avatar[parte] === valor} onChange={() => poner({ ...avatar, [parte]: valor })} aria-label={cerrada ? `${nombreDe(valor)}, se abre en el nivel ${nivel}` : nombreDe(valor)} />
+                    <span className={cn('grid h-17 w-full place-items-center', cerrada && 'opacity-35 grayscale')}>
+                      {parte === 'color' ? <span className="size-14 border-3 border-[#10262b]" style={{ background: COLORES_AVATAR[valor] }} /> : <PiezaAvatar parte={parte} valor={valor} avatar={avatar} className={parte === 'fondo' ? 'h-full w-full' : 'size-16'} />}
+                    </span>
+                    {cerrada ? <span className="flex items-center gap-1"><Lock className="size-3.5" aria-hidden />Nivel {nivel}</span> : <span>{nombreDe(valor)}</span>}
+                  </label>
+                )
+              })}
+            </div>
+          </fieldset>
+        </section>
       </div>
-    </>
+
+      {premios.length > 0 && (
+        <section className="flex flex-wrap items-center gap-x-6 gap-y-4 bg-petroleo p-5 text-white">
+          <div className="min-w-56 flex-1"><h2 className="font-heading text-xl font-extrabold">Estás en el nivel {d.nivel}</h2><p className="mt-1">En el nivel {proximo} abres {premios.length === 1 ? 'esta pieza' : `estas ${premios.length} piezas`}.</p></div>
+          <ul className="flex flex-wrap gap-3">{premios.map((p) => <li key={p.valor} className="grid w-20 justify-items-center gap-1 text-center text-sm font-semibold"><span className="grid size-16 place-items-center bg-white/12 p-1.5"><PiezaAvatar parte={p.parte} valor={p.valor} avatar={avatar} className={p.parte === 'fondo' ? 'w-full' : 'size-full'} /></span>{nombreDe(p.valor)}</li>)}</ul>
+        </section>
+      )}
+
+      <div className="grid items-start gap-x-12 gap-y-8 lg:grid-cols-2">
+        <section>
+          <h2 className="mb-3 font-heading text-2xl font-extrabold">Mis datos</h2>
+          <dl>
+            {([[UserRound, 'Nombre', d.nombre], [Hash, 'Código', d.codigo], [GraduationCap, 'Sección', d.seccion ?? 'Sin sección'], [Building2, 'Institución', d.institucion], [CalendarDays, 'Desde', fecha(d.registro, 'larga')]] as [LucideIcon, string, string][]).map(([Icono, c, v], i) => (
+              <div key={c} className="grid grid-cols-[2.75rem_1fr] items-center gap-x-4 border-t py-2.5">
+                <span aria-hidden className={cn('row-span-2 grid size-11 place-items-center text-white', ['bg-petroleo', 'bg-cochinilla', 'bg-[#ad4e06]', 'bg-[#3f6b1f]', 'bg-petroleo'][i])}><Icono className="size-5.5" /></span>
+                <dt className="text-sm text-muted-foreground">{c}</dt><dd className="font-semibold">{v}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+        <div className="grid gap-5">
+          <details className="group border-2 border-foreground">
+            <summary className="flex min-h-16 cursor-pointer list-none items-center gap-4 px-4 focus-visible:outline-3 focus-visible:outline-ring [&::-webkit-details-marker]:hidden"><KeyRound className="size-6" aria-hidden /><h2 className="flex-1 font-heading text-lg font-extrabold tracking-tight sm:text-xl">Cambiar contraseña</h2><ChevronDown className="size-6 group-open:rotate-180" aria-hidden /></summary>
+            <div className="border-t-2 border-t-foreground p-4"><FormularioClave /></div>
+          </details>
+          <p className="flex gap-4 bg-muted p-4"><ShieldCheck className="size-6 shrink-0" aria-hidden /><span>Guardamos solo lo necesario para acompañar tu aprendizaje: tus respuestas, tu avance y el tiempo que usas la plataforma. No usamos cámara, micrófono ni vemos otras páginas.</span></p>
+        </div>
+      </div>
+    </div>
   )
 }
 
