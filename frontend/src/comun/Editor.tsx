@@ -36,11 +36,11 @@ const aLocal = (iso: unknown) => {
 }
 
 export function Ventana({ titulo, descripcion, alCerrar, children, ancha }: { titulo: string; descripcion?: ReactNode; alCerrar: () => void; children: ReactNode; ancha?: boolean }) {
-  // Sin un botón propio, Radix no sabe a dónde devolver el foco al cerrar.
+  // Sin un botón propio, Radix no sabe a dónde devolver el foco al cerrar. Si el de origen ya no existe (una fila que se quitó), va al contenido.
   const [antes] = useState(() => document.activeElement as HTMLElement | null)
   return (
     <Dialog open onOpenChange={(v) => !v && alCerrar()}>
-      <DialogContent onCloseAutoFocus={() => antes?.focus()} className={cn('max-h-[92dvh] gap-5 overflow-y-auto p-5 text-base sm:p-6', ancha ? 'sm:max-w-4xl' : 'sm:max-w-lg')}>
+      <DialogContent onCloseAutoFocus={() => (antes?.isConnected ? antes : document.getElementById('contenido'))?.focus()} className={cn('max-h-[92dvh] gap-5 overflow-y-auto p-5 text-base sm:p-6', ancha ? 'sm:max-w-4xl' : 'sm:max-w-lg')}>
         <DialogHeader>
           <DialogTitle>{titulo}</DialogTitle>
           <DialogDescription className={cn('text-base', !descripcion && 'sr-only')} asChild><div>{descripcion ?? titulo}</div></DialogDescription>

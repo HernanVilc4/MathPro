@@ -1,14 +1,20 @@
 """API del personal: panel, fichas, alertas, asignaciones, observaciones, investigación y reportes."""
+import json
+from types import SimpleNamespace
+
 from django.db import transaction
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
+from openpyxl import Workbook
 from rest_framework import mixins, serializers, viewsets
+from rest_framework.decorators import action
 from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.response import Response
 
 from aprendizaje import alertas, servicios
 from aprendizaje.models import Alerta, Asignacion, AsignacionEstudiante, ObservacionDocente, PasoRuta, Recomendacion
 from contenidos.catalogo import DESEMPENOS
+from contenidos.numeros import num
 from contenidos.serializadores import DesempenoPorCodigo
 from contenidos.servicios import respuesta_correcta
 from contenidos.vistas import desempeno_por_codigo
@@ -16,7 +22,7 @@ from cuentas.models import Estudiante, Rol, Seccion
 from nucleo import parametros
 from nucleo.api import endpoint
 from nucleo.auditoria import AuditoriaMixin, auditar
-from nucleo.excel import descarga
+from nucleo.excel import a_bytes, agregar_hoja, descarga
 from nucleo.models import Auditoria
 from nucleo.permisos import EsAdmin, EsPersonal, de_institucion, estudiantes_visibles, secciones_visibles
 
@@ -160,9 +166,9 @@ class AlertaViewSet(AuditoriaMixin, mixins.UpdateModelMixin, viewsets.ReadOnlyMo
         if q.get("abiertas"):
             consulta = consulta.exclude(estado=Alerta.Estado.RESUELTA)
         for campo in ("estado", "tipo", "prioridad", "estudiante"):
-            if q.get(campo) and (campo in ("estado", "tipo") or q[campo].isdigit()):
+            if q.get(campo) and (campo in ("estado", "tipo") or q[campo].isdecimal()):
                 consulta = consulta.filter(**{campo: q[campo]})
-        if q.get("seccion", "").isdigit():
+        if q.get("seccion", "").isdecimal():
             consulta = consulta.filter(estudiante__matriculas__seccion=q["seccion"], estudiante__matriculas__activa=True)
         return consulta
 
@@ -313,6 +319,23 @@ def reporte_individual(request, pk):
     return descarga(pdf.individual(ficha(estudiante)), f"ficha_{estudiante.usuario.username}.pdf", "application/pdf")
 
 
+@endpoint(["GET"], EsPersonal, resumen="Resumen semanal de una sección en PDF, para imprimir", etiqueta="Reportes")
+def reporte_semanal(request):
+    """Solo admite `seccion`: con otros filtros las cifras ya no serían las de la sección."""
+    pk = request.query_params.get("seccion", "")
+    if not pk.isdecimal():
+        raise ValidationError({"seccion": "Elige una sección para descargar su resumen semanal."})
+    seccion = get_object_or_404(secciones_visibles(request.user), pk=pk)
+    filas = filas_estudiantes(Filtros(SimpleNamespace(user=request.user, query_params={"seccion": pk})))
+    if not filas:
+        raise ValidationError({"seccion": "Esta sección no tiene estudiantes matriculados."})
+    estudiantes = estudiantes_visibles(request.user).filter(pk__in=[f["id"] for f in filas])
+    alertas.evaluar(estudiantes.filter(usuario__is_active=True))
+    abiertas = list(Alerta.objects.filter(estudiante__in=estudiantes).exclude(estado=Alerta.Estado.RESUELTA).select_related("desempeno", "competencia"))
+    auditar(request, "reporte.semanal", f"sección #{seccion.pk}", filas=len(filas))
+    return descarga(pdf.semanal(filas, abiertas, seccion, parametros.todos()), "resumen_semanal.pdf", "application/pdf")
+
+
 # --- Administración -------------------------------------------------------------------------------------------------
 
 @endpoint(["GET", "PATCH"], EsAdmin, resumen="Parámetros del sistema", etiqueta="Administración")
@@ -339,6 +362,9 @@ class AuditoriaSerializer(serializers.ModelSerializer):
         fields = ["id", "usuario", "accion", "objeto", "detalle", "ip", "fecha"]
 
 
+LIMITE_AUDITORIA = 10_000  # filas por archivo
+
+
 class AuditoriaViewSet(viewsets.ReadOnlyModelViewSet):
     serializer_class = AuditoriaSerializer
     permission_classes = [EsAdmin]
@@ -350,4 +376,32 @@ class AuditoriaViewSet(viewsets.ReadOnlyModelViewSet):
             consulta = consulta.filter(accion__startswith=q["accion"])
         if q.get("buscar"):
             consulta = consulta.filter(objeto__icontains=q["buscar"])
+        filtros = Filtros(self.request)
+        if filtros.desde:
+            consulta = consulta.filter(fecha__date__gte=filtros.desde)
+        if filtros.hasta:
+            consulta = consulta.filter(fecha__date__lte=filtros.hasta)
         return consulta
+
+    @action(detail=False, methods=["get"])
+    def exportar(self, request):
+        """Excel con los filtros aplicados, del registro más reciente al más antiguo."""
+        def detalle(valor):
+            return ", ".join(map(str, valor)) if isinstance(valor, list) else valor if isinstance(valor, str) else json.dumps(valor, ensure_ascii=False)
+
+        registros = list(self.get_queryset()[: LIMITE_AUDITORIA + 1])
+        filas = registros[:LIMITE_AUDITORIA]
+        libro = Workbook()
+        if len(registros) > LIMITE_AUDITORIA:  # va primero: es lo que se ve al abrir
+            agregar_hoja(libro, "Aviso", ["Archivo incompleto"], [
+                [f"Solo contiene los {num(LIMITE_AUDITORIA)} registros más recientes de tu búsqueda. Acorta las fechas para obtener los demás."],
+            ])
+        agregar_hoja(libro, "Auditoría", ["Fecha", "Usuario", "Acción", "Objeto", "Detalle", "IP"], [
+            [
+                timezone.localtime(r.fecha).replace(tzinfo=None, microsecond=0), str(r.usuario or "Anónimo"), r.accion, r.objeto,
+                " · ".join(f"{c}: {detalle(v)}" for c, v in (r.detalle or {}).items()), r.ip,
+            ]
+            for r in filas
+        ])
+        auditar(request, "auditoria.exportar", filas=len(filas), filtros={c: v for c, v in request.query_params.items() if v})
+        return descarga(a_bytes(libro), "auditoria.xlsx")

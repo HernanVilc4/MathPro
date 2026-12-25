@@ -28,12 +28,13 @@ export const useOpcionesDesempeno = (): Opcion[] => useDesempenos().map((d) => (
 export function useFiltros(base: Record<string, string> = {}) {
   const [params, setParams] = useSearchParams()
   const valores = { ...base, ...Object.fromEntries(params) }
-  const poner = (cambio: Record<string, string>) => setParams((p) => {
-    const n = new URLSearchParams(p)
+  const poner = (cambio: Record<string, string>) => {
+    // La dirección real, no la del último dibujo: dos cambios seguidos perderían el primero.
+    const n = new URLSearchParams(window.location.search)
     for (const [c, v] of Object.entries(cambio)) if (v) n.set(c, v); else n.delete(c)
     if (!('pagina' in cambio)) n.delete('pagina')
-    return n
-  }, { replace: true })
+    setParams(n, { replace: true })
+  }
   return { valores, poner, query: consulta(valores), limpiar: () => setParams({}, { replace: true }), activos: [...params.keys()].filter((c) => c !== 'pagina').length }
 }
 type Filtros = ReturnType<typeof useFiltros>
@@ -62,6 +63,12 @@ export function FiltroDesempeno({ f }: { f: Filtros }) {
 }
 export const FiltroNivel = ({ f }: { f: Filtros }) => <FiltroLista f={f} clave="nivel" etiqueta="Nivel" opciones={opcionesDe(NIVELES)} />
 
+export function FiltroFechas({ f }: { f: Filtros }) {
+  return (['desde', 'hasta'] as const).map((c) => (
+    <Campo key={c} etiqueta={c === 'desde' ? 'Desde' : 'Hasta'} className="w-full sm:w-44">{(p) => <Input {...p} type="date" className="bg-card" value={f.valores[c] ?? ''} onChange={(e) => f.poner({ [c]: e.target.value })} />}</Campo>
+  ))
+}
+
 export const AVANZADOS = ['institucion', 'periodo', 'grado', 'estudiante', 'grupo', 'desde', 'hasta']
 export function FiltrosAvanzados({ f, estudiantes = [] }: { f: Filtros; estudiantes?: { id: number; nombre: string }[] }) {
   const usuario = useUsuario()
@@ -76,9 +83,7 @@ export function FiltrosAvanzados({ f, estudiantes = [] }: { f: Filtros; estudian
       <FiltroLista f={f} clave="grado" etiqueta="Grado" opciones={grados.filter(propia).map((g) => ({ valor: g.id, texto: g.nombre }))} />
       {estudiantes.length > 0 && <FiltroLista f={f} clave="estudiante" etiqueta="Estudiante" opciones={estudiantes.map((e) => ({ valor: e.id, texto: e.nombre }))} />}
       <FiltroLista f={f} clave="grupo" etiqueta="Grupo de estudio" opciones={opcionesDe(GRUPOS)} />
-      {(['desde', 'hasta'] as const).map((c) => (
-        <Campo key={c} etiqueta={c === 'desde' ? 'Desde' : 'Hasta'} className="w-full sm:w-44">{(p) => <Input {...p} type="date" className="bg-card" value={f.valores[c] ?? ''} onChange={(e) => f.poner({ [c]: e.target.value })} />}</Campo>
-      ))}
+      <FiltroFechas f={f} />
     </>
   )
 }

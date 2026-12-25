@@ -27,23 +27,25 @@ function deTexto(texto: string, defecto: Valor): unknown {
 function Formulario({ filas }: { filas: Parametro[] }) {
   const general = useUsuario().institucion === null
   const [cambios, setCambios] = useState<Record<string, string | boolean>>({})
-  const guardar = useAccion(() => api.patch<Parametro[]>('/parametros', Object.fromEntries(Object.entries(cambios).map(([c, v]) => [c, typeof v === 'boolean' ? v : deTexto(v, filas.find((f) => f.clave === c)!.defecto)]))), {
+  const guardar = useAccion((enviados: typeof cambios) => api.patch<Parametro[]>('/parametros', Object.fromEntries(Object.entries(enviados).map(([c, v]) => [c, typeof v === 'boolean' ? v : deTexto(v, filas.find((f) => f.clave === c)!.defecto)]))), {
     exito: 'Parámetros guardados', refresca: ['/'], silenciarValidacion: true,
-    alTerminar: (filas) => {
+    alTerminar: (filas, enviados) => {
       // Sin esto, el formulario muestra el valor anterior hasta que llega la recarga.
       cliente.setQueryData(['/parametros'], filas)
-      setCambios({})
+      // Lo que se escribió mientras se guardaba sigue pendiente.
+      setCambios((ahora) => Object.fromEntries(Object.entries(ahora).filter(([c, v]) => v !== enviados[c] && String(v) !== aTexto(filas.find((f) => f.clave === c)!.valor))))
     },
   })
   const error = guardar.error?.campos ?? {}
   const poner = (f: Parametro, v: string | boolean) => {
     const nuevos = { ...cambios, [f.clave]: v }
-    if (String(v) === aTexto(f.valor)) delete nuevos[f.clave]
+    // Mientras se guarda, volver al valor anterior también es un cambio.
+    if (!guardar.isPending && String(v) === aTexto(f.valor)) delete nuevos[f.clave]
     setCambios(nuevos)
   }
   const pendientes = Object.keys(cambios).length
   return (
-    <form className="flex flex-col" onSubmit={(e) => { e.preventDefault(); guardar.mutate() }}>
+    <form className="flex flex-col" onSubmit={(e) => { e.preventDefault(); guardar.mutate(cambios) }}>
       {!general && <p className="mb-5 bg-aviso-suave p-3 font-semibold text-aviso">Son comunes a todas las instituciones: solo la administración general puede cambiarlos.</p>}
       <fieldset disabled={!general}>
         <div className="gap-5 xl:columns-2">

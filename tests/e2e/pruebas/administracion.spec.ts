@@ -86,6 +86,11 @@ test('los parámetros se validan, se guardan y quedan en la auditoría', async (
   await page.goto('/auditoria')
   await elegir(page.getByLabel('Área'), 'Parámetros')
   await expect(page.getByRole('row').filter({ hasText: 'Modificó' }).filter({ hasText: 'Parámetros' }).first()).toBeVisible()
+  const excel = await descargar(page, page.getByRole('button', { name: 'Exportar' }))
+  expect(excel.datos.subarray(0, 2).toString()).toBe('PK')
+  await page.getByLabel('Desde').fill('2020-01-02')
+  await page.getByLabel('Hasta').fill('2020-01-01')
+  await expect(page.getByText('La fecha final debe ser igual o posterior a la inicial.')).toBeVisible()
 })
 
 test('edita la nota pedagógica de un desempeño sin cambiar su enunciado', async ({ page }) => {

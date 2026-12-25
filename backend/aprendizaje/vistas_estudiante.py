@@ -1,4 +1,5 @@
 """API del estudiante. Cada consulta parte de `request.user.estudiante`: no recibe el id de otra persona."""
+from django.db.models import Count, Q
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from rest_framework.exceptions import PermissionDenied, ValidationError
@@ -15,7 +16,7 @@ from nucleo.parametros import parametro, todos
 from nucleo.permisos import EsEstudiante
 
 from . import gamificacion, servicios, tiempo
-from .models import Asignacion, ErrorAprendizaje, Insignia, Practica
+from .models import Asignacion, ErrorAprendizaje, Practica
 
 ETIQUETA = "Estudiante: aprendizaje"
 
@@ -51,14 +52,15 @@ def _recomendacion(r):
     return r and {"accion": r.accion, "mensaje": r.mensaje, "motivo": r.motivo, "desempeno": r.desempeno and _desempeno(r.desempeno)}
 
 
-def _siguiente(estudiante):
+def _siguiente(estudiante, p):
     """Qué continuar: práctica abierta, lección a medias o primer paso pendiente de la ruta."""
     abierta = estudiante.practicas.filter(fin=None).select_related("desempeno__competencia").first()
     if abierta:
-        hechos = abierta.ejercicios.exclude(estado="pendiente").count()
+        hechos, total = abierta.ejercicios.exclude(estado="pendiente").count(), abierta.ejercicios.count()
         return {
             "tipo": "practica", "id": abierta.pk, "desempeno": _desempeno(abierta.desempeno),
-            "texto": f"{abierta.get_tipo_display()}: llevas {hechos} de {abierta.ejercicios.count()} ejercicios",
+            "texto": f"{abierta.get_tipo_display()}: llevas {hechos} de {total} ejercicios",
+            "minutos": servicios.MINUTOS_EJERCICIO * (total - hechos), "lugar": None,
         }
     leccion = (
         estudiante.lecciones.filter(completada=None, porcentaje__gt=0).select_related("leccion__unidad__desempeno__competencia")
@@ -68,6 +70,7 @@ def _siguiente(estudiante):
         return {
             "tipo": "leccion", "id": leccion.leccion_id, "desempeno": _desempeno(leccion.leccion.unidad.desempeno),
             "texto": f"{leccion.leccion.titulo}: {leccion.porcentaje} % completado",
+            "minutos": servicios.minutos_leccion(leccion.leccion, leccion.pasos, p), "lugar": servicios.lugar_leccion(leccion.leccion),
         }
     paso = estudiante.ruta.exclude(estado="completado").select_related("desempeno__competencia", "desempeno__unidad").first()
     if not paso:
@@ -76,6 +79,7 @@ def _siguiente(estudiante):
     return {
         "tipo": "leccion", "id": principal and principal.pk, "desempeno": _desempeno(paso.desempeno),
         "texto": principal.titulo if principal else paso.desempeno.nombre_corto,
+        "minutos": principal and servicios.minutos_leccion(principal, (), p), "lugar": principal and servicios.lugar_leccion(principal),
     }
 
 
@@ -103,7 +107,8 @@ def inicio(request):
         "ruta": [{"codigo": c, "estado": e} for c, e in estudiante.ruta.values_list("desempeno__codigo", "estado")],
         "minutos_hoy": round(tiempo.segundos_hoy(estudiante) / 60), "meta_diaria": p["meta_diaria_min"],
         "competencias": por_competencia(filas),
-        "siguiente": None if diagnostico else _siguiente(estudiante),
+        "siguiente": None if diagnostico else _siguiente(estudiante, p),
+        "minutos_practica": servicios.MINUTOS_EJERCICIO * int(p["ejercicios_practica"]),
         "recomendacion": _recomendacion(recomendacion),
         "repasos": [{"desempeno": _desempeno(r["desempeno"]), "cantidad": r["cantidad"]} for r in repasos],
         "asignaciones": asignaciones,
@@ -154,14 +159,15 @@ def progreso(request):
 @endpoint(["GET"], EsEstudiante, resumen="Lecciones disponibles y avance", etiqueta=ETIQUETA)
 def lecciones(request):
     estudiante = estudiante_habilitado(request)
-    avance = {x.leccion_id: x for x in estudiante.lecciones.all()}
+    avance, p = {x.leccion_id: x for x in estudiante.lecciones.all()}, todos()
     return Response([
         {
             "id": le.pk, "titulo": le.titulo, "es_alternativa": le.es_alternativa, "desempeno": _desempeno(le.unidad.desempeno),
             "unidad": le.unidad.titulo, "porcentaje": avance[le.pk].porcentaje if le.pk in avance else 0,
             "completada": avance[le.pk].completada if le.pk in avance else None,
+            "minutos": servicios.minutos_leccion(le, avance[le.pk].pasos if le.pk in avance else (), p),
         }
-        for le in servicios.lecciones_visibles(estudiante)
+        for le in servicios.lecciones_visibles(estudiante).prefetch_related("ejemplos")
     ])
 
 
@@ -186,6 +192,7 @@ def leccion(request, pk):
             for r in recursos
         ],
         "pasos": servicios.pasos_de(le), "hechos": avance.pasos if avance else [], "porcentaje": avance.porcentaje if avance else 0,
+        "minutos": servicios.minutos_leccion(le, avance.pasos if avance else (), todos()), "lugar": servicios.lugar_leccion(le),
         "otra_version": alternativa and {"id": alternativa.pk, "titulo": alternativa.titulo, "es_alternativa": alternativa.es_alternativa},
         "validada": le.estado_revision == "aprobado",
     })
@@ -201,7 +208,10 @@ def marcar_paso(request, pk):
     avance = servicios.marcar_paso(estudiante, le, paso)
     if avance is None:
         raise ValidationError({"paso": "Esta lección no tiene ese paso."})
-    return Response({"hechos": avance.pasos, "porcentaje": avance.porcentaje, "completada": avance.completada})
+    return Response({
+        "hechos": avance.pasos, "porcentaje": avance.porcentaje, "completada": avance.completada,
+        "minutos": servicios.minutos_leccion(le, avance.pasos, todos()),
+    })
 
 
 # --- Prácticas ------------------------------------------------------------------------------------------------------
@@ -219,11 +229,14 @@ def _practica(practica):
 def practicas(request):
     estudiante = estudiante_habilitado(request)
     if request.method == "GET":
-        filas = estudiante.practicas.select_related("desempeno__competencia")[:20]
+        filas = estudiante.practicas.select_related("desempeno__competencia").annotate(
+            total=Count("ejercicios"), hechos=Count("ejercicios", filter=~Q(ejercicios__estado="pendiente"))
+        ).order_by("-inicio")[:20]  # al agrupar, Django ignora el orden del modelo
         return Response([
             {
                 "id": x.pk, "tipo_texto": x.get_tipo_display(), "desempeno": _desempeno(x.desempeno), "dificultad": x.dificultad,
-                "inicio": x.inicio, "fin": x.fin, "porcentaje": x.porcentaje,
+                "inicio": x.inicio, "fin": x.fin, "porcentaje": x.porcentaje, "hechos": x.hechos, "total": x.total,
+                "minutos": servicios.MINUTOS_EJERCICIO * (x.total - x.hechos),
             }
             for x in filas
         ])
@@ -304,13 +317,9 @@ def errores(request):
 @endpoint(["GET"], EsEstudiante, resumen="Insignias, misiones, puntos y racha", etiqueta=ETIQUETA)
 def logros(request):
     estudiante = request.user.estudiante
-    obtenidas = dict(estudiante.logros.values_list("insignia_id", "fecha"))
     return Response({
-        **gamificacion.estado_xp(estudiante), "racha": gamificacion.racha(estudiante), "misiones": gamificacion.misiones(estudiante),
-        "insignias": [
-            {"codigo": i.codigo, "nombre": i.nombre, "descripcion": i.descripcion, "categoria": i.categoria, "icono": i.icono, "fecha": obtenidas.get(i.codigo)}
-            for i in Insignia.objects.all()
-        ],
+        **gamificacion.estado_xp(estudiante), "racha": gamificacion.racha(estudiante), "dias_semana": gamificacion.dias_semana(estudiante),
+        "misiones": gamificacion.misiones(estudiante), "insignias": gamificacion.insignias(estudiante, todos()),
         "movimientos": [{"puntos": m.puntos, "motivo": m.motivo, "fecha": m.fecha} for m in estudiante.movimientos_xp.all()[:15]],
     })
 

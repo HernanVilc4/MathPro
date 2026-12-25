@@ -4,12 +4,10 @@ import {
 import { lazy } from 'react'
 import { Navigate, Route, Routes } from 'react-router'
 
-import { Marco, type Enlace } from '@/comun/Marco'
+import { Marco, TEMAS, elegirTema, type Enlace } from '@/comun/Marco'
 import { Encabezado, Panel } from '@/comun/bloques'
 import { useUsuario } from '@/comun/sesion'
-import { api } from '@/lib/api'
-import { cliente, useDatos } from '@/lib/datos'
-import type { Usuario } from '@/lib/tipos'
+import { useDatos } from '@/lib/datos'
 import { FormularioClave } from '../CambiarClave'
 
 const PanelDocente = lazy(() => import('./Panel'))
@@ -17,6 +15,7 @@ const Estudiantes = lazy(() => import('./Estudiantes'))
 const Ficha = lazy(() => import('./Ficha'))
 const Alertas = lazy(() => import('./Alertas'))
 const Actividades = lazy(() => import('./Actividades'))
+const Grupos = lazy(() => import('./Grupos'))
 const Evaluaciones = lazy(() => import('./Evaluaciones'))
 const Instrumento = lazy(() => import('./Instrumento'))
 const Resultados = lazy(() => import('./Resultados'))
@@ -32,15 +31,8 @@ const Desempenos = lazy(() => import('../admin/Desempenos'))
 const Parametros = lazy(() => import('../admin/Parametros'))
 const Auditoria = lazy(() => import('../admin/Auditoria'))
 
-const APARIENCIA: Record<Usuario['tema'], string> = { claro: 'Claro', oscuro: 'Oscuro', sistema: 'Como el equipo' }
-
 function Cuenta() {
   const usuario = useUsuario()
-  // El proveedor de la sesión aplica el tema en cuanto cambia el usuario guardado.
-  const elegir = (tema: Usuario['tema']) => {
-    cliente.setQueryData<{ usuario: Usuario }>(['/auth/yo'], (d) => d && { usuario: { ...d.usuario, tema } })
-    api.patch('/auth/preferencias', { tema }).catch(() => {})
-  }
   return (
     <>
       <Encabezado titulo="Mi cuenta">{[usuario.nombre, usuario.institucion_nombre].filter(Boolean).join(', ')}</Encabezado>
@@ -49,7 +41,7 @@ function Cuenta() {
         <Panel titulo="Apariencia">
           <fieldset>
             <legend className="mb-1">Cómo ver MathPro</legend>
-            {(Object.keys(APARIENCIA) as Usuario['tema'][]).map((t) => <label key={t} className="flex min-h-12 cursor-pointer items-center gap-3"><input type="radio" name="tema" className="size-5.5 accent-ring" checked={usuario.tema === t} onChange={() => elegir(t)} />{APARIENCIA[t]}</label>)}
+            {TEMAS.map(({ valor: t, texto }) => <label key={t} className="flex min-h-12 cursor-pointer items-center gap-3"><input type="radio" name="tema" className="size-5.5 accent-ring" checked={usuario.tema === t} onChange={() => elegirTema(t)} />{texto}</label>)}
           </fieldset>
         </Panel>
       </div>
@@ -89,6 +81,7 @@ export default function Espacio() {
         <Route path="estudiantes/:id" element={<Ficha />} />
         <Route path="alertas" element={<Alertas />} />
         <Route path="actividades" element={<Actividades />} />
+        <Route path="actividades/grupos" element={<Grupos />} />
         <Route path="evaluaciones" element={<Evaluaciones />} />
         <Route path="evaluaciones/aplicaciones/:id" element={<Resultados />} />
         <Route path="evaluaciones/:id" element={<Instrumento />} />

@@ -142,7 +142,7 @@ class PreguntaViewSet(RevisionMixin, AuditoriaMixin, viewsets.ModelViewSet):
         }.items():
             if f.get(campo):
                 consulta = consulta.filter(**{filtro: f[campo]})
-        if f.get("dificultad", "").isdigit():
+        if f.get("dificultad", "").isdecimal():
             consulta = consulta.filter(dificultad=f["dificultad"])
         if f.get("buscar"):
             consulta = consulta.filter(version_actual__enunciado__icontains=f["buscar"])

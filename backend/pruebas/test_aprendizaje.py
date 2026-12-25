@@ -8,6 +8,7 @@ from unittest import mock
 import pytest
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.utils import timezone
+from django.utils.dateparse import parse_datetime
 from PIL import Image
 
 from aprendizaje import alertas, gamificacion, servicios, tiempo, tutor
@@ -228,7 +229,7 @@ def test_tutor_con_ia_no_envia_datos_personales_y_se_recupera_de_fallas(ana, set
     settings.TUTOR_PROVEEDOR, settings.TUTOR_API_KEY = "anthropic", "clave-falsa"
     enviado = {}
 
-    def proveedor(sistema, mensajes):
+    def proveedor(sistema, mensajes, esquema=None):
         enviado.update(sistema=sistema, mensajes=mensajes)
         return "Pensemos juntos."
 
@@ -239,7 +240,7 @@ def test_tutor_con_ia_no_envia_datos_personales_y_se_recupera_de_fallas(ana, set
     cuerpo = str(enviado).lower()
     assert not [x for x in (u.first_name.lower(), u.username, "ana@correo.pe", "71234567") if x in cuerpo] and "3/4" in cuerpo
 
-    def caido(sistema, mensajes):
+    def caido(sistema, mensajes, esquema=None):
         raise tutor.proveedores.ProveedorNoDisponible("sin red")
 
     with mock.patch.dict(tutor.proveedores.PROVEEDORES, anthropic=caido):
@@ -264,7 +265,7 @@ def test_foto_del_procedimiento(ana, colegio, api, settings):
     settings.TUTOR_PROVEEDOR, settings.TUTOR_API_KEY = "anthropic", "clave-falsa"
     enviado = {}
 
-    def proveedor(sistema, mensajes):
+    def proveedor(sistema, mensajes, esquema=None):
         enviado.update(sistema=sistema, mensajes=mensajes)
         return "**Dónde está el error**: revisa la línea 2."
 
@@ -332,3 +333,107 @@ def test_practica_guiada_por_pasos(ana, api):
     otra = servicios.crear_practica(ana, Desempeno.objects.get(codigo="C1.2"), "independiente").ejercicios.first()
     assert "pasos" not in servicios.ejercicio_para_estudiante(otra)
     assert c.post(f"/api/mi/ejercicios/{otra.pk}/paso", {"valor": "1"}, format="json").status_code == 409
+
+
+def test_insignias_con_avance_y_sin_terminos_del_personal(ana, api):
+    c = api(ana.usuario)
+    gamificacion.Insignia.objects.filter(codigo="maestro-algebra").update(descripcion="Logra los cinco desempeños de Regularidad y cambio.")
+    c.post("/api/mi/laboratorio", {"simulador": "balanza", "reto": "reto-1", "desempeno": "C2.4"}, format="json")
+    datos = c.get("/api/mi/logros").json()
+    filas = {i["codigo"]: i for i in datos["insignias"]}
+    assert len(datos["dias_semana"]) == 7 and "desempeño" not in json.dumps(datos, ensure_ascii=False)
+    assert filas["explorador-matematico"]["avance"] == {"lleva": 1, "meta": 5, "unidad": "simuladores"}
+    assert filas["constancia-semanal"]["avance"] == {"lleva": 1, "meta": 7, "unidad": "días"}
+    assert filas["medalla-bronce"]["avance"] == {"lleva": datos["xp"], "meta": 1000, "unidad": "puntos"}
+    assert filas["primer-paso"]["avance"] is None and filas["mejora-notable"]["avance"] is None
+    faltan = 1000 - datos["xp"]
+    gamificacion.otorgar(ana, faltan - 1, "Prueba", "prueba:1")
+    assert "medalla-bronce" not in {i["codigo"] for i in gamificacion.actualizar(ana)}
+    gamificacion.otorgar(ana, 1, "Prueba", "prueba:2")
+    assert "medalla-bronce" in {i["codigo"] for i in gamificacion.actualizar(ana)}
+    bronce = next(i for i in c.get("/api/mi/logros").json()["insignias"] if i["codigo"] == "medalla-bronce")
+    assert bronce["fecha"] and bronce["avance"] is None
+
+
+def test_minutos_y_lugar_de_la_leccion(ana, api, django_assert_max_num_queries):
+    c = api(ana.usuario)
+    le = Leccion.objects.get(unidad__desempeno__codigo="C1.3", es_alternativa=False)
+    antes = c.get(f"/api/mi/lecciones/{le.pk}").json()
+    assert antes["lugar"] == {"orden": 3, "total": 5} and antes["minutos"] >= 41  # 18 ejercicios y el laboratorio, sin contar la lectura
+    despues = c.post(f"/api/mi/lecciones/{le.pk}/paso", {"paso": "ejemplos"}, format="json").json()
+    assert 0 < despues["minutos"] <= antes["minutos"]
+    assert servicios.minutos_leccion(le, servicios.PASOS_LECCION, servicios.todos()) == 0
+    with django_assert_max_num_queries(16):
+        lista = c.get("/api/mi/lecciones").json()
+    assert next(x for x in lista if x["id"] == le.pk)["minutos"] == despues["minutos"]
+    siguiente = c.get("/api/mi/inicio").json()["siguiente"]
+    assert (siguiente["id"], siguiente["lugar"], siguiente["minutos"]) == (le.pk, {"orden": 3, "total": 5}, despues["minutos"])
+    p = servicios.crear_practica(ana, le.unidad.desempeno, "corta")
+    servicios.responder(ana, p.ejercicios.first().pk, **{"valor": "1", **correcta(p.ejercicios.first().version)})
+    servicios.crear_practica(ana, le.unidad.desempeno, "guiada")
+    reciente, fila = c.get("/api/mi/practicas").json()
+    assert reciente["tipo_texto"] == "Práctica guiada", "la más reciente va primero"
+    assert (fila["hechos"], fila["total"], fila["minutos"]) == (1, 5, 8)
+
+
+def test_foto_con_apartados_y_zonas(ana, api, settings):
+    """Las zonas llegan en milésimas de la foto ya girada; lo que no encaja se descarta y sin JSON queda el texto simple."""
+    settings.TUTOR_PROVEEDOR, settings.TUTOR_API_KEY, settings.TUTOR_MODELO = "anthropic", "clave-falsa", ""
+    e = servicios.crear_practica(ana, Desempeno.objects.get(codigo="C1.2"), "independiente").ejercicios.first()
+    exif, archivo = Image.Exif(), io.BytesIO()
+    exif[0x0112] = 6  # tomada con el teléfono vertical: 400 × 200 se ve como 200 × 400
+    Image.new("RGB", (400, 200), "white").save(archivo, "JPEG", exif=exif)
+
+    def subir(respuesta):
+        proveedor = mock.Mock(return_value=respuesta if isinstance(respuesta, str) else json.dumps(respuesta))
+        with mock.patch.dict(tutor.proveedores.PROVEEDORES, anthropic=proveedor):
+            r = api(ana.usuario).post(f"/api/mi/ejercicios/{e.pk}/foto", {"foto": SimpleUploadedFile("f.jpg", archivo.getvalue())})
+        return r, proveedor
+
+    def zona(tipo, *esquinas):
+        return {"tipo": tipo, **dict(zip(("x1", "y1", "x2", "y2"), esquinas, strict=True))}
+
+    buena = {"aviso": "", "bien": "Planteaste bien.", "error": "Escribiste $9 \\times 5 = 40$.", "mejora": "Vuelve a multiplicar.", "zonas": [
+        zona("error", 20, 200, 120, 240), zona("bien", 20, 100, 120, 140), zona("bien", 20, 100, 120, 140), zona("bien", 0, 0, 201, 40),
+        zona("bien", -1, 0, 20, 40), zona("error", 50, 50, 50, 90), zona("otro", 1, 1, 9, 9), zona("bien", "1", 2, 30, 40), "x",
+    ]}
+    r, proveedor = subir(buena)
+    datos = r.json()
+    assert datos["zonas"] == [{"tipo": "bien", "x": 100, "y": 250, "ancho": 500, "alto": 100}, {"tipo": "error", "x": 100, "y": 500, "ancho": 500, "alto": 100}]
+    assert datos["apartados"] == {c: buena[c] for c in ("bien", "error", "mejora")} and datos["proporcion"] == 0.5
+    assert "200 × 400" in proveedor.call_args.args[0] and proveedor.call_args.args[2] == tutor.ESQUEMA_FOTO
+    guardado = ana.mensajes_tutor.first().respuesta
+    assert guardado == datos["texto"] and "**Dónde está el error**" in guardado and "zonas" not in guardado and "{" not in guardado
+
+    muchas = {**buena, "error": "", "zonas": [zona("error", 1, 1, 9, 9), *(zona("bien", 0, i, 90, 100 + i) for i in range(20))]}
+    zonas = subir(muchas)[0].json()["zonas"]
+    assert len(zonas) == tutor.MAXIMO_ZONAS and {z["tipo"] for z in zonas} == {"bien"}, "sin apartado de error no hay zona de error"
+    assert subir(f"Aquí va:\n```json\n{json.dumps(buena)}\n```")[0].json()["apartados"], "un servidor compatible puede rodear el JSON"
+    una_barra = json.dumps(buena).replace(r"\\times", r"\times")
+    assert subir(una_barra)[0].json()["apartados"]["error"] == buena["error"], "con una sola barra no debe quedar una tabulación"
+    for modelo, admite in [("claude-opus-4-6", False), ("claude-sonnet-4-20250514", False), ("claude-3-7-sonnet-latest", False), ("claude-opus-4-7", True), ("claude-opus-5-5", True)]:
+        settings.TUTOR_MODELO = modelo
+        assert bool(subir(buena)[0].json()["zonas"]) == admite, "los modelos anteriores reducen la foto y sus coordenadas no coinciden"
+
+    for texto in ("Revisa $\\frac{9}{20}$ en la línea 2.", {**buena, "aviso": "No se lee bien: toma otra foto."}):
+        datos = subir(texto)[0].json()
+        assert datos["texto"] == (texto if isinstance(texto, str) else texto["aviso"]) and (datos["apartados"], datos["zonas"]) == (None, [])
+    previos = ana.mensajes_tutor.count()
+    for rota in ("{}", json.dumps(buena)[:90], {**buena, "bien": "", "error": None, "mejora": 3}):
+        assert subir(rota)[0].json()["codigo"] == "ia_no_disponible"
+    assert ana.mensajes_tutor.count() == previos
+
+    respuesta = mock.Mock(stop_reason="end_turn", content=[mock.Mock(type="text", text="{}")])
+    with mock.patch("anthropic.resources.messages.Messages.create", return_value=respuesta) as crear:
+        tutor.proveedores.anthropic("s", [], tutor.ESQUEMA_FOTO)
+        assert crear.call_args.kwargs["output_config"]["format"] == {"type": "json_schema", "schema": tutor.ESQUEMA_FOTO}
+        tutor.proveedores.anthropic("s", [])
+        assert "format" not in crear.call_args.kwargs["output_config"]
+
+
+def test_evaluaciones_dicen_cuando_las_rindio(colegio, api):
+    c, pretest = api(colegio.ana.usuario), colegio.aplicacion("pretest")
+    fila = lambda: next(e for e in c.get("/api/mi/evaluaciones").json() if e["id"] == pretest.pk)  # noqa: E731
+    assert fila()["rendida"] is None
+    rendir(colegio.ana, pretest)
+    assert parse_datetime(fila()["rendida"]) == colegio.ana.intentos.get().fin

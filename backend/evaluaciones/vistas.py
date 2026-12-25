@@ -1,16 +1,22 @@
 from django.db import transaction
 from django.db.models import Count, Q
 from django.shortcuts import get_object_or_404
+from django.utils import timezone
+from django.utils.text import slugify
+from openpyxl import Workbook
 from rest_framework import mixins, serializers, viewsets
 from rest_framework.decorators import action
 from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.response import Response
 
+from analitica import pdf
+from analitica.consultas import promedio
 from contenidos.models import Pregunta
 from cuentas.models import Rol
 from nucleo.api import endpoint
 from nucleo.auditoria import AuditoriaMixin, auditar
 from nucleo.errores import Conflicto
+from nucleo.excel import a_bytes, agregar_hoja, descarga
 from nucleo.parametros import parametro
 from nucleo.permisos import EsEstudiante, EsPersonal, estudiantes_visibles, secciones_visibles
 
@@ -213,7 +219,7 @@ class AplicacionViewSet(AuditoriaMixin, mixins.CreateModelMixin, mixins.UpdateMo
             seccion__in=secciones_visibles(usuario), evaluacion__in=evaluaciones_visibles(usuario)
         ).select_related("evaluacion", "seccion__grado")
         for campo in ("evaluacion", "seccion"):
-            if self.request.query_params.get(campo, "").isdigit():
+            if self.request.query_params.get(campo, "").isdecimal():
                 consulta = consulta.filter(**{campo: self.request.query_params[campo]})
         entregado = ~Q(intentos__estado=IntentoEvaluacion.Estado.EN_CURSO) & Q(intentos__isnull=False)
         return consulta.annotate(
@@ -222,18 +228,16 @@ class AplicacionViewSet(AuditoriaMixin, mixins.CreateModelMixin, mixins.UpdateMo
             estudiantes=Count("seccion__matriculas", filter=Q(seccion__matriculas__activa=True), distinct=True),
         )
 
-    @action(detail=True, methods=["get"])
-    def resultados(self, request, pk=None):
+    def _resultados(self, aplicacion):
         """Un renglón por estudiante matriculado, haya rendido o no."""
-        aplicacion = self.get_object()
         servicios.cerrar_vencidos(aplicacion.intentos)
         intentos = {}
         for i in aplicacion.intentos.order_by("-numero"):
             intentos.setdefault(i.estudiante_id, []).append(i)
-        matriculados = estudiantes_visibles(request.user).filter(
+        matriculados = estudiantes_visibles(self.request.user).filter(
             matriculas__seccion=aplicacion.seccion_id, matriculas__activa=True
         )
-        return Response([
+        return [
             {
                 "estudiante": e.pk, "nombre": str(e), "codigo": e.usuario.username,
                 "intentos": [
@@ -245,7 +249,48 @@ class AplicacionViewSet(AuditoriaMixin, mixins.CreateModelMixin, mixins.UpdateMo
                 ],
             }
             for e in matriculados
+        ]
+
+    @action(detail=True, methods=["get"])
+    def resultados(self, request, pk=None):
+        return Response(self._resultados(self.get_object()))
+
+    @action(detail=True, methods=["get"], url_path=r"reporte/(?P<formato>\w+)")
+    def reporte(self, request, pk=None, formato=None):
+        """PDF (`pdf`) o Excel (`xlsx`) con las mismas cifras y filas que `resultados`."""
+        aplicacion = self.get_object()
+        if formato not in ("pdf", "xlsx"):
+            raise ValidationError("Formato no disponible.")
+        estudiantes = self._resultados(aplicacion)
+        # Intento oficial: el primero entregado. La lista viene del más reciente al más antiguo.
+        notas = [float([i["nota"] for i in e["intentos"] if i["nota"] is not None][-1]) for e in estudiantes if any(i["nota"] is not None for i in e["intentos"])]
+        filas = [
+            [
+                e["nombre"], e["codigo"], i and i["numero"], i and i["nota"], i and i["porcentaje"], i["estado_texto"] if i else "Sin rendir",
+                f"{timezone.localtime(i['inicio']):%d/%m/%Y %H:%M}" if i else None,
+            ]
+            for e in estudiantes for i in e["intentos"] or [None]
+        ]
+        columnas = ["Estudiante", "Código", "Intento", "Nota", "Acierto (%)", "Situación", "Inicio"]
+        cifras = [
+            ("Rindieron", f"{len(notas)} de {len(estudiantes)}"), ("Promedio de 20", promedio(notas)),
+            ("Nota más alta", max(notas, default=None)), ("Nota más baja", min(notas, default=None)),
+        ]
+        # Cada intervalo incluye su inicio; el último, también el 20.
+        intervalos = [(f"{n} a {n + 4}", sum(min(4, x // 4) * 4 == n for x in notas)) for n in range(0, 20, 4)]
+        titulo, seccion = aplicacion.evaluacion.titulo, str(aplicacion.seccion)
+        auditar(request, "reporte.evaluacion", f"#{aplicacion.pk} {titulo}, {seccion}", formato=formato, estudiantes=len(estudiantes))
+        nombre = f"resultados_{slugify(f'{titulo} {seccion}')}.{formato}"
+        if formato == "pdf":
+            alcance = f"{seccion}, periodo {aplicacion.seccion.periodo}, {aplicacion.duracion_min} minutos"
+            es_demo = aplicacion.seccion.grado.institucion.es_demo
+            return descarga(pdf.evaluacion(titulo, alcance, cifras, intervalos, columnas, filas, es_demo), nombre, "application/pdf")
+        libro = Workbook()
+        agregar_hoja(libro, "Resultados", columnas, filas)
+        agregar_hoja(libro, "Resumen", ["Dato", "Valor"], [
+            ("Evaluación", titulo), ("Sección", seccion), *cifras, *((f"Estudiantes con nota de {i}", n) for i, n in intervalos),
         ])
+        return descarga(a_bytes(libro), nombre)
 
 
 @endpoint(["GET"], EsPersonal, resumen="Detalle de un intento con respuestas y soluciones", etiqueta="Evaluaciones")
@@ -274,7 +319,7 @@ def mis_evaluaciones(request):
             "instrucciones": a.evaluacion.instrucciones, "duracion_min": a.duracion_min, "desde": a.desde, "hasta": a.hasta,
             "preguntas": version.preguntas.count() if version else 0, "estado": estado, "motivo": motivo,
             "intento": intento and intento.pk,
-            "nota": intento and intento.nota,
+            "nota": intento and intento.nota, "rendida": intento and intento.fin,
         })
     orden = ["pretest", "postest", "retencion", "docente"]
     return Response(sorted(salida, key=lambda x: orden.index(x["tipo"])))

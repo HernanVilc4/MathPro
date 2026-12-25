@@ -10,7 +10,8 @@ En **Instituciones y secciones**, en este orden: institución → periodo (con f
 
 - **Crear usuario**: al guardar se muestra una clave temporal **una sola vez**. Cópiala o imprímela. En el primer ingreso se exige cambiarla.
 - **Importar** estudiantes: descarga la **Plantilla**, complétala y súbela (hasta 200 filas y 2 MB, por sección). Si una fila tiene un error se indica cuál y por qué. Al terminar puedes imprimir las claves.
-- **Exportar**: lista en Excel, sin contraseñas.
+- El filtro **Situación** muestra cuentas activas, inactivas o sin autorización familiar.
+- **Exportar**: lista en Excel con los filtros puestos, sin contraseñas.
 - **Restablecer clave**: atiende también las solicitudes de quienes olvidaron la suya. Verifica la identidad antes de entregarla.
 - Al **desactivar** a alguien se cierra su acceso y se conserva su historial.
 - **Retirar datos personales** (anonimizar) elimina nombre, usuario y demás datos personales y conserva los resultados con su código. No se puede deshacer.
@@ -45,4 +46,4 @@ Un cambio rige desde ese momento y no recalcula notas anteriores. Para un estudi
 
 ## Auditoría
 
-Registra quién hizo qué, cuándo y desde qué dirección: ingresos, altas, claves restablecidas, aprobaciones, exportaciones y cambios de parámetros. No guarda contraseñas.
+Registra quién hizo qué, cuándo y desde qué dirección: ingresos, altas, claves restablecidas, aprobaciones, exportaciones y cambios de parámetros. No guarda contraseñas. Se filtra por fechas y se exporta a Excel (hasta 10 000 registros).

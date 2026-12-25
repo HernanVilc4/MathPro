@@ -19,7 +19,7 @@ Se leen de `.env`, que no se versiona. `.env.example` es la plantilla.
 | `POSTGRES_HOST`, `POSTGRES_PORT` | `127.0.0.1`, `5433` | Para ejecutar Django fuera de Docker. `POSTGRES_PORT` también es el puerto que publica `db`. |
 | `CARGAR_DEMO`, `DEMO_CLAVE` | `1`, … | Demostración y su contraseña (10 caracteres o más). |
 | `TUTOR_PROVEEDOR` | vacío | `anthropic`, `openai` (o cualquier API compatible, incluso local) o vacío para el tutor por reglas. |
-| `TUTOR_API_KEY`, `TUTOR_MODELO`, `TUTOR_URL` | vacío | Datos del proveedor. La clave solo existe en el servidor. |
+| `TUTOR_API_KEY`, `TUTOR_MODELO`, `TUTOR_URL` | vacío | Datos del proveedor. La clave solo existe en el servidor. Con Anthropic, los recuadros sobre la foto del procedimiento necesitan un modelo Claude 4.7 o posterior; con uno anterior solo hay explicación. |
 | `TAMANO_MAXIMO_RECURSO_MB` | `200` | Tamaño máximo por material. Nginx acepta hasta 210 MB (`client_max_body_size` en `frontend/nginx.conf`). |
 | `TRABAJADORES` | 3 | Procesos de Gunicorn. |
 

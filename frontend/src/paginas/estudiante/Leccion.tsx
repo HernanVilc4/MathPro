@@ -16,6 +16,7 @@ import type { DatosVisual, Desempeno } from '@/lib/tipos'
 import { cn } from '@/lib/utils'
 import { Visual } from '@/visuales/Visual'
 import { EmpezarPractica } from './acciones'
+import type { Lugar } from './datos'
 
 interface Recurso { id: number; tipo: string; titulo: string; descripcion: string; fuente: string; url: string }
 interface Ejemplo { enunciado: string; pasos: string[]; respuesta: string }
@@ -38,6 +39,8 @@ interface DatosLeccion {
   pasos: string[]
   hechos: string[]
   porcentaje: number
+  minutos: number
+  lugar: Lugar | null
   otra_version: { id: number; titulo: string; es_alternativa: boolean } | null
   validada: boolean
 }
@@ -172,7 +175,7 @@ function Vista({ l }: { l: DatosLeccion }) {
   useEffect(() => { document.title = `${l.titulo} · MathPro` }, [l.titulo])
   const siguiente = l.pasos[indice + 1]
   const ir = (p: string) => { setPaso(p); document.getElementById('contenido')?.scrollIntoView() }
-  const marcar = useAccion(() => api.post<{ hechos: string[]; porcentaje: number }>(`/mi/lecciones/${l.id}/paso`, { paso }), {
+  const marcar = useAccion(() => api.post<{ hechos: string[]; porcentaje: number; minutos: number }>(`/mi/lecciones/${l.id}/paso`, { paso }), {
     alTerminar: (r) => {
       cliente.setQueryData<DatosLeccion>([`/mi/lecciones/${l.id}`], (d) => d && { ...d, ...r })
       void refrescar('/mi/inicio', '/mi/lecciones?', '/mi/ruta', '/mi/progreso')
@@ -187,7 +190,8 @@ function Vista({ l }: { l: DatosLeccion }) {
       <header className="max-lg:mt-5">
         <p className="flex flex-wrap items-center justify-between gap-x-4 lg:justify-start">
           <span className="flex items-center gap-1.5 font-bold"><CodigoDesempeno codigo={l.desempeno.codigo} className="text-base" /> {l.desempeno.nombre}</span>
-          <span>Paso {indice + 1} de {l.pasos.length}</span>
+          <span>{l.lugar && `Lección ${l.lugar.orden} de ${l.lugar.total}, `}{l.lugar ? 'paso' : 'Paso'} {indice + 1} de {l.pasos.length}</span>
+          {l.minutos > 0 && <span className="max-lg:w-full">{l.hechos.length ? 'Te faltan' : 'Te toma'} unos {l.minutos} min</span>}
         </p>
         <h1 className="mt-1.5 text-[1.7rem] leading-[1.15] font-black tracking-[-0.03em] break-words lg:text-4xl">{l.titulo}</h1>
         {!l.validada && <p className="mt-2 text-sm text-muted-foreground">Contenido inicial, pendiente de revisión docente.</p>}

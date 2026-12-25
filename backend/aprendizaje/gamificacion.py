@@ -22,9 +22,9 @@ INSIGNIAS = [
     ("explorador-matematico", "Explorador matemático", "Completa actividades en 5 simuladores distintos.", "insignia", "compass"),
     ("dominio-fracciones", "Dominio de fracciones", "Logra C1.1 y C1.5.", "insignia", "pizza"),
     ("experto-porcentajes", "Experto en porcentajes", "Alcanza el nivel Destacado en C1.2.", "insignia", "percent"),
-    ("maestro-algebra", "Maestro del álgebra", "Logra los cinco desempeños de Regularidad y cambio.", "insignia", "variable"),
-    ("arquitecto-geometrico", "Arquitecto geométrico", "Logra los cinco desempeños de Forma y localización.", "insignia", "box"),
-    ("analista-datos", "Analista de datos", "Logra los cinco desempeños de Datos e incertidumbre.", "insignia", "chart-line"),
+    ("maestro-algebra", "Maestro del álgebra", "Logra los cinco temas de Regularidad y cambio.", "insignia", "variable"),
+    ("arquitecto-geometrico", "Arquitecto geométrico", "Logra los cinco temas de Forma y localización.", "insignia", "box"),
+    ("analista-datos", "Analista de datos", "Logra los cinco temas de Datos e incertidumbre.", "insignia", "chart-line"),
     ("superando-errores", "Superando mis errores", "Supera 10 errores con repasos en días distintos.", "insignia", "refresh-ccw"),
     ("constancia-semanal", "Constancia semanal", "Estudia 7 días seguidos.", "insignia", "flame"),
     ("reto-superado", "Reto superado", "Acierta al menos el 80 % de un reto avanzado.", "insignia", "swords"),
@@ -32,7 +32,7 @@ INSIGNIAS = [
     ("medalla-bronce", "Medalla de bronce", "Llega al nivel 5.", "medalla", "medal"),
     ("medalla-plata", "Medalla de plata", "Llega al nivel 10.", "medalla", "medal"),
     ("medalla-oro", "Medalla de oro", "Llega al nivel 15.", "medalla", "medal"),
-    ("campeon-competencias", "Campeón de las competencias", "Logra los 20 desempeños.", "medalla", "trophy"),
+    ("campeon-competencias", "Campeón de las competencias", "Logra los 20 temas.", "medalla", "trophy"),
 ]
 
 # Recompensas virtuales: nivel que desbloquea cada pieza del avatar.
@@ -157,39 +157,65 @@ def misiones(estudiante):
     return salida
 
 
-def _cumplidas(estudiante, p):
-    """Insignias que el estudiante merece con sus datos actuales."""
+def avances(estudiante, p):
+    """{insignia: (lleva, meta, unidad)} con sus datos actuales; se merece al llegar a la meta."""
     dominios = {
         d.desempeno.codigo: d.dominio or 0
         for d in estudiante.dominios.select_related("desempeno") if d.evidencias >= p["evidencia_minima"]
     }
     logrados = {c for c, d in dominios.items() if d >= p["umbral_logrado"]}
-    competencia = lambda n: {f"C{n}.{i}" for i in range(1, 6)} <= logrados  # noqa: E731
+    temas = lambda *codigos: (len(logrados & set(codigos)), len(codigos), "temas")  # noqa: E731
+    competencia = lambda n: temas(*(f"C{n}.{i}" for i in range(1, 6)))  # noqa: E731
     simuladores = {
         a.get("simulador") for a in estudiante.actividades.filter(tipo=Actividad.Tipo.LABORATORIO).values_list("datos", flat=True)
     }
-    nivel = estado_xp(estudiante)["nivel"]
-    from evaluaciones.servicios import comparar
-
-    mejora = comparar(estudiante)["diferencia"]
-    condiciones = {
-        "primer-paso": estudiante.practicas.filter(fin__isnull=False).exists(),
-        "explorador-matematico": len(simuladores) >= 5,
-        "dominio-fracciones": {"C1.1", "C1.5"} <= logrados,
-        "experto-porcentajes": dominios.get("C1.2", 0) >= p["umbral_destacado"],
+    xp = estado_xp(estudiante)["xp"]
+    medalla = lambda nivel: (xp, 50 * nivel * (nivel - 1), "puntos")  # noqa: E731  (piso del nivel, ver `nivel_de`)
+    return {
+        "primer-paso": (estudiante.practicas.filter(fin__isnull=False).count(), 1, "prácticas"),
+        "explorador-matematico": (len(simuladores), 5, "simuladores"),
+        "dominio-fracciones": temas("C1.1", "C1.5"),
+        "experto-porcentajes": (int(dominios.get("C1.2", 0) >= p["umbral_destacado"]), 1, "temas"),
         "maestro-algebra": competencia(2),
         "arquitecto-geometrico": competencia(3),
         "analista-datos": competencia(4),
-        "superando-errores": estudiante.errores.filter(estado=ErrorAprendizaje.Estado.SUPERADO).count() >= 10,
-        "constancia-semanal": racha(estudiante) >= 7,
-        "reto-superado": estudiante.practicas.filter(tipo=Practica.Tipo.RETO, porcentaje__gte=80).exists(),
-        "mejora-notable": mejora is not None and mejora >= 4,
-        "medalla-bronce": nivel >= 5,
-        "medalla-plata": nivel >= 10,
-        "medalla-oro": nivel >= 15,
-        "campeon-competencias": len(logrados) == 20,
+        "superando-errores": (estudiante.errores.filter(estado=ErrorAprendizaje.Estado.SUPERADO).count(), 10, "errores"),
+        "constancia-semanal": (racha(estudiante), 7, "días"),
+        "reto-superado": (estudiante.practicas.filter(tipo=Practica.Tipo.RETO, porcentaje__gte=80).count(), 1, "retos"),
+        "medalla-bronce": medalla(5),
+        "medalla-plata": medalla(10),
+        "medalla-oro": medalla(15),
+        "campeon-competencias": (len(logrados), 20, "temas"),
     }
-    return {c for c, cumple in condiciones.items() if cumple}
+
+
+def _cumplidas(estudiante, p):
+    """Insignias que el estudiante merece con sus datos actuales."""
+    from evaluaciones.servicios import comparar
+
+    mejora = comparar(estudiante)["diferencia"]
+    return {c for c, (lleva, meta, _) in avances(estudiante, p).items() if lleva >= meta} | (
+        {"mejora-notable"} if mejora is not None and mejora >= 4 else set()
+    )
+
+
+def descripcion(insignia):
+    """Las bases ya sembradas guardan «desempeños»: al estudiante se le dice «temas»."""
+    return insignia.descripcion.replace("desempeños", "temas")
+
+
+def insignias(estudiante, p):
+    """Todas las insignias. Las pendientes llevan su avance solo si la meta tiene más de un paso."""
+    obtenidas, lleva = dict(estudiante.logros.values_list("insignia_id", "fecha")), avances(estudiante, p)
+    filas = []
+    for i in Insignia.objects.all():
+        avance, meta, unidad = lleva.get(i.codigo, (0, 1, ""))
+        mostrar = i.codigo not in obtenidas and avance < meta and meta > 1
+        filas.append({
+            "codigo": i.codigo, "nombre": i.nombre, "descripcion": descripcion(i), "categoria": i.categoria, "icono": i.icono,
+            "fecha": obtenidas.get(i.codigo), "avance": {"lleva": avance, "meta": meta, "unidad": unidad} if mostrar else None,
+        })
+    return filas
 
 
 def actualizar(estudiante, p=None):
@@ -202,7 +228,7 @@ def actualizar(estudiante, p=None):
         _, creada = Logro.objects.get_or_create(estudiante=estudiante, insignia=insignia)
         if creada:
             Actividad.objects.create(estudiante=estudiante, tipo=Actividad.Tipo.LOGRO, descripcion=f"Obtuvo «{insignia.nombre}»")
-    return [{"codigo": i.codigo, "nombre": i.nombre, "descripcion": i.descripcion, "icono": i.icono} for i in nuevas]
+    return [{"codigo": i.codigo, "nombre": i.nombre, "descripcion": descripcion(i), "icono": i.icono} for i in nuevas]
 
 
 def validar_avatar(avatar, nivel):

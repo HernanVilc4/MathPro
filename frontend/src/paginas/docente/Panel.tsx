@@ -8,7 +8,7 @@ import { CodigoDesempeno, COMPETENCIAS, Nivel, competenciaDe } from '@/comun/com
 import { Datos, Girando, Vacio } from '@/comun/estados'
 import { Columnas, Grafico, RadarCompetencias, SERIES, Semanal } from '@/comun/graficos'
 import { useUsuario } from '@/comun/sesion'
-import { descargar } from '@/lib/api'
+import { consulta as url, descargar } from '@/lib/api'
 import { useAccion, useDatos } from '@/lib/datos'
 import { NIVELES, conSigno, fecha, minutos, num, plural, porc } from '@/lib/formato'
 import type { Nivel as TipoNivel } from '@/lib/tipos'
@@ -85,7 +85,7 @@ function PorNivel({ d }: { d: DatosPanel }) {
   )
 }
 
-function MasDificiles({ d, apoyo }: { d: DatosPanel; apoyo: string }) {
+function MasDificiles({ d, grupos }: { d: DatosPanel; grupos: string }) {
   const temas = d.desempenos.filter((x) => x.actual !== null).sort((a, b) => a.actual! - b.actual!).slice(0, 5)
   return (
     <Panel titulo="Temas con más dificultad" descripcion="Dominio promedio del grupo" className={cn(SIN_CAJA, 'flex-1 max-sm:my-3')}>
@@ -100,7 +100,7 @@ function MasDificiles({ d, apoyo }: { d: DatosPanel; apoyo: string }) {
           </ol>
         )
         : <p className="mb-4 text-muted-foreground">Aún no hay datos.</p>}
-      <Button variant="outline" className="w-full max-sm:h-13" asChild><Link to={apoyo}>Ver quiénes necesitan apoyo</Link></Button>
+      <Button variant="outline" className="w-full max-sm:h-13" asChild><Link to={grupos}>Formar grupos de apoyo</Link></Button>
     </Panel>
   )
 }
@@ -181,7 +181,7 @@ function Contenido({ d, f }: { d: DatosPanel; f: Filtros }) {
 
       <div className="mt-5 grid max-sm:mt-6.5 items-stretch gap-5 xl:grid-cols-[minmax(0,1.65fr)_minmax(0,1fr)]">
         <AlertasPendientes d={d} enlace={alertas} />
-        <div className="flex min-w-0 flex-col gap-5"><PorNivel d={d} /><MasDificiles d={d} apoyo={apoyo} /></div>
+        <div className="flex min-w-0 flex-col gap-5"><PorNivel d={d} /><MasDificiles d={d} grupos={`/actividades/grupos${url({ seccion })}`} /></div>
       </div>
 
       <Mapa d={d} elegir={(codigo) => f.poner({ desempeno: f.valores.desempeno === codigo ? '' : codigo })} />
@@ -236,18 +236,21 @@ const OTROS = ['desempeno', 'nivel', ...AVANZADOS]
 
 /** En el teléfono, los controles siguen dentro de la franja petróleo del título: así lo urgente queda pegado a la cabecera. */
 const FRANJA = cn(
-  'flex flex-wrap items-end gap-2.5 lg:justify-end lg:[&>div]:w-36',
+  'flex flex-wrap items-end gap-2.5 lg:justify-end lg:[&>div]:w-36 lg:[&>div:first-child]:w-48',
   'max-lg:-mx-(--margen) max-lg:-mt-4 max-lg:shrink-0 max-lg:basis-[calc(100%+2*var(--margen))] max-lg:bg-petroleo max-lg:px-(--margen) max-lg:pb-5 max-lg:text-white',
   'max-lg:[&_button]:border-white max-lg:[&_button]:text-white max-lg:[&_button:hover]:bg-white/15 max-lg:[&_button[aria-expanded=true]]:bg-white/15 max-lg:[&_select]:text-foreground',
-  'max-sm:grid max-sm:grid-cols-6 max-sm:[&>*]:col-span-3 max-sm:[&>button]:col-span-2 max-sm:[&>button]:gap-1 max-sm:[&>button]:px-1 max-sm:[&>button]:text-sm max-sm:[&>button_svg]:hidden',
+  'max-sm:grid max-sm:grid-cols-2 max-sm:[&_select]:px-2 max-sm:[&>button]:gap-1 max-sm:[&>button]:px-1 max-sm:[&>button]:text-sm max-sm:[&>button_svg]:hidden',
 )
 
 export default function PanelDocente() {
   const f = useFiltros()
   const usuario = useUsuario()
   const consulta = useDatos<DatosPanel>(`/panel${f.query}`, { conservar: true })
-  const bajar = useAccion((formato: string) => descargar(`/reportes/grupal/${formato}${f.query}`))
-  const seccion = useSecciones().find((s) => String(s.id) === f.valores.seccion)
+  const bajar = useAccion((ruta: string) => descargar(`/reportes/${ruta}`))
+  const secciones = useSecciones()
+  const seccion = secciones.find((s) => String(s.id) === f.valores.seccion)
+  // Sin sección elegida, el servidor responde con el aviso de elegir una.
+  const semanal = `resumen-semanal${url({ seccion: f.valores.seccion || (secciones.length === 1 ? secciones[0].id : '') })}`
   const puestos = OTROS.filter((c) => f.valores[c]).length
   const [mas, setMas] = useState(puestos > 0)
   const i = consulta.data?.indicadores
@@ -260,8 +263,9 @@ export default function PanelDocente() {
             <FiltroSeccion f={f} /><FiltroCompetencia f={f} />
             <Button variant="outline" aria-expanded={mas} onClick={() => setMas(!mas)}>{mas ? 'Menos filtros' : 'Más filtros'}{!mas && puestos > 0 && ` (${puestos})`}</Button>
             {!mas && f.activos > 0 && <Button variant="ghost" className="max-lg:order-last" onClick={f.limpiar}><X /> Quitar filtros</Button>}
-            <Button variant="outline" disabled={bajar.isPending} onClick={() => bajar.mutate('pdf')}>{bajar.isPending ? <Girando /> : <FileDown />} Reporte PDF</Button>
-            <Button variant="outline" disabled={bajar.isPending} onClick={() => bajar.mutate('xlsx')}><FileSpreadsheet /> Excel</Button>
+            <Button variant="outline" disabled={bajar.isPending} onClick={() => bajar.mutate(`grupal/pdf${f.query}`)}>{bajar.isPending ? <Girando /> : <FileDown />} Reporte PDF</Button>
+            <Button variant="outline" disabled={bajar.isPending} onClick={() => bajar.mutate(`grupal/xlsx${f.query}`)}><FileSpreadsheet /> Excel</Button>
+            <Button variant="outline" disabled={bajar.isPending} onClick={() => bajar.mutate(semanal)}><FileDown /> Resumen semanal</Button>
           </div>
         )}
       >

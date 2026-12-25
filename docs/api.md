@@ -43,7 +43,7 @@ Siempre actúan sobre quien inició sesión.
 | `GET /mi/lecciones`, `/mi/lecciones/{id}` · `POST /mi/lecciones/{id}/paso` | Lecciones y avance |
 | `GET·POST /mi/practicas` · `GET /mi/practicas/{id}` | Crear y continuar prácticas |
 | `POST /mi/ejercicios/{id}/responder`, `/mi/ejercicios/{id}/pista`, `/mi/ejercicios/{id}/paso` | Resolver; `paso` comprueba el valor intermedio que toca en la práctica guiada |
-| `POST /mi/ejercicios/{id}/foto` | Revisa con IA la foto del procedimiento (formulario, campo `foto`); 409 si no hay IA configurada |
+| `POST /mi/ejercicios/{id}/foto` | Revisa con IA la foto del procedimiento (formulario, campo `foto`). Devuelve `texto`, `apartados` (`bien`, `error`, `mejora`) y `zonas` (rectángulos en milésimas de la foto); 409 si no hay IA configurada |
 | `GET /mi/errores` | Errores y repasos |
 | `GET /mi/evaluaciones` · `POST /mi/evaluaciones/{id}/iniciar` | Evaluaciones disponibles |
 | `GET /mi/intentos/{id}` · `POST …/responder`, `…/entregar` | Rendir |
@@ -62,11 +62,12 @@ Limitado a las secciones o a la institución de quien consulta.
 | `/estudiantes/{id}/ficha`, `/errores`, `/ruta`, `/recomendaciones` | Seguimiento individual |
 | `/alertas`, `/asignaciones`, `/observaciones` | Acompañamiento |
 | `/evaluaciones` + `/actualizar-version`, `/preguntas` | Instrumentos |
-| `/aplicaciones` + `/resultados` | Programación por sección |
+| `/aplicaciones` + `/resultados`, `/reporte/{pdf\|xlsx}` | Programación por sección, resultados y su reporte |
 | `/intentos/{id}/detalle` | Respuestas de un examen rendido |
 | `/preguntas` + `/versiones`, `/revisar`, `/revisar-lote` | Banco |
 | `/lecciones`, `/recursos` + `/revisar`, `/recursos/{id}/archivo` | Contenidos |
 | `/reportes/grupal/{pdf\|xlsx}`, `/reportes/individual/{id}` | Reportes |
+| `/reportes/resumen-semanal?seccion=` | Hoja A4 para imprimir; la sección es obligatoria |
 | `/investigacion`, `/investigacion/diccionario`, `/investigacion/exportar/{xlsx\|csv\|spss}` | Análisis anónimo |
 
 ## Solo administrador
@@ -74,8 +75,8 @@ Limitado a las secciones o a la institución de quien consulta.
 | Ruta | Uso |
 |---|---|
 | `/instituciones`, `/periodos`, `/grados`, `/secciones` | Organización; el docente solo lee |
-| `/usuarios` + `/plantilla`, `/importar`, `/exportar`, `/{id}/anonimizar` | Cuentas |
+| `/usuarios` + `/plantilla`, `/importar`, `/exportar`, `/{id}/anonimizar` | Cuentas; `situacion` = `activa`, `inactiva` o `sin_autorizacion` |
 | `/usuarios/{id}/restablecer-clave` | También el docente, para sus estudiantes |
 | `/competencias`, `/desempenos` | Editar grados y nota; nunca la redacción |
 | `/parametros` | Motor y sistema; cambiarlos corresponde a la administración general |
-| `/auditoria` | Registro de acciones |
+| `/auditoria` + `/exportar` | Registro de acciones; `desde` y `hasta` incluyen ambos días. Exporta hasta 10 000 registros |

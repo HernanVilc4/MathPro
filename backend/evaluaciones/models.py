@@ -74,6 +74,9 @@ class AplicacionEvaluacion(models.Model):
         ordering = ["seccion", "evaluacion"]
         constraints = [models.UniqueConstraint(fields=["evaluacion", "seccion"], name="aplicacion_unica")]
 
+    def __str__(self):
+        return f"{self.evaluacion.titulo}, {self.seccion}"
+
 
 class IntentoEvaluacion(models.Model):
     class Estado(models.TextChoices):

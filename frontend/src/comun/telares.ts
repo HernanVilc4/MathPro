@@ -24,3 +24,8 @@ export const filasTejidas = (v: number | null, filas: number) => (v ? Math.max(1
 
 export const celdas = (codigo: CodigoC, filas: number) =>
   Array.from({ length: filas * ANCHO }, (_, i) => [i % ANCHO, Math.floor(i / ANCHO)] as const).filter(([c, f]) => MOTIVOS[codigo](c, f))
+
+/** Tela de `columnas` hilos en un dibujo de 10 por celda, apoyada en la fila `base`. `ancho`: columnas en que el motivo se repite sin costura. */
+export const tela = (codigo: CodigoC, base: number, filas: number, ancho: number, columnas: number) =>
+  celdas(codigo, filas).filter(([c]) => c < ancho)
+    .flatMap(([c, f]) => Array.from({ length: Math.ceil(columnas / ancho) }, (_, k) => `M${(c + k * ancho) * 10} ${(base - 1 - f) * 10}h10v10h-10z`)).join('')

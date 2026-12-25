@@ -80,6 +80,15 @@ export interface Ejercicio extends PreguntaPublica {
   solucion?: Solucion
 }
 export type PasoGuiado = { texto: string; acerto?: boolean | null } | { antes: string; despues: string; intentos: number }
+/** Milésimas del ancho y del alto de la foto. */
+export interface ZonaFoto { tipo: 'bien' | 'error'; x: number; y: number; ancho: number; alto: number }
+export interface DatosRevision {
+  texto: string
+  apartados: Record<'bien' | 'error' | 'mejora', string> | null
+  zonas: ZonaFoto[]
+  /** Ancho entre alto de la foto que vio la IA. */
+  proporcion: number
+}
 export interface RespuestaPaso { correcta: boolean; mensaje: string; ejercicio: Ejercicio }
 export interface Practica {
   id: number

@@ -1,5 +1,8 @@
 import type { AsignacionMia, AvatarDatos, Desempeno, Mision, Repaso, ResumenCompetencia } from '@/lib/tipos'
 
+/** Lugar de una lección entre las de su competencia. */
+export interface Lugar { orden: number; total: number }
+
 export interface Inicio {
   nombre: string
   seccion: string | null
@@ -18,7 +21,9 @@ export interface Inicio {
   minutos_hoy: number
   meta_diaria: number
   competencias: ResumenCompetencia[]
-  siguiente: { tipo: 'leccion' | 'practica'; id: number | null; desempeno: Desempeno; texto: string } | null
+  siguiente: { tipo: 'leccion' | 'practica'; id: number | null; desempeno: Desempeno; texto: string; minutos: number | null; lugar: Lugar | null } | null
+  /** Estimación para una práctica independiente nueva. */
+  minutos_practica: number
   recomendacion: { accion: string; mensaje: string; motivo: string; desempeno: Desempeno } | null
   repasos: Repaso[]
   asignaciones: AsignacionMia[]
@@ -50,4 +55,6 @@ export interface LeccionResumen {
   unidad: string
   porcentaje: number
   completada: string | null
+  /** Estimación de lo que falta; 0 si está completa. */
+  minutos: number
 }

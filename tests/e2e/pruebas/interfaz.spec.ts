@@ -5,7 +5,7 @@ import { ingresar, sesion, type Rol } from './ayuda'
 
 const RUTAS: Record<Rol, string[]> = {
   estudiante: ['/', '/ruta', '/competencias', '/lecciones', '/practicas', '/laboratorio', '/laboratorio/fracciones', '/errores', '/evaluaciones', '/logros', '/progreso', '/perfil'],
-  docente: ['/', '/estudiantes', '/estudiantes/primero', '/alertas', '/actividades', '/evaluaciones', '/preguntas', '/preguntas/nueva', '/contenidos', '/investigacion'],
+  docente: ['/', '/estudiantes', '/estudiantes/primero', '/alertas', '/actividades', '/actividades/grupos', '/evaluaciones', '/preguntas', '/preguntas/nueva', '/contenidos', '/investigacion'],
   admin: ['/usuarios', '/organizacion', '/desempenos', '/parametros', '/auditoria'],
 }
 

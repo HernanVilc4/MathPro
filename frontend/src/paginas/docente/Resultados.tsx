@@ -52,7 +52,7 @@ export default function Resultados() {
         {(a) => (
           <Encabezado
             titulo={a.evaluacion_titulo}
-            acciones={([['pdf', 'PDF'], ['xlsx', 'Excel']] as const).map(([formato, nombre]) => <Button key={formato} variant="outline" disabled={bajar.isPending} onClick={() => bajar.mutate(`/reportes/grupal/${formato}?seccion=${a.seccion}`)}><Download /> Sección en {nombre}</Button>)}
+            acciones={([['pdf', 'Reporte PDF'], ['xlsx', 'Excel']] as const).map(([formato, nombre]) => <Button key={formato} variant="outline" disabled={bajar.isPending} onClick={() => bajar.mutate(`/aplicaciones/${id}/reporte/${formato}`)}><Download /> {nombre}</Button>)}
           >
             {a.seccion_texto}, {a.duracion_min} minutos.
           </Encabezado>

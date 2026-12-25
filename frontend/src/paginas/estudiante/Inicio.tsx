@@ -20,9 +20,11 @@ function portada(d: DatosInicio) {
   if (d.intento_en_curso) return { sobre: 'Tus respuestas están guardadas', titulo: d.intento_en_curso.titulo, boton: 'Volver a la evaluación', a: `/rendir/${d.intento_en_curso.id}` }
   if (d.diagnostico_pendiente) return { sobre: 'Tus hilos están listos', titulo: 'Descubre por dónde empezar', detalle: 'Respondes unas preguntas y armamos una ruta hecha para ti. No necesitas estudiar antes.', boton: 'Hacer mi diagnóstico', a: '/evaluaciones' }
   if (!d.siguiente) return { sobre: 'Completaste tu ruta', titulo: 'Mantén lo aprendido', boton: 'Elegir una práctica', a: '/practicas' }
-  const { desempeno, texto } = d.siguiente
+  const { desempeno, texto, tipo, lugar, minutos } = d.siguiente
   const orden = d.ruta.findIndex((p) => p.codigo === desempeno.codigo) + 1
-  return { sobre: `${orden ? `Tema ${orden} de ${d.ruta.length}. ` : ''}${texto}`, titulo: desempeno.nombre, boton: 'Continuar', a: rutaDeSiguiente(d.siguiente) }
+  const donde = [orden && `Tema ${orden} de ${d.ruta.length}`, lugar && `lección ${lugar.orden} de ${lugar.total} de ${COMPETENCIAS[desempeno.competencia].nombre}`].filter(Boolean).join(', ')
+  const detalle = `${texto}.${minutos ? ` ${tipo === 'leccion' ? 'Te toma' : 'Te faltan'} unos ${minutos} min.` : ''}`
+  return { sobre: donde || 'Lo que toca hoy', detalle, titulo: desempeno.nombre, boton: 'Continuar', a: rutaDeSiguiente(d.siguiente) }
 }
 
 function Portada({ datos: d }: { datos: DatosInicio }) {

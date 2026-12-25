@@ -1,4 +1,5 @@
 """Acceso, roles, aislamiento entre estudiantes, secciones e instituciones."""
+from datetime import UTC, datetime
 from io import BytesIO
 
 import pytest
@@ -237,3 +238,52 @@ def test_auditoria_registra_sin_claves(colegio, api):
     filas = api(colegio.admin).get("/api/auditoria").json()["results"]
     assert filas == [] or all("clave-equivocada" not in str(f) for f in filas)
     assert Auditoria.objects.filter(accion="acceso.fallido", objeto="andes.ana").exists()
+
+
+def test_usuarios_por_situacion(colegio, api):
+    c = api(colegio.admin)
+    Usuario.objects.filter(pk=colegio.luis.usuario_id).update(is_active=False)
+    colegio.luis.autorizacion_familiar = True
+    colegio.luis.save()
+    nombres = lambda **q: {u["username"] for u in c.get("/api/usuarios", q).json()["results"]}  # noqa: E731
+    assert nombres(situacion="inactiva") == {"andes.luis"} and nombres(situacion="sin_autorizacion") == {"andes.ana"}
+    assert nombres(situacion="activa", rol="docente") == {"andes.docente"} and nombres(situacion="inactiva", rol="docente") == set()
+    assert c.get("/api/usuarios", {"situacion": "otra"}).status_code == 400
+    hoja = load_workbook(BytesIO(c.get("/api/usuarios/exportar", {"situacion": "inactiva"}).content)).active
+    assert [f[0] for f in hoja.iter_rows(min_row=2, values_only=True)] == ["andes.luis"], "la exportación respeta el filtro"
+
+
+def test_auditoria_por_fechas_y_exportacion(colegio, otro, api, monkeypatch):
+    def registrar(objeto, *instante, institucion=colegio.institucion):
+        a = Auditoria.objects.create(accion="acceso.fallido", objeto=objeto, institucion=institucion)
+        Auditoria.objects.filter(pk=a.pk).update(fecha=datetime(*instante, tzinfo=UTC))
+
+    # En Lima (UTC-5) el 10 de marzo va de las 05:00 del 10 a las 05:00 del 11.
+    registrar("antes", 2026, 3, 10, 4, 59)
+    registrar("=inicio\x01", 2026, 3, 10, 5, 0)
+    registrar("fin", 2026, 3, 11, 4, 59)
+    registrar("después", 2026, 3, 11, 5, 0)
+    registrar("ajeno", 2026, 3, 10, 12, 0, institucion=otro.institucion)
+    c, dia = api(colegio.admin), {"desde": "2026-03-10", "hasta": "2026-03-10"}
+    assert [a["objeto"] for a in c.get("/api/auditoria", dia).json()["results"]] == ["fin", "=inicio\x01"]
+    for malo in ({"desde": "2026-03-11", "hasta": "2026-03-10"}, {"desde": "ayer"}, {"hasta": "2026-02-31"}, {"hasta": "9999-12-31"}, {"buscar": "\0"}):
+        assert c.get("/api/auditoria", malo).status_code == 400, malo
+
+    libro = load_workbook(BytesIO(c.get("/api/auditoria/exportar", dia).content))
+    filas = list(libro["Auditoría"].iter_rows(min_row=2, values_only=True))
+    assert libro.sheetnames == ["Auditoría"] and [f[3] for f in filas] == ["fin", "'=inicio"] and filas[0][0] == datetime(2026, 3, 10, 23, 59)
+    assert Auditoria.objects.get(accion="auditoria.exportar").detalle == {"filas": 2, "filtros": dia}
+    monkeypatch.setattr("analitica.vistas.LIMITE_AUDITORIA", 1)
+    libro = load_workbook(BytesIO(c.get("/api/auditoria/exportar", dia).content))
+    assert libro.sheetnames == ["Aviso", "Auditoría"] and libro["Auditoría"].max_row == 2
+    assert api(colegio.docente).get("/api/auditoria/exportar").status_code == 403
+
+
+def test_filtros_extranos_en_la_direccion_no_rompen(colegio, api):
+    """«²» es un dígito para `isdigit`, pero `int` no lo entiende; el año 9999 no admite un día más."""
+    c = api(colegio.admin)
+    for ruta in ("panel", "investigacion", "reportes/grupal/pdf"):
+        for q in ({"seccion": "²"}, {"hasta": "9999-12-31"}, {"desde": "2026-03-11", "hasta": "2026-03-10"}, {"grupo": "\0"}):
+            assert c.get(f"/api/{ruta}", q).status_code == 400, (ruta, q)
+    for ruta, campo in [("usuarios", "seccion"), ("usuarios", "institucion"), ("alertas", "estudiante"), ("aplicaciones", "seccion"), ("preguntas", "dificultad")]:
+        assert c.get(f"/api/{ruta}", {campo: "²"}).status_code == 200, (ruta, campo)

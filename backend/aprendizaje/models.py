@@ -352,6 +352,9 @@ class Alerta(models.Model):
             )
         ]
 
+    def __str__(self):
+        return self.get_tipo_display()
+
 
 class ObservacionDocente(models.Model):
     estudiante = models.ForeignKey(ESTUDIANTE, models.CASCADE, related_name="observaciones")
@@ -362,6 +365,9 @@ class ObservacionDocente(models.Model):
 
     class Meta:
         ordering = ["-fecha"]
+
+    def __str__(self):
+        return "Observación"
 
 
 class MensajeTutor(models.Model):

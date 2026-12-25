@@ -1,11 +1,12 @@
-import { ArrowRight, Check, CircleAlert, Lightbulb, X } from 'lucide-react'
+import { ArrowRight, Camera, Check, CircleAlert, Lightbulb, X } from 'lucide-react'
 import { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { flushSync } from 'react-dom'
 import { Link, useParams } from 'react-router'
 
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Enunciado, Respuesta, respondida, type Valor } from '@/comun/Respuesta'
-import { RevisarFoto } from '@/comun/RevisarFoto'
+import { Apartados, ErrorFoto, FotoMarcada, RevisarFoto, useFoto, type Foto, type Revision } from '@/comun/RevisarFoto'
 import { Solucion } from '@/comun/Solucion'
 import { Texto } from '@/comun/Texto'
 import { Tutor } from '@/comun/Tutor'
@@ -117,9 +118,47 @@ function Pasos({ ejercicio: e, alCambiar }: { ejercicio: Ejercicio; alCambiar: (
   )
 }
 
-function Resolver({ ejercicio: e, practica, alResponder, alSeguir, ultimo }: {
+/** Lo que la IA vio en la foto. La práctica sigue montada detrás, con la respuesta a medias. */
+function RevisionFoto({ revision, foto, ejercicio: e, alVolver }: { revision: Revision; foto: Foto; ejercicio: Ejercicio; alVolver: () => void }) {
+  const [proporcion, setProporcion] = useState(0)
+  const resultado = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    document.getElementById('contenido')?.scrollIntoView()
+    resultado.current?.focus({ preventScroll: true })
+  }, [])
+  // Algunos navegadores no giran la foto como el servidor: sin la misma forma, los recuadros caerían en otro sitio.
+  const zonas = Math.abs(proporcion / revision.proporcion - 1) < 0.02 ? revision.zonas : []
+  return (
+    <Mitades
+      portada={(
+        <section aria-label="Tu foto" className="grid min-w-0 content-start gap-6 bg-muted @3xl:px-(--margen) @3xl:py-10 @3xl:pr-12">
+          <Texto className="hidden text-lg font-semibold @3xl:grid">{e.enunciado}</Texto>
+          <FotoMarcada url={revision.url} zonas={zonas} alCargar={setProporcion} />
+        </section>
+      )}
+    >
+      <div className="grid min-w-0 content-start gap-5 pb-6 @3xl:px-(--margen) @3xl:py-10 @3xl:pl-12">
+        <div ref={resultado} tabIndex={-1} role="status" className="grid gap-0.5">
+          <h2 className="sr-only">Revisión de tu foto</h2>
+          <Apartados revision={revision} zonas={zonas} />
+        </div>
+        <div className="grid gap-5 @max-3xl:px-(--margen)">
+          <ErrorFoto foto={foto} />
+          <div className="flex flex-wrap gap-3 @max-3xl:*:w-full">
+            <Button size="lg" className="h-15 justify-between" onClick={alVolver}>{e.estado === 'pendiente' ? 'Corregir mi respuesta' : 'Volver al ejercicio'} <ArrowRight /></Button>
+            <Button variant="outline" className="h-15 text-base" disabled={foto.revisando} onClick={foto.elegir}>{foto.revisando ? <Girando /> : <Camera />} {foto.revisando ? 'Revisando tu foto…' : 'Subir otra foto'}</Button>
+          </div>
+          <p className="text-sm text-muted-foreground">Revisión con inteligencia artificial: puede equivocarse. Si algo no te cuadra, pregúntale a tu docente.</p>
+        </div>
+      </div>
+    </Mitades>
+  )
+}
+
+function Resolver({ ejercicio: e, practica, foto, alResponder, alSeguir, ultimo }: {
   ejercicio: Ejercicio
   practica: DatosPractica
+  foto: Foto
   alResponder: (r: RespuestaEjercicio) => void
   alSeguir: () => void
   ultimo: boolean
@@ -170,7 +209,7 @@ function Resolver({ ejercicio: e, practica, alResponder, alSeguir, ultimo }: {
         <section aria-labelledby="repaso" className="grid items-start gap-6 pt-8 lg:pb-10 @3xl:grid-cols-2 @3xl:gap-12">
           <h2 id="repaso" className="text-2xl font-extrabold tracking-tight @3xl:col-span-2">Así se resuelve</h2>
           <div className="grid gap-5">{tema}<Texto className="text-lg">{e.enunciado}</Texto>{e.visual && <Visual datos={e.visual} />}{respuesta}</div>
-          <div className="grid gap-6"><Solucion solucion={e.solucion} /><RevisarFoto ejercicio={e.id} /></div>
+          <div className="grid gap-6"><Solucion solucion={e.solucion} /><RevisarFoto foto={foto} /></div>
         </section>
       </>
     )
@@ -203,7 +242,7 @@ function Resolver({ ejercicio: e, practica, alResponder, alSeguir, ultimo }: {
           )}
         </form>
         {cerrado && e.solucion && <><Solucion solucion={e.solucion} />{seguir}</>}
-        {(cerrado || practica.tipo !== 'corta') && <RevisarFoto ejercicio={e.id} />}
+        {(cerrado || practica.tipo !== 'corta') && <RevisarFoto foto={foto} />}
         {!cerrado && PRACTICAS[practica.tipo] && <p className="text-[0.95rem] text-muted-foreground">{PRACTICAS[practica.tipo]}</p>}
       </div>
     </Mitades>
@@ -266,6 +305,8 @@ function Vista({ p }: { p: DatosPractica }) {
   const [cierre, setCierre] = useState<CierrePractica | null>(null)
   const [verCierre, setVerCierre] = useState(false)
   const e = p.ejercicios[actual]
+  const foto = useFoto(e.id)
+  const { revision } = foto
   const pendiente = p.ejercicios.findIndex((x, i) => x.estado === 'pendiente' && i !== actual)
   const seguir = () => {
     if (cierre) setVerCierre(true)
@@ -275,14 +316,20 @@ function Vista({ p }: { p: DatosPractica }) {
     contenido?.scrollIntoView()
     contenido?.focus({ preventScroll: true })
   }
+  const volver = () => {
+    flushSync(foto.cerrar) // el campo tiene que estar visible para recibir el foco
+    const destino = document.querySelector<HTMLElement>('[data-respuesta] input:enabled:checked') ?? document.querySelector<HTMLElement>('[data-respuesta] input:enabled') ?? document.getElementById('contenido')
+    destino?.focus()
+  }
   useEffect(() => { document.title = `${p.tipo_texto} · MathPro` }, [p.tipo_texto])
   const fin = verCierre && cierre
   return (
     <div className="lg:-mt-(--arriba) lg:-mb-10">
+      {foto.entrada}
       <header className="flex min-h-19 flex-wrap items-center gap-x-6 gap-y-1 pb-2 lg:py-2">
         <div className="flex min-w-0 flex-[1_1_18rem] items-center gap-2">
           <Button asChild variant="ghost" size="icon" className="-ml-2.5"><Link to="/practicas" aria-label="Salir de la práctica"><X className="size-6.5" /></Link></Button>
-          <h1 className="min-w-0 flex-1 text-base font-semibold [font-stretch:100%]">{fin ? 'Práctica terminada' : p.tipo_texto}</h1>
+          <h1 className="min-w-0 flex-1 text-base font-semibold [font-stretch:100%]">{fin ? 'Práctica terminada' : revision ? 'Revisión de tu foto' : p.tipo_texto}</h1>
           {fin ? <CodigoDesempeno codigo={p.desempeno.codigo} className="text-base" /> : <span className={cn(ANCHA, 'text-lg font-extrabold tabular-nums')}>{actual + 1} de {total}</span>}
         </div>
         {!fin && (
@@ -310,15 +357,20 @@ function Vista({ p }: { p: DatosPractica }) {
       {fin
         ? <Cierre c={fin} practica={p} />
         : (
-          <Resolver
-            key={e.id} ejercicio={e} practica={p} alSeguir={seguir} ultimo={Boolean(cierre)}
-            alResponder={(r) => {
-              if (!r.practica) return
-              setCierre(r.practica)
-              celebrar({ insignias: r.practica.insignias })
-              void refrescar('/mi/inicio', '/mi/ruta', '/mi/progreso', '/mi/errores', '/mi/logros', '/mi/lecciones')
-            }}
-          />
+          <>
+            {revision && <RevisionFoto key={revision.url} revision={revision} foto={foto} ejercicio={e} alVolver={volver} />}
+            <div hidden={Boolean(revision)}>
+              <Resolver
+                key={e.id} ejercicio={e} practica={p} foto={foto} alSeguir={seguir} ultimo={Boolean(cierre)}
+                alResponder={(r) => {
+                  if (!r.practica) return
+                  setCierre(r.practica)
+                  celebrar({ insignias: r.practica.insignias })
+                  void refrescar('/mi/inicio', '/mi/ruta', '/mi/progreso', '/mi/errores', '/mi/logros', '/mi/lecciones')
+                }}
+              />
+            </div>
+          </>
         )}
     </div>
   )

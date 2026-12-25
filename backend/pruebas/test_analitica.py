@@ -1,17 +1,24 @@
 """Estadística contra valores conocidos, reportes y exportación anonimizada."""
 import csv
+import re
 import zipfile
+from datetime import date, timedelta
 from io import BytesIO, StringIO
 
 import pytest
+from django.utils import timezone
 from openpyxl import load_workbook
 from pypdf import PdfReader
 
 from analitica import estadistica as est
 from analitica.exportaciones import diccionario
-from aprendizaje.models import Alerta
+from analitica.pdf import _semana
+from aprendizaje.models import Alerta, DominioDesempeno
+from contenidos.models import Desempeno
+from cuentas.models import Usuario
+from nucleo.models import Auditoria
 
-from .conftest import practicar, rendir
+from .conftest import crear_estudiante, practicar, rendir
 
 
 def test_descriptivos_con_valores_conocidos():
@@ -167,3 +174,73 @@ def test_asignacion_se_completa_al_practicar(con_datos, api):
     assert p["tipo"] == "recuperacion"
     practicar(con_datos.ana, "C1.2", 10, "recuperacion")
     assert c.get(f"/api/asignaciones/{a['id']}").json()["completadas"] == 1
+
+
+def test_reporte_de_una_evaluacion(con_datos, otro, api):
+    """Las cifras y filas son las de la página de resultados; quien no rindió sale sin nota."""
+    aplicacion, c = con_datos.aplicacion("postest"), api(con_datos.docente)
+    aplicacion.evaluacion.titulo = "=Examen"
+    aplicacion.evaluacion.save()
+    base = f"/api/aplicaciones/{aplicacion.pk}"
+    pagina = {e["codigo"]: e["intentos"] for e in c.get(f"{base}/resultados").json()}
+    libro = load_workbook(BytesIO(c.get(f"{base}/reporte/xlsx").content))
+    filas = {f[1]: f for f in libro["Resultados"].iter_rows(min_row=2, values_only=True)}
+    ana, luis = con_datos.ana.usuario.username, con_datos.luis.usuario.username
+    assert filas.keys() == pagina.keys() and pagina[luis] == []
+    assert (filas[ana][3], filas[ana][4]) == (pagina[ana][0]["nota"], pagina[ana][0]["porcentaje"])
+    assert filas[luis][3:6] == (None, None, "Sin rendir")
+    resumen = dict(libro["Resumen"].iter_rows(min_row=2, values_only=True))
+    assert resumen["Rindieron"] == "1 de 2" and resumen["Promedio de 20"] == pagina[ana][0]["nota"] and resumen["Evaluación"] == "'=Examen"
+    assert sum(v for k, v in resumen.items() if k.startswith("Estudiantes con nota")) == 1
+    texto = "".join(p.extract_text() for p in PdfReader(BytesIO(c.get(f"{base}/reporte/pdf").content)).pages)
+    assert "1 de 2" in texto and "Sin rendir" in texto and str(con_datos.ana) in texto
+    assert Auditoria.objects.filter(accion="reporte.evaluacion", usuario=con_datos.docente).count() == 2
+    assert c.get(f"{base}/reporte/doc").status_code == 400
+    assert api(otro.docente).get(f"{base}/reporte/pdf").status_code == 404 and api(con_datos.ana.usuario).get(f"{base}/reporte/pdf").status_code == 403
+
+
+def test_reporte_de_una_evaluacion_que_nadie_rindio(colegio, api):
+    base = f"/api/aplicaciones/{colegio.aplicacion('retencion').pk}/reporte"
+    resumen = dict(load_workbook(BytesIO(api(colegio.docente).get(f"{base}/xlsx").content))["Resumen"].iter_rows(min_row=2, values_only=True))
+    assert resumen["Rindieron"] == "0 de 2" and resumen["Promedio de 20"] is None and resumen["Nota más baja"] is None
+    assert api(colegio.docente).get(f"{base}/pdf").status_code == 200
+
+
+def test_resumen_semanal_cabe_en_una_hoja_y_usa_hechos_reales(con_datos, otro, api):
+    c, url = api(con_datos.docente), "/api/reportes/resumen-semanal"
+    hoja = lambda **q: PdfReader(BytesIO(c.get(url, q).content)).pages  # noqa: E731
+    texto = " ".join(hoja(seccion=con_datos.seccion.pk)[0].extract_text().split())
+    assert "Acciones para esta semana" in texto or "Tres acciones para esta semana" in texto
+    assert "Es el desempeño más difícil de la sección: 0 % de dominio." in texto and "Uso exclusivo del docente" in texto
+    for q, estado in [({}, 400), ({"seccion": "²"}, 400), ({"seccion": "9" * 30}, 404), ({"seccion": otro.seccion.pk}, 404)]:
+        assert c.get(url, q).status_code == estado, q
+    assert api(con_datos.ana.usuario).get(url, {"seccion": con_datos.seccion.pk}).status_code == 403
+    vacia = con_datos.crear_seccion("B")
+    vacia.docentes.add(con_datos.docente)
+    assert c.get(url, {"seccion": vacia.pk}).status_code == 400
+
+    desempenos = list(Desempeno.objects.all())
+    personas = [crear_estudiante(f"rev{i:02}", vacia) for i in range(35)]
+    DominioDesempeno.objects.bulk_create(DominioDesempeno(estudiante=e, desempeno=d, dominio=20, evidencias=9) for e in personas for d in desempenos)
+    Alerta.objects.create(estudiante=personas[7], tipo="inactividad", referencia="ingreso", motivo="No ingresa desde hace 9 días.", recomendacion="Contactar a su familia.", prioridad=1)
+    paginas = hoja(seccion=vacia.pk)
+    texto = " ".join(paginas[0].extract_text().split())
+    assert len(paginas) == 1 and "Trabaja C1.1 con 35 estudiantes." in texto
+    faltan = int(re.search(r"Faltan (\d+) estudiantes que no caben", texto)[1])
+    assert len(set(re.findall(r"Rev\d\d Prueba", texto.split("Quiénes necesitan apoyo")[1]))) == 35 - faltan
+    assert "9 días" not in texto, "los días sin ingresar se cuentan hoy, no cuando se creó la alerta"
+
+    otra = con_datos.crear_seccion("C")
+    otra.docentes.add(con_datos.docente)
+    eva = crear_estudiante("eva", otra)
+    Usuario.objects.filter(pk=eva.usuario_id).update(date_joined=timezone.now() - timedelta(days=60))
+    assert "Contacta a Eva Prueba." in hoja(seccion=otra.pk)[0].extract_text()
+    Usuario.objects.filter(pk=eva.usuario_id).update(last_login=timezone.now())
+    assert "Contacta a Eva" not in hoja(seccion=otra.pk)[0].extract_text(), "ya volvió a ingresar, aunque su alerta siga abierta"
+
+
+def test_semana_de_lunes_a_viernes():
+    semana = lambda *f: _semana(date(*f))  # noqa: E731
+    assert semana(2026, 12, 20) == "Del 14 al 18 de diciembre de 2026", "el domingo aún es de la semana que termina"
+    assert semana(2026, 7, 1) == "Del 29 de junio al 3 de julio de 2026"
+    assert semana(2026, 12, 30) == "Del 28 de diciembre de 2026 al 1 de enero de 2027"

@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 
-import { celdas, filasTejidas } from './telares'
+import { celdas, filasTejidas, tela } from './telares'
 
 test('la tela crece con el porcentaje', () => {
   expect([null, 0, 1, 46, 58, 64, 72, 100].map((v) => filasTejidas(v, 24))).toEqual([0, 0, 1, 11, 14, 15, 17, 24])
@@ -15,4 +15,9 @@ test('los motivos coinciden con el diseño', () => {
   expect(fila('C4', 1)).toEqual([0, 1, 2, 4, 5, 6, 8, 9, 10, 12])
   expect(fila('C4', 4)).toEqual([4, 5, 6, 8, 9, 10])
   expect(fila('C4', 8)).toEqual([])
+})
+
+test('una tela repite su motivo hasta cubrir el ancho', () => {
+  expect(tela('C3', 2, 1, 13, 26)).toContain('M130 10h10v10h-10z')
+  expect(tela('C3', 2, 1, 13, 26).split('M')).toHaveLength(27)
 })

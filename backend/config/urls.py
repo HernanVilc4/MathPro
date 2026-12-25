@@ -51,6 +51,7 @@ api = [
     path("investigacion/diccionario", personal.ver_diccionario),
     path("investigacion/exportar/<str:formato>", personal.exportar_investigacion),
     path("reportes/grupal/<str:formato>", personal.reporte_grupal),
+    path("reportes/resumen-semanal", personal.reporte_semanal),
     path("reportes/individual/<int:pk>", personal.reporte_individual),
     path("parametros", personal.ver_parametros),
     # Estudiante

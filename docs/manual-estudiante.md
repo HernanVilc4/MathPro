@@ -4,7 +4,7 @@
 
 1. Abre la dirección que te dio tu docente y escribe tu usuario y tu contraseña temporal.
 2. Crea una contraseña propia de 8 caracteres o más. No la compartas.
-3. Haz el **examen diagnóstico**: 40 preguntas para saber por dónde empezar. No necesitas estudiar antes y no es para ponerte una nota de castigo.
+3. Verás una bienvenida. Toca **Empezar** y haz el **examen diagnóstico**: 40 preguntas para saber por dónde empezar. No necesitas estudiar antes y no es para ponerte una nota de castigo.
 
 ¿Olvidaste tu contraseña? Toca **Olvidé mi contraseña**, escribe tu usuario y avisa a tu docente: te dará una temporal.
 
@@ -28,7 +28,7 @@
 | **Laboratorio matemático** | 20 simuladores para mover, armar y probar. |
 | **Mis errores** | Lo que fallaste, por qué, y los repasos que tocan hoy. |
 | **Evaluaciones** | Exámenes disponibles y resultados. |
-| **Mis logros** | Nivel, insignias, misiones y piezas para tu avatar. |
+| **Mis logros** | Nivel, insignias y cuánto te falta para cada una, misiones y piezas para tu avatar. |
 | **Mi progreso** | Cómo has avanzado y, al final, tu comparación antes y después. |
 | **Mi perfil** | Avatar, tema claro u oscuro y contraseña. |
 
@@ -54,7 +54,7 @@ El botón del tutor explica el tema, da ejemplos, muestra pasos, propone un ejer
 
 ### Revisar la foto de tu procedimiento
 
-Si tu colegio activó el asistente con IA, en cada ejercicio verás **Revisar mi procedimiento con una foto**. Resuelve en tu cuaderno, toma una foto clara solo de esa hoja y te dirá qué hiciste bien, en qué línea está el error y cómo mejorarlo. Mientras no respondas no te dará el resultado. En la evaluación corta aparece después de responder. No cambia tu avance ni tus puntos, y la IA puede equivocarse.
+Si tu colegio activó el asistente con IA, en cada ejercicio verás **Revisar mi procedimiento con una foto**. Resuelve en tu cuaderno, toma una foto clara solo de esa hoja y verás marcado sobre tu foto lo que hiciste bien y dónde está el error, y cómo mejorarlo. A veces la foto aparece sin marcas, solo con la explicación. MathPro no guarda la foto. Mientras no respondas no te dará el resultado. En la evaluación corta aparece después de responder. No cambia tu avance ni tus puntos, y la IA puede equivocarse.
 
 ## Tus datos
 

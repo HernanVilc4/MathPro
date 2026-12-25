@@ -22,6 +22,7 @@ interface Cuenta {
 }
 interface Importacion { creados: { codigo: string; nombre: string; clave_temporal: string }[]; errores: { fila: number; codigo: string; error: string }[] }
 const ROLES = { estudiante: 'Estudiante', docente: 'Docente', administrador: 'Administrador' }
+const SITUACIONES = { activa: 'Activa', inactiva: 'Inactiva', sin_autorizacion: 'Sin autorización' }
 const TAMANO = 25
 
 function ResultadoImportacion({ r, alCerrar }: { r: Importacion; alCerrar: () => void }) {
@@ -86,6 +87,7 @@ export default function Usuarios() {
           <FiltroLista f={f} clave="rol" etiqueta="Rol" opciones={opcionesDe(ROLES)} />
           {yo.institucion === null && <FiltroLista f={f} clave="institucion" etiqueta="Institución" todos="Todas" opciones={instituciones.map((i) => ({ valor: i.id, texto: i.nombre }))} />}
           <FiltroLista f={f} clave="seccion" etiqueta="Sección" todos="Todas" opciones={opcionesSeccion(f.valores.institucion)} />
+          <FiltroLista f={f} clave="situacion" etiqueta="Situación" todos="Todas" opciones={opcionesDe(SITUACIONES)} />
           <form className="flex min-w-56 flex-[3] items-end gap-2" onSubmit={(e) => { e.preventDefault(); f.poner({ buscar: texto.trim() }) }}>
             <Campo etiqueta="Buscar" className="flex-1">{(p) => <Input {...p} type="search" placeholder="Nombre o código" value={texto} onChange={(e) => setTexto(e.target.value)} />}</Campo>
             <Button type="submit" variant="outline" size="icon" aria-label="Buscar"><Search /></Button>

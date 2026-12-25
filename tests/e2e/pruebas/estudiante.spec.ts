@@ -1,3 +1,4 @@
+import { AxeBuilder } from '@axe-core/playwright'
 import { expect, test } from '@playwright/test'
 
 import { como, elegir, ingresar, rendirExamen, responder, SECCION } from './ayuda'
@@ -29,7 +30,21 @@ test('diagnóstico, ruta, lección, práctica y examen final', async ({ browser,
     await page.getByLabel('Contraseña nueva', { exact: true }).fill('Cometa-azul-73')
     await page.getByLabel('Repite la contraseña nueva').fill('Cometa-azul-73')
     await page.getByRole('button', { name: 'Cambiar contraseña' }).click()
-    await expect(page.getByRole('navigation').first()).toBeVisible()
+  })
+
+  await test.step('la bienvenida saluda una sola vez y lleva al diagnóstico', async () => {
+    await expect(page.getByRole('heading', { name: 'Hola, Estudiante' })).toBeVisible()
+    for (const [width, colorScheme] of [[390, 'light'], [1280, 'dark']] as const) {
+      await page.setViewportSize({ width, height: 720 })
+      await page.emulateMedia({ colorScheme })
+      const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze()
+      expect.soft(violations.map((v) => `${v.id} ${v.nodes[0].target}`)).toEqual([])
+      expect.soft(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
+    }
+    await page.getByRole('button', { name: 'Empezar' }).click()
+    await expect(page.getByRole('heading', { level: 1, name: 'Evaluaciones' })).toBeVisible()
+    await page.goto('/')
+    await expect(page.getByRole('link', { name: 'Hacer mi diagnóstico' })).toBeVisible()
   })
 
   await test.step('la ruta espera al diagnóstico', async () => {

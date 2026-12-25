@@ -6,15 +6,15 @@ Después del plan se agregó la **práctica guiada paso a paso**: el estudiante 
 
 También se simplificó el lenguaje de las pantallas del estudiante: «tema» en lugar de «desempeño», «avance» en lugar de «dominio», una frase sencilla por tema en vez de la descripción del currículo (`TEMAS` en `frontend/src/comun/competencias.tsx`), qué significa cada nivel y cada tipo de práctica, y el motivo de cada recomendación dicho con la regla a la vista. El docente conserva sus términos.
 
-Las pantallas existentes de los tres roles siguen el diseño **«Telar»** (rama `rediseno-telar`): una sola página adaptable por pantalla, en claro y oscuro. No cambió ninguna regla pedagógica ni la base de datos. También se agregó la **revisión con IA de la foto del procedimiento**.
+Las pantallas existentes de los tres roles siguen el diseño **«Telar»** (rama `rediseno-telar`): una sola página adaptable por pantalla, en claro y oscuro. No cambió ninguna regla pedagógica ni la base de datos. También se agregaron la **revisión con IA de la foto del procedimiento**, con el error marcado sobre la imagen; los **grupos de apoyo** y el **resumen semanal** del docente; la **bienvenida**, los minutos estimados y el avance de las insignias del estudiante; el **reporte por evaluación**; y los filtros y la exportación de Auditoría.
 
 ## Última verificación
 
 | Prueba | Resultado |
 |---|---|
-| Backend (Pytest con PostgreSQL) | 172 aprobadas |
-| Frontend (Vitest) | 66 aprobadas; TypeScript y ESLint sin errores |
-| Extremo a extremo (Playwright, escritorio y Pixel 7) | 38 aprobadas; 2 omitidas porque cada una aplica a un solo dispositivo |
+| Backend (Pytest con PostgreSQL) | 183 aprobadas |
+| Frontend (Vitest) | 68 aprobadas; TypeScript y ESLint sin errores |
+| Extremo a extremo (Playwright, escritorio y Pixel 7) | 39 aprobadas; 2 omitidas porque cada una aplica a un solo dispositivo |
 | Extremo a extremo en Firefox y WebKit (motor de Safari), escritorio | Antes del rediseño; falta repetirla. Firefox: todas aprobadas. WebKit: todas menos «navegar solo con el teclado», porque Safari no lleva a los enlaces con Tab salvo que se active en sus ajustes o se use Option+Tab |
 | Accesibilidad (axe, WCAG 2 A/AA) | Sin incumplimientos en los tres roles, claro y oscuro |
 | Instalación desde cero con Docker | Correcta, también en modo producción |
@@ -36,39 +36,32 @@ Las pantallas existentes de los tres roles siguen el diseño **«Telar»** (rama
 
 ## Pendiente
 
-### 1. Decidir qué pantallas nuevas del diseño se construyen
+### 1. Pantallas del diseño que aún no existen
 
-El paquete `MathPro-Telar.zip` trae pantallas que la aplicación nunca tuvo. No está en el repositorio: guárdalo, porque contiene las imágenes y las instrucciones.
+El paquete `MathPro-Telar.zip` no está en el repositorio: guárdalo, porque contiene las imágenes y las instrucciones.
 
 | Pantalla | Qué necesita |
 |---|---|
-| Bienvenida (antes de iniciar sesión) | Solo frontend |
-| Diseñar mi manto | Solo frontend, pero el dibujo quedaría en un único dispositivo; para conservarlo hace falta backend |
-| Formar grupos de apoyo (docente) | Solo frontend: los datos ya salen de `/panel` y `POST /asignaciones` acepta varios estudiantes |
-| Ejercicios que se responden tocando (bus, balanza, cubos) | Acordar antes cómo se valida la respuesta en el servidor |
-| Manto de la sección | Backend nuevo |
-| Foto del cuaderno como respuesta y hoja de cálculos | Backend nuevo y cuidar la privacidad de menores. La revisión de fotos actual es otra función |
-| Resumen semanal en A4 | Compararlo antes con los PDF actuales |
+| Diseñar mi manto y manto de la sección | Tablas nuevas para guardar los diseños |
+| Ejercicios que se responden tocando (bus, balanza, cubos) | Tipos de respuesta nuevos que el servidor valide |
 
-### 2. Datos que el diseño muestra y la API no entrega
+### 2. Por decidir
 
-- Estudiante: «lección 3 de 5», minutos estimados, avance de cada insignia y días de estudio en Logros. Algunos textos del servidor todavía dicen «desempeños» en las insignias o muestran nombres internos en el historial (`Laboratorio «fracciones»: reto-1`).
-- Actividades: nivel «según el avance de cada estudiante». La opción aparecía antes, pero el servidor la rechazaba; se quitó hasta decidir si debe existir (`Asignacion.dificultad` no admite vacío).
-- Evaluaciones: reporte PDF o Excel de una sola evaluación.
-- Usuarios: filtro por situación. Auditoría: filtro por fechas y exportación.
+- Nivel «según el avance de cada estudiante» en Actividades: el servidor nunca lo admitió (`Asignacion.dificultad` no acepta vacío), y por eso se quitó la opción.
+- «Sugerencia» para cada grupo de apoyo: el diseño la muestra, pero no hay un texto por desempeño para el docente.
 
-### 3. Detalles por pulir
+### 3. Límites conocidos de lo más reciente
 
-- Si se escribe en Parámetros mientras se está guardando, ese cambio se descarta.
-- Tras confirmar «Nueva clave» y cerrar la ventana, el foco del teclado vuelve al inicio de la página.
-- La lógica para guardar la apariencia está repetida en `comun/Marco.tsx` y `paginas/docente/Espacio.tsx`.
+- Resumen semanal: siempre es una hoja. Si muchos necesitan apoyo, muestra a los primeros y dice cuántos faltan.
+- Grupos de apoyo: avisa si ya hay una actividad abierta mirando solo las 100 asignaciones más recientes.
+- La alerta de inactividad de quien acaba de volver puede seguir en el Panel hasta una hora.
 
 ### 4. Contenido y funciones anteriores
 
 - Validación pedagógica por docentes de preguntas, lecciones, pretest y postest.
 - Mostrar al docente lo que el estudiante hace en cada paso guiado y las revisiones de fotos.
 - Ejercicios por pasos para C2.3 y C4.3.
-- Probar el tutor y la lectura de fotos con un proveedor de IA real.
+- Probar con un proveedor de IA real el tutor, la lectura de fotos y la posición de los recuadros.
 
 ### 5. Entrega
 

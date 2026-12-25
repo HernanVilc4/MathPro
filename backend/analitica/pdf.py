@@ -1,11 +1,13 @@
 """Reportes en PDF con los datos guardados. Colores y niveles coinciden con los de la plataforma."""
+from datetime import timedelta
 from io import BytesIO
 from xml.sax.saxutils import escape
 
 from django.utils import timezone
+from django.utils.formats import date_format
 from reportlab.graphics.charts.barcharts import VerticalBarChart
 from reportlab.graphics.charts.legends import Legend
-from reportlab.graphics.shapes import Drawing, String
+from reportlab.graphics.shapes import Drawing, Rect, String
 from reportlab.lib import colors
 from reportlab.lib.enums import TA_CENTER
 from reportlab.lib.pagesizes import A4, landscape
@@ -97,13 +99,19 @@ def _pie(aviso):
     return dibujar
 
 
-def _documento(historia, titulo, es_demo, pagina=A4):
+def _documento(historia, titulo, es_demo, pagina=A4, portada=None):
     salida = BytesIO()
     doc = SimpleDocTemplate(
         salida, pagesize=pagina, title=titulo, author="MathPro", leftMargin=1.8 * cm, rightMargin=1.8 * cm, topMargin=1.5 * cm, bottomMargin=1.8 * cm
     )
     pie = _pie("Datos ficticios de demostración" if es_demo else "Uso interno de la institución")
-    doc.build(historia, onFirstPage=pie, onLaterPages=pie)
+
+    def primera(lienzo, doc):
+        if portada:
+            portada(lienzo)
+        pie(lienzo, doc)
+
+    doc.build(historia, onFirstPage=primera, onLaterPages=pie)
     return salida.getvalue()
 
 
@@ -233,3 +241,179 @@ def grupal(filas, alcance, es_demo):
         Paragraph("Los datos ausentes no se cuentan como cero. Una mejora observada no demuestra por sí sola que la plataforma la haya causado.", CELDA),
     ]
     return _documento(historia, "Reporte grupal", es_demo, landscape(A4))
+
+
+def evaluacion(titulo, alcance, cifras, intervalos, columnas, filas, es_demo):
+    ancho = A4[0] - 3.6 * cm
+    texto = lambda v: v if isinstance(v, str) else _valor(v)  # noqa: E731
+    historia = [
+        Paragraph(escape(titulo), TITULO), Paragraph(escape(alcance), BASE), Spacer(1, 10),
+        _cifras([(texto(v), t) for t, v in cifras], ancho),
+        Paragraph("Estudiantes por intervalo de nota", SUBTITULO),
+        _tabla([i for i, _ in intervalos], [[n for _, n in intervalos]], [ancho / len(intervalos)] * len(intervalos)),
+        Paragraph("Resultados por estudiante", SUBTITULO),
+        _tabla(columnas, [["" if v is None else texto(v) for v in f] for f in filas], [ancho * p for p in (0.25, 0.16, 0.08, 0.08, 0.12, 0.14, 0.17)]),
+        Spacer(1, 8),
+        Paragraph("Quien no rindió aparece sin nota y no cuenta en el promedio. Si hubo varios intentos, cuenta el primero entregado.", CELDA),
+    ]
+    return _documento(historia, titulo, es_demo)
+
+
+# Una hoja para imprimir: textos más grandes que en los demás reportes y sin fondos.
+TITULO_HOJA = ParagraphStyle("titulo_hoja", TITULO, fontSize=22, leading=27)
+SECCION_HOJA = ParagraphStyle("seccion_hoja", SUBTITULO, fontSize=13, leading=17, spaceBefore=14, textColor=TINTA)
+PIE_HOJA = ParagraphStyle("pie_hoja", BASE, fontSize=7.5, leading=9.5)
+CIFRA_HOJA = ParagraphStyle("cifra_hoja", BASE, fontName="Helvetica-Bold", fontSize=18, leading=22)
+ROMBO = ((2,), (1, 2, 3), (0, 1, 3, 4), (1, 2, 3), (2,))
+VERBOS = {"inactividad": "Contacta a", "asignacion": "Acuerda un nuevo plazo con", "evaluacion": "Programa el examen de"}
+
+
+def _franja(tejidos):
+    """La misma tela de la ruta: una figura por desempeño logrado y, en los demás, hilos por tejer."""
+    paso = A4[0] / len(tejidos)
+    celda = paso / 5.6
+    alto = 7 * celda
+
+    def dibujar(lienzo):
+        lienzo.saveState()
+        lienzo.setFillColor(colors.HexColor("#FFC02E"))
+        lienzo.rect(0, A4[1] - alto, A4[0], alto, stroke=0, fill=1)
+        lienzo.setFillColor(TINTA)
+        lienzo.setStrokeColor(colors.HexColor("#7A5600"))
+        lienzo.setLineWidth(0.9)
+        for i, tejido in enumerate(tejidos):
+            x = i * paso + 0.3 * celda
+            if not tejido:
+                for h in (0.5, 2.5, 4.5):
+                    lienzo.line(x + h * celda, A4[1], x + h * celda, A4[1] - 6 * celda)
+                continue
+            for y, columnas in enumerate(ROMBO):
+                for c in columnas:
+                    lienzo.rect(x + c * celda, A4[1] - (y + 2) * celda, celda, celda, stroke=0, fill=1)
+        lienzo.restoreState()
+
+    return dibujar
+
+
+def _semana(hoy):
+    """«Del 14 al 18 de diciembre de 2026»: de lunes a viernes de la semana de `hoy`."""
+    lunes = hoy - timedelta(days=hoy.weekday())
+    viernes = lunes + timedelta(days=4)
+    inicio = "j" if lunes.month == viernes.month else r"j \d\e F" if lunes.year == viernes.year else r"j \d\e F \d\e Y"
+    return f"Del {date_format(lunes, inicio)} al {date_format(viernes, r'j \d\e F \d\e Y')}"
+
+
+def _alto(elementos, ancho):
+    return sum(e.wrap(ancho, 10_000)[1] + e.getSpaceBefore() + e.getSpaceAfter() for e in elementos)
+
+
+def semanal(filas, alertas, seccion, p):
+    """Hoja para actuar esta semana. `alertas`: las abiertas de la sección, de la más a la menos urgente."""
+    ancho, alto = A4[0] - 3.6 * cm - 12, A4[1] - 3.3 * cm - 12 - 14  # el marco de la página deja 6 puntos por lado; 14, el espacio bajo la franja
+    hoy, institucion = timezone.localdate(), seccion.grado.institucion
+    por_id = {f["id"]: f for f in filas}
+    iniciales = {f["id"]: sorted((v, c) for c, v in f["dominio"].items() if v is not None and v < p["umbral_en_proceso"]) for f in filas}
+    promedios = {c: promedio((f["dominio"].get(c) for f in filas), 1) for c in DESEMPENOS}
+    entero = lambda v: "Sin dato" if v is None else f"{v:.0f} %"  # noqa: E731
+
+    def motivo(a):
+        # El texto de la alerta conserva los días que habían pasado cuando se creó.
+        if a.tipo != "inactividad":
+            return a.motivo
+        ultima = por_id[a.estudiante_id]["ultima_conexion"]
+        return f"No ingresa desde hace {(timezone.now() - ultima).days} días." if ultima else "Aún no ha ingresado a la plataforma."
+
+    acciones, citados = [], set()
+    con_dato = [(v, c) for c, v in promedios.items() if v is not None]
+    if con_dato:
+        valor, c = min(con_dato)
+        n = sum(any(x == c for _, x in bajos) for bajos in iniciales.values())
+        if n or valor < p["umbral_logrado"]:
+            quienes = f"{n} estudiante{'s' if n > 1 else ''}" if n else "toda la sección"
+            acciones.append((f"Trabaja {c} con {quienes}.", f"Es el desempeño más difícil de la sección: {entero(valor)} de dominio."))
+            citados.add(c)
+    urgente = {}
+    for a in alertas:
+        # Quien acaba de volver a ingresar conserva su alerta hasta la próxima revisión, una hora como máximo.
+        if a.tipo != "inactividad" or not por_id[a.estudiante_id]["activo"]:
+            urgente.setdefault(a.estudiante_id, a)
+    for a in list(urgente.values())[: 3 - len(acciones)]:
+        acciones.append((f"{VERBOS.get(a.tipo, 'Conversa con')} {por_id[a.estudiante_id]['nombre']}.", motivo(a)))
+        citados.update(c for c in DESEMPENOS if c in a.motivo)
+
+    def que_hacer(f):
+        a = urgente.get(f["id"])
+        if a:
+            tema = a.desempeno or a.competencia
+            return f"{tema.codigo}: {a.recomendacion}" if tema else a.recomendacion
+        return f"Reforzar {iniciales[f['id']][0][1]}, su desempeño más bajo." if iniciales[f["id"]] else "Revisar su ficha."
+
+    apoyo = sorted((f for f in filas if f["necesita_apoyo"]), key=lambda f: -len(iniciales[f["id"]]))
+    asignadas = sum(f["asignadas"] for f in filas)
+    cifras = [
+        (str(len(apoyo)), "necesitan apoyo"), (str(sum(a.estado == "pendiente" for a in alertas)), "alertas pendientes"),
+        (entero(promedio((f["dominio_promedio"] for f in filas), 1)), "dominio promedio"),
+        (entero(100 * sum(f["asignadas_completas"] for f in filas) / asignadas if asignadas else None), "actividades hechas"),
+    ]
+    tabla_cifras = Table([[[Paragraph(v, CIFRA_HOJA), Paragraph(t, BASE)] for v, t in cifras]], colWidths=[ancho / 4] * 4)
+    tabla_cifras.setStyle(TableStyle([
+        ("LINEABOVE", (0, 0), (-1, 0), 2, TINTA), ("LINEBELOW", (0, 0), (-1, -1), 2, TINTA), ("LEFTPADDING", (0, 0), (-1, -1), 0),
+        ("TOPPADDING", (0, 0), (-1, -1), 8), ("BOTTOMPADDING", (0, 0), (-1, -1), 9),
+    ]))
+    arriba = [
+        Paragraph(f"Resumen semanal, {escape(str(seccion))}", TITULO_HOJA),
+        Paragraph(f"{_semana(hoy)}. {escape(institucion.nombre)}.<br/>Cifras al {date_format(hoy, r'j \d\e F')}, de {len(filas)} estudiantes.", BASE),
+        Spacer(1, 12), tabla_cifras,
+        Paragraph("Tres acciones para esta semana" if len(acciones) == 3 else "Acciones para esta semana", SECCION_HOJA),
+    ]
+    if acciones:
+        lista = Table([[Paragraph(f"<b>{i}</b>", CIFRA_HOJA), Paragraph(f"<b>{escape(que)}</b> {escape(por_que)}", BASE)] for i, (que, por_que) in enumerate(acciones, 1)], colWidths=[24, ancho - 24])
+        lista.setStyle(TableStyle([("VALIGN", (0, 0), (-1, -1), "MIDDLE"), ("LEFTPADDING", (0, 0), (-1, -1), 0), ("TOPPADDING", (0, 0), (-1, -1), 1), ("BOTTOMPADDING", (0, 0), (-1, -1), 5)]))
+        arriba.append(lista)
+    else:
+        arriba.append(Paragraph("Con los datos de hoy no hay nada urgente.", BASE))
+    arriba.append(Paragraph("Quiénes necesitan apoyo", SECCION_HOJA))
+
+    def cuerpo(n):
+        """La hoja con las primeras `n` personas de la tabla."""
+        nombres, partes = set(citados), []
+        if n:
+            datos = [[Paragraph(f"<b>{t}</b>", CELDA) for t in ("Estudiante", "Desempeños en nivel inicial", "Qué hacer", "Hecho")]]
+            for f in apoyo[:n]:
+                codigos, hacer = [c for _, c in iniciales[f["id"]]], que_hacer(f)
+                resto = len(codigos) - 6  # con más, cada persona ocuparía varias líneas: se citan los más bajos
+                codigos = sorted(codigos[:6])
+                nombres.update(codigos, (c for c in DESEMPENOS if c in hacer))
+                casilla = Drawing(13, 13)
+                casilla.add(Rect(1, 1, 11, 11, fillColor=None, strokeColor=TINTA, strokeWidth=1.3))
+                datos.append([
+                    Paragraph(f"<b>{escape(f['nombre'])}</b>", CELDA), Paragraph(", ".join(codigos) + (f" y {resto} más" if resto > 0 else "") or ("Sin datos" if f["dominio_promedio"] is None else "Ninguno"), CELDA),
+                    Paragraph(escape(hacer), CELDA), casilla,
+                ])
+            tabla = Table(datos, colWidths=[ancho * x for x in (0.24, 0.29, 0.39, 0.08)])
+            tabla.setStyle(TableStyle([
+                ("LINEBELOW", (0, 0), (-1, 0), 2, TINTA), ("LINEBELOW", (0, 1), (-1, -1), 0.6, LINEA), ("VALIGN", (0, 1), (-1, -1), "MIDDLE"),
+                ("LEFTPADDING", (0, 0), (-1, -1), 0), ("RIGHTPADDING", (1, 0), (1, -1), 14), ("TOPPADDING", (0, 0), (-1, -1), 4), ("BOTTOMPADDING", (0, 0), (-1, -1), 4),
+            ]))
+            partes.append(tabla)
+        faltan = len(apoyo) - n
+        if faltan:
+            partes.append(Spacer(1, 4))
+            partes.append(Paragraph(f"<b>{'Falta 1 estudiante' if faltan == 1 else f'Faltan {faltan} estudiantes'} que no caben en esta hoja.</b> Míralos en MathPro: Estudiantes, Necesitan apoyo.", CELDA))
+        elif not apoyo:
+            partes.append(Paragraph("Nadie, con los criterios actuales.", BASE))
+        tejidos = sum(v is not None and v >= p["umbral_logrado"] for v in promedios.values())
+        temas = f"Desempeños: {', '.join(f'{c} {DESEMPENOS[c][1]}' for c in sorted(nombres))}. " if nombres else ""
+        pie = [Spacer(1, 8), Paragraph(escape(f"{temas}Franja: cada figura tejida es un desempeño que la sección tiene en nivel Logrado o más ({tejidos} de {len(DESEMPENOS)}). Uso exclusivo del docente."), PIE_HOJA)]
+        return [*partes, Paragraph("Notas", SECCION_HOJA)], pie
+
+    renglon = 22
+    for n in range(len(apoyo), -1, -1):
+        tabla, pie = cuerpo(n)
+        libre = alto - _alto([*arriba, *tabla, *pie], ancho)
+        if libre >= 2 * renglon:
+            break
+    renglones = Table([[""]] * max(2, int(libre // renglon)), colWidths=[ancho], rowHeights=renglon)
+    renglones.setStyle(TableStyle([("LINEBELOW", (0, 0), (-1, -1), 0.6, LINEA)]))
+    franja = _franja([v is not None and v >= p["umbral_logrado"] for v in promedios.values()])
+    return _documento([Spacer(1, 14), *arriba, *tabla, renglones, *pie], f"Resumen semanal, {seccion}", institucion.es_demo, portada=franja)

@@ -10,7 +10,7 @@ Verás únicamente las secciones que administración te asignó.
 
 ## Seguir a la sección
 
-**Panel** empieza por lo urgente: quién necesita apoyo y las cuatro alertas pendientes más importantes, con su motivo. **Asignar refuerzo** abre la actividad ya preparada para ese estudiante y desempeño. Debajo están los niveles, los desempeños más difíciles, el mapa de dominio por estudiante (primero, quienes tienen más desempeños en nivel inicial) y, en **Exámenes y evolución**, el pretest, el postest y la comparación de secciones. Los filtros (sección y competencia arriba; el resto en **Más filtros**) se aplican a todo, también a los reportes **PDF** y **Excel**.
+**Panel** empieza por lo urgente: quién necesita apoyo y las cuatro alertas pendientes más importantes, con su motivo. **Asignar refuerzo** abre la actividad ya preparada para ese estudiante y desempeño. Debajo están los niveles, los desempeños más difíciles, el mapa de dominio por estudiante (primero, quienes tienen más desempeños en nivel inicial) y, en **Exámenes y evolución**, el pretest, el postest y la comparación de secciones. Los filtros (sección y competencia arriba; el resto en **Más filtros**) se aplican a todo, también a los reportes **PDF** y **Excel**. **Resumen semanal** descarga una hoja para imprimir de una sección, con hasta tres acciones, quiénes necesitan apoyo y espacio para notas. Sus cifras son las de ese día.
 
 **Estudiantes** lista el avance de cada uno. El filtro **Mostrar → Necesitan apoyo** reduce la lista. Al abrir un nombre ves su **ficha**:
 
@@ -26,7 +26,11 @@ Verás únicamente las secciones que administración te asignó.
 
 ## Asignar actividades
 
-En **Actividades**, el formulario de asignación está junto a la lista: elige la sección, si es lección, práctica o recuperación, el desempeño, el nivel y la fecha límite. Para asignar a un solo estudiante, usa **Asignar refuerzo** en el panel, en la alerta o en su ficha. Se marca como completada cuando el estudiante la termina en la plataforma.
+En **Actividades**, el formulario de asignación está junto a la lista: elige la sección, si es lección, práctica o recuperación, el desempeño, el nivel y la fecha límite. Para asignar a un solo estudiante, usa **Asignar refuerzo** en el panel, en la alerta o en su ficha.
+
+**Formar grupos de apoyo** (en el Panel y en Actividades) reúne a quienes están en nivel inicial en un mismo desempeño. Elige el grupo, desmarca a quien no corresponda y asigna la misma actividad a todos.
+
+Una actividad se marca como completada cuando el estudiante la termina en la plataforma.
 
 ## Evaluaciones
 
@@ -35,7 +39,7 @@ En **Actividades**, el formulario de asignación está junto a la lista: elige l
 | Crear una evaluación propia | **Evaluaciones → Crear evaluación**, agrega preguntas del banco de práctica o crea otras |
 | Programarla | **Programar**: sección, apertura, cierre, duración e intentos |
 | Abrir el postest | Programadas por sección → marca **Habilitada** en su fila |
-| Ver resultados | **Resultados**, y desde ahí las respuestas de cada estudiante |
+| Ver resultados | **Resultados**, y desde ahí las respuestas de cada estudiante y el reporte de esa evaluación en PDF o Excel |
 | Cambiar una evaluación ya rendida | **Guardar como versión nueva**: las notas anteriores no cambian |
 
 Las preguntas del pretest, postest y retención no aparecen para las evaluaciones propias, para que no se conozcan antes. El postest exige haber rendido el pretest, y la retención, que pasen 15 días desde el postest.

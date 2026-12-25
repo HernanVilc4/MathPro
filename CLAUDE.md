@@ -63,11 +63,11 @@ Patrón: `models.py` → `servicios.py` (lógica) → `vistas.py` (HTTP) → rut
 
 ## Frontend (`frontend/src/`, alias `@/`)
 
-- `App.tsx`: proveedores y elección del espacio según el rol. Las rutas y el menú están en `paginas/estudiante/Espacio.tsx` y `paginas/docente/Espacio.tsx` (este también sirve al administrador, con `paginas/admin/`).
+- `App.tsx`: proveedores y elección del espacio según el rol. Las rutas y el menú están en `paginas/estudiante/Espacio.tsx` y `paginas/docente/Espacio.tsx` (este también sirve al administrador, con `paginas/admin/`). `Bienvenida.tsx` se muestra una vez por equipo a quien tiene pendiente el diagnóstico.
 - `lib/`: `api.ts` (`api.get/post/…`, `ErrorApi`, `descargar`, `consulta`), `datos.ts` (`useDatos(url)`: la clave de caché es la URL; `useAccion` con `refresca: ['/prefijo']`), `formato.ts`, `tipos.ts` (estudiante y comunes), `tiposPersonal.ts`.
-- `comun/`: reutilizar antes de crear. `bloques.tsx` (`Encabezado`, `Portada`, `Panel`, `Indicador`, `Barra`, `Campo`, `Selector`, `useConfirmar`), `Editor.tsx` (formulario en ventana), `estados.tsx` (`Cargando`, `ErrorCarga`, `Vacio`, `Datos`), `Texto.tsx` (negrita, listas, KaTeX), `Respuesta.tsx`, `Solucion.tsx`, `Tutor.tsx`, `RevisarFoto.tsx`, `graficos.tsx`, `evolucion.tsx`, `competencias.tsx` (nombres y frases sencillas en `TEMAS`), `sesion.tsx`, `tiempo.tsx`, `Marco.tsx` (menú, pestañas del teléfono y «Más»; `saludo` = cabecera del Inicio; `solo` = sin menú, para resolver una práctica), `Tejido.tsx` + `telares.ts` (`Banda` de la ruta y `Tejido` por competencia), `Semana.tsx` (días de estudio).
+- `comun/`: reutilizar antes de crear. `bloques.tsx` (`Encabezado`, `Portada`, `Panel`, `Indicador`, `Barra`, `Campo`, `Selector`, `useConfirmar`), `Editor.tsx` (formulario en ventana), `estados.tsx` (`Cargando`, `ErrorCarga`, `Vacio`, `Datos`), `Texto.tsx` (negrita, listas, KaTeX), `Respuesta.tsx`, `Solucion.tsx`, `Tutor.tsx`, `RevisarFoto.tsx`, `graficos.tsx`, `evolucion.tsx`, `competencias.tsx` (nombres y frases sencillas en `TEMAS`), `sesion.tsx`, `tiempo.tsx`, `Marco.tsx` (menú, pestañas del teléfono y «Más»; `saludo` = cabecera del Inicio; `solo` = sin menú, para resolver una práctica), `Tejido.tsx` + `telares.ts` (`Banda` de la ruta y `Tejido` por competencia; `tela()` para franjas), `Semana.tsx` (días de estudio).
 - `paginas/estudiante/Rendir.tsx` dibuja el examen en curso a pantalla completa; su resultado va dentro del `Marco` (`enMarco`).
-- `paginas/docente/comunes.tsx`: filtros (`FiltroSeccion`, `FiltroCompetencia`, `BarraFiltros`…), paginador, tabla, etiquetas, `Prioridad` y listas del personal. `AccionAlerta` (`Alertas.tsx`) la comparten Panel, Alertas y Ficha. El mapa de dominio del panel usa los colores `--nivel-2…4` y los umbrales que envía la API.
+- `paginas/docente/comunes.tsx`: filtros (`FiltroSeccion`, `FiltroCompetencia`, `BarraFiltros`…), paginador, tabla, etiquetas, `Prioridad` y listas del personal. `AccionAlerta` (`Alertas.tsx`) la comparten Panel, Alertas y Ficha. `Grupos.tsx` arma los grupos de apoyo con los datos de `/panel`. El mapa de dominio del panel usa los colores `--nivel-2…4` y los umbrales que envía la API.
 - `visuales/`: dibuja en SVG el JSON `visual` de preguntas y lecciones (`Visual.tsx` elige según `tipo`).
 - `laboratorio/`: 20 simuladores, uno por desempeño. `catalogo.ts` los lista, `cN*.tsx` los define con `simulador({...})` y 3 retos, `MarcoSimulador.tsx` los ejecuta y `Mesa` separa la figura de los controles.
 - `components/ui/`: shadcn. Colores y temas en `index.css` (`--c1`…`--c4`, `exito`, `aviso`, `peligro`, `maiz`, `petroleo`, `cochinilla`, `portada`).
@@ -84,7 +84,7 @@ Los números son valores iniciales, editables en Parámetros. Detalle en `docs/a
 - **Avance de un tema** = 30 % lección + 70 % dominio respecto de Logrado.
 - **Errores**: repasos a 1, 3, 7, 14 y 30 días con un ejercicio equivalente; se superan con 2 aciertos en días distintos.
 - **Postest** exige pretest; **retención**, 15 días después del postest. Cuenta el primer intento. Nota de 0 a 20.
-- **Foto del procedimiento**: solo con IA configurada (`usuario.tutor_ia`); señala el error sin dar el resultado si el ejercicio está abierto. La foto no se guarda; la respuesta queda en `MensajeTutor`. No afecta dominio ni XP.
+- **Foto del procedimiento**: solo con IA configurada (`usuario.tutor_ia`); marca sobre la foto lo correcto y el error, sin dar el resultado si el ejercicio está abierto. La foto no se guarda (se dibuja desde el archivo local); la respuesta queda en `MensajeTutor`. No afecta dominio ni XP.
 - **XP**: una vez por `clave`, máximo 250 al día en prácticas; no afecta notas. Sin clasificaciones entre estudiantes.
 
 ## Reglas que no se deben romper
@@ -112,6 +112,7 @@ Los números son valores iniciales, editables en Parámetros. Detalle en `docs/a
 - `evaluaciones` y `aprendizaje` se necesitan mutuamente: `evaluaciones/servicios.py` importa `aprendizaje` dentro de las funciones para evitar el ciclo.
 - `TEMAS` (frontend) repite `nombre_corto` del catálogo; una prueba del backend comprueba que coincidan.
 - Pytest usa `--reuse-db`: tras cambiar modelos o contenido, ejecutar una vez con `--create-db`.
+- Los números que llegan por la URL se validan con `isdecimal()`: `isdigit()` acepta «²» y `int()` falla.
 - `POSTGRES_PASSWORD` solo se aplica al crear la base.
 - Correr la suite e2e completa contra Vite (:5173) lo tumba a veces, y entonces fallan todas a la vez: usar las imágenes de Docker (:8080).
 
@@ -121,7 +122,7 @@ Las 15 fases del plan están completas, más la práctica guiada paso a paso. Re
 
 - Validación pedagógica por docentes (preguntas, lecciones, pretest y postest).
 - Mostrar al docente lo que el estudiante hace en cada paso guiado (ya se guarda en `EjercicioPractica.pasos`).
-- Rediseño «Telar»: aplicado a todas las pantallas existentes, en la rama `rediseno-telar`. Las pantallas nuevas del diseño (Bienvenida, Manto, Grupos, etc.) y lo demás por hacer están en «Pendiente» de `PROGRESO.md`.
+- Rediseño «Telar»: aplicado a todas las pantallas existentes, en la rama `rediseno-telar`. Las pantallas del diseño que aún no existen (mantos y ejercicios táctiles) y lo demás por hacer están en «Pendiente» de `PROGRESO.md`.
 - C2.3 y C4.3 no tienen ejercicios por pasos.
 - Mostrar al docente las revisiones de fotos.
 - Sin probar: tutor y lectura de fotos con IA real, carga con muchos usuarios y dispositivos físicos.

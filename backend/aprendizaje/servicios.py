@@ -1,5 +1,6 @@
 """Flujo de aprendizaje: ruta, prácticas, dominio, memoria de errores y repasos."""
 from datetime import timedelta
+from math import ceil
 
 from django.db import IntegrityError, transaction
 from django.db.models import Q
@@ -24,6 +25,9 @@ PASOS_LECTURA = ["teoria", "cotidianos", "visuales", "ejemplos", "resumen"]
 PASOS_LECCION = ["teoria", "cotidianos", "visuales", "ejemplos", "actividad", "guiada", "independiente", "corta", "resumen"]
 PASOS_ALTERNATIVA = ["teoria", "visuales", "ejemplos", "guiada", "resumen"]
 TIPOS_QUE_DECIDEN = {Practica.Tipo.INDEPENDIENTE, Practica.Tipo.RECUPERACION, Practica.Tipo.CORTA}
+REPARTOS = {Practica.Tipo.GUIADA: {1: 3}, Practica.Tipo.CORTA: {1: 1, 2: 3, 3: 1}, Practica.Tipo.RETO: {3: 5}}
+# Estimación para orientar, no una medición: 2 minutos por ejercicio, 100 palabras por minuto y 5 minutos de laboratorio.
+MINUTOS_EJERCICIO, PALABRAS_MINUTO, MINUTOS_LABORATORIO = 2, 100, 5
 MENSAJES_ERROR = [
     "Casi. Revisa la pista e inténtalo otra vez.",
     "Equivocarse también es aprender. Mira la pista y prueba de nuevo.",
@@ -130,11 +134,7 @@ def _actualizar_paso(estudiante, dominio, p):
 
 def _componer(estudiante, desempeno, tipo, dificultad, p):
     """Lista de (pregunta, error que se repasa o None)."""
-    reparto = {
-        Practica.Tipo.GUIADA: {1: 3},
-        Practica.Tipo.CORTA: {1: 1, 2: 3, 3: 1},
-        Practica.Tipo.RETO: {3: 5},
-    }.get(tipo) or motor.mezcla(dificultad, int(p["ejercicios_practica"]))
+    reparto = REPARTOS.get(tipo) or motor.mezcla(dificultad, int(p["ejercicios_practica"]))
     seleccion = []
     if tipo == Practica.Tipo.GUIADA:
         seleccion = [(q, None) for q in con_pasos(estudiante, desempeno, 3)]
@@ -169,7 +169,7 @@ def crear_practica(estudiante, desempeno, tipo, dificultad=None, asignacion=None
     dificultad = fija or dificultad or motor.dificultad_recomendada(dominio, p)
     seleccion = _componer(estudiante, desempeno, tipo, dificultad, p)
     if not seleccion:
-        raise Conflicto("No hay ejercicios disponibles para este desempeño. Avisa a tu docente.")
+        raise Conflicto("No hay ejercicios disponibles para este tema. Avisa a tu docente.")
     try:
         with transaction.atomic():
             practica = Practica.objects.create(
@@ -487,6 +487,33 @@ def repasos_para_hoy(estudiante):
 
 def pasos_de(leccion):
     return PASOS_ALTERNATIVA if leccion.es_alternativa else PASOS_LECCION
+
+
+def minutos_leccion(leccion, hechos, p):
+    """Minutos que faltan en la lección, de 5 en 5. Cuenta solo los pasos sin hacer; 0 si está completa."""
+    ejemplos = [t for e in leccion.ejemplos.all() for t in (e.enunciado, *e.pasos, e.respuesta)]
+    textos = {
+        "teoria": [leccion.explicacion], "cotidianos": [leccion.ejemplos_cotidianos], "ejemplos": ejemplos,
+        "visuales": [v.get("texto", "") for v in leccion.visuales], "resumen": [leccion.resumen, leccion.repaso],
+    }
+    ejercicios = {
+        "guiada": sum(REPARTOS[Practica.Tipo.GUIADA].values()), "corta": sum(REPARTOS[Practica.Tipo.CORTA].values()),
+        "independiente": int(p["ejercicios_practica"]),
+    }
+    minutos = 0
+    for paso in set(pasos_de(leccion)) - set(hechos):
+        palabras = sum(len(t.split()) for t in textos.get(paso, ()))
+        minutos += palabras / PALABRAS_MINUTO + MINUTOS_EJERCICIO * ejercicios.get(paso, 0) + MINUTOS_LABORATORIO * (paso == "actividad")
+    return 5 * ceil(minutos / 5)
+
+
+def lugar_leccion(leccion):
+    """Lugar de su tema entre las lecciones publicadas de la competencia: {orden, total}. Vacío si la principal no está publicada."""
+    desempeno = leccion.unidad.desempeno
+    temas = list(Leccion.objects.filter(
+        es_alternativa=False, publicada=True, unidad__desempeno__competencia=desempeno.competencia_id
+    ).values_list("unidad__desempeno", flat=True))
+    return {"orden": temas.index(desempeno.pk) + 1, "total": len(temas)} if desempeno.pk in temas else None
 
 
 @transaction.atomic

@@ -23,6 +23,7 @@ interface Evaluacion {
   motivo: string
   intento: number | null
   nota: number | null
+  rendida: string | null
 }
 
 function MiNota({ e }: { e: Evaluacion }) {
@@ -86,7 +87,7 @@ export default function Evaluaciones() {
                   <li key={e.id} className="flex flex-wrap items-center gap-x-8 gap-y-3.5 border-t-3 border-foreground py-5.5">
                     <div className="min-w-0 flex-[1_1_18rem]">
                       <h2 className="text-[1.3rem] leading-[1.65rem] font-extrabold break-words [font-stretch:100%]">{e.titulo}</h2>
-                      <p className="mt-1 font-semibold">{e.preguntas} preguntas, {e.duracion_min} minutos{e.hasta && `. Hasta el ${fecha(e.hasta, 'hora')}`}</p>
+                      <p className="mt-1 font-semibold">{e.preguntas} preguntas{e.rendida ? `. Lo rendiste el ${fecha(e.rendida)}` : `, ${e.duracion_min} minutos`}{e.hasta && e.estado !== 'completada' && `. Hasta el ${fecha(e.hasta, 'hora')}`}</p>
                       {e.instrucciones && <p className="mt-1 max-w-3xl text-muted-foreground">{e.instrucciones}</p>}
                     </div>
                     <div className="flex flex-wrap items-center gap-x-5 gap-y-3 lg:justify-end">

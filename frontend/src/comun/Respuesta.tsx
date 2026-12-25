@@ -34,7 +34,7 @@ export function Respuesta({ pregunta, valor, alCambiar, bloqueada, descartadas =
   const id = useId()
   if (!pregunta.alternativas.length) {
     return (
-      <div className="grid gap-2">
+      <div data-respuesta className="grid gap-2">
         <label htmlFor={id} className="text-[1.05rem] font-bold">Tu respuesta{pregunta.unidad && <span className="sr-only"> (en {pregunta.unidad})</span>}</label>
         <div className="flex">
           <Input
@@ -51,7 +51,7 @@ export function Respuesta({ pregunta, valor, alCambiar, bloqueada, descartadas =
   }
   const conImagen = pregunta.alternativas.some((a) => a.visual)
   return (
-    <fieldset disabled={bloqueada}>
+    <fieldset data-respuesta disabled={bloqueada}>
       <legend className="mb-3 text-[1.05rem] font-bold">Elige una alternativa</legend>
       <div className={cn('grid gap-3', conImagen && 'sm:grid-cols-2')}>
         {pregunta.alternativas.map((a, i) => {

@@ -8,24 +8,27 @@ import { useDatos } from '@/lib/datos'
 import { fecha, num, plural } from '@/lib/formato'
 import type { Mision } from '@/lib/tipos'
 import { cn } from '@/lib/utils'
-import type { Inicio } from './datos'
 
+interface Avance { lleva: number; meta: number; unidad: string }
 interface DatosLogros {
   nivel: number
   xp: number
   xp_nivel: number
   xp_meta: number
   racha: number
+  dias_semana: boolean[]
   misiones: Mision[]
-  insignias: { codigo: string; nombre: string; descripcion: string; categoria: string; icono: string; fecha: string | null }[]
+  insignias: { codigo: string; nombre: string; descripcion: string; categoria: string; icono: string; fecha: string | null; avance: Avance | null }[]
   movimientos: { puntos: number; motivo: string; fecha: string }[]
 }
 
 const H2 = 'font-heading text-[1.4rem] leading-7 font-extrabold'
 const CIFRA = 'font-heading text-[1.7rem] whitespace-nowrap leading-10 font-black tracking-tight [font-stretch:125%] lg:text-[2.2rem]'
+
+const porConseguir = (a: Avance | null) => (!a ? 'Por conseguir' : a.unidad === 'puntos' ? `Te faltan ${plural(a.meta - a.lleva, 'punto')}` : `Vas en ${a.lleva} de ${a.meta} ${a.unidad}`)
+
 export default function Logros() {
   const consulta = useDatos<DatosLogros>('/mi/logros')
-  const dias = useDatos<Inicio>('/mi/inicio').data?.dias_semana
   return (
     <>
       <Encabezado titulo="Mis logros">Reconocen tu constancia y tu esfuerzo. No cambian tus notas ni se comparan con nadie.</Encabezado>
@@ -42,7 +45,7 @@ export default function Logros() {
               <div className="min-w-0 bg-cochinilla py-5 pr-(--margen) pl-5 lg:pl-8">
                 <p className={CIFRA}>{plural(d.racha, 'día')}</p>
                 <p className="font-semibold">de racha</p>
-                {dias && <div className="mt-2"><Semana dias={dias} /></div>}
+                <div className="mt-2"><Semana dias={d.dias_semana} /></div>
               </div>
             </Portada>
             <div className="grid gap-x-13 gap-y-10 pt-8 lg:grid-cols-[minmax(0,3fr)_minmax(0,5fr)] lg:grid-rows-[auto_1fr]">
@@ -69,7 +72,7 @@ export default function Logros() {
                       <div className="min-w-0 text-[0.95rem] leading-5">
                         <p className="text-[1.05rem] leading-6 font-bold">{i.nombre}</p>
                         <p>{i.descripcion}</p>
-                        <p className={cn('font-bold', i.fecha ? 'text-exito' : 'text-muted-foreground')}>{i.fecha ? `Obtenida el ${fecha(i.fecha)}` : 'Por conseguir'}</p>
+                        <p className={cn('font-bold', i.fecha ? 'text-exito' : 'text-muted-foreground')}>{i.fecha ? `Obtenida el ${fecha(i.fecha)}` : porConseguir(i.avance)}</p>
                       </div>
                     </li>
                   ))}

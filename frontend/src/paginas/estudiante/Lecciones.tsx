@@ -9,6 +9,7 @@ import { Opciones } from '@/laboratorio/controles'
 import { useDatos } from '@/lib/datos'
 import type { Inicio, LeccionResumen } from './datos'
 
+const falta = (l: LeccionResumen) => (l.minutos ? `, ${l.porcentaje ? 'te faltan ' : ''}unos ${l.minutos}\u00a0min` : '')
 const vaEn = (l: LeccionResumen) => (l.completada ? 'Completada' : l.porcentaje ? `Vas en ${l.porcentaje}\u00a0%` : 'Sin empezar')
 const verbo = (l: LeccionResumen) => (l.completada ? 'Repasar' : l.porcentaje ? 'Continuar' : 'Empezar')
 
@@ -60,7 +61,7 @@ export default function Lecciones() {
                         ))}
                       </div>
                       <div className="grid flex-[1_1_9.5rem] gap-1.5">
-                        <p className="flex items-center gap-1.5 text-[0.95rem] font-semibold">{l.completada && <Check className="size-4 text-exito" strokeWidth={3} aria-hidden />}{vaEn(l)}</p>
+                        <p className="flex items-center gap-1.5 text-[0.95rem] font-semibold">{l.completada && <Check className="size-4 text-exito" strokeWidth={3} aria-hidden />}{vaEn(l)}{falta(l)}</p>
                         <Barra valor={l.porcentaje} color={color} etiqueta={`Avance de ${l.titulo}`} className="h-3.5" />
                       </div>
                       <Button asChild variant="outline" className="w-32.5 text-base"><Link to={`/lecciones/${l.id}`}>{verbo(l)}<span className="sr-only"> {l.titulo}</span></Link></Button>

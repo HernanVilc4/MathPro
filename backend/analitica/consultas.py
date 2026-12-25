@@ -1,6 +1,6 @@
 """Conjunto de datos por estudiante. El panel, los reportes y la investigación parten de las mismas filas."""
 from collections import defaultdict
-from datetime import datetime, time, timedelta
+from datetime import MAXYEAR, datetime, time, timedelta
 
 from django.db.models import Count, Q, Sum
 from django.db.models.functions import TruncDate, TruncWeek
@@ -31,13 +31,15 @@ class Filtros:
         self.usuario = request.user
         self.enteros = {c: self._entero(q, c) for c in ("institucion", "grado", "seccion", "periodo", "estudiante")}
         self.desde, self.hasta = self._fecha(q, "desde"), self._fecha(q, "hasta")
+        if self.desde and self.hasta and self.hasta < self.desde:
+            raise ValidationError({"hasta": "La fecha final debe ser igual o posterior a la inicial."})
         self.competencia, self.desempeno = q.get("competencia") or None, q.get("desempeno") or None
         self.nivel, self.grupo = q.get("nivel") or None, q.get("grupo") or None
 
     @staticmethod
     def _entero(q, campo):
         valor = q.get(campo)
-        if valor and not valor.isdigit():
+        if valor and not valor.isdecimal():
             raise ValidationError({campo: "Valor no válido."})
         return int(valor) if valor else None
 
@@ -50,7 +52,7 @@ class Filtros:
             fecha = parse_date(valor)
         except ValueError:
             fecha = None
-        if fecha is None:
+        if fecha is None or fecha.year == MAXYEAR:  # sumarle un día o una semana ya no cabe en el calendario
             raise ValidationError({campo: "Usa el formato AAAA-MM-DD."})
         return fecha
 

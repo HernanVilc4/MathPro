@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState, type ComponentProps, type ReactNode } from 'react'
 import { ArrowLeft, CircleAlert } from 'lucide-react'
+import { flushSync } from 'react-dom'
 import { Link } from 'react-router'
 
 import {
@@ -155,10 +156,20 @@ interface Pregunta { titulo: string; texto: ReactNode; aceptar: string; peligro?
 export function useConfirmar() {
   const [pregunta, setPregunta] = useState<Pregunta | null>(null)
   const ultima = useRef<Pregunta | null>(null)
+  const origen = useRef<Element | null>(null)
   if (pregunta) ultima.current = pregunta
   const p = pregunta ?? ultima.current // el texto se mantiene mientras el diálogo se cierra
+  const confirmar = (nueva: Pregunta) => {
+    origen.current = document.activeElement
+    setPregunta(nueva)
+  }
+  // El foco vuelve ya mismo, sin esperar la animación: si la acción abre otra ventana, esta sabrá a dónde devolverlo.
+  const cerrar = () => {
+    flushSync(() => setPregunta(null))
+    if (origen.current instanceof HTMLElement) origen.current.focus()
+  }
   const dialogo = (
-    <AlertDialog open={pregunta !== null} onOpenChange={(v) => !v && setPregunta(null)}>
+    <AlertDialog open={pregunta !== null} onOpenChange={(v) => !v && cerrar()}>
       <AlertDialogContent>
         <AlertDialogHeader>
           <AlertDialogTitle>{p?.titulo}</AlertDialogTitle>
@@ -166,10 +177,10 @@ export function useConfirmar() {
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogCancel>Cancelar</AlertDialogCancel>
-          <AlertDialogAction variant={p?.peligro ? 'destructive' : 'default'} onClick={() => p?.alAceptar()}>{p?.aceptar}</AlertDialogAction>
+          <AlertDialogAction variant={p?.peligro ? 'destructive' : 'default'} onClick={(e) => { e.preventDefault(); if (pregunta) { cerrar(); pregunta.alAceptar() } }}>{p?.aceptar}</AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>
   )
-  return { confirmar: setPregunta, dialogo }
+  return { confirmar, dialogo }
 }

@@ -2,6 +2,7 @@
 from io import BytesIO
 
 from django.http import HttpResponse
+from openpyxl.cell.cell import ILLEGAL_CHARACTERS_RE
 from openpyxl.styles import Alignment, Font, PatternFill
 from openpyxl.utils import get_column_letter
 
@@ -9,8 +10,11 @@ EXCEL = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 
 
 def texto_seguro(valor):
-    """Evita que una hoja de cálculo ejecute como fórmula un texto escrito por un usuario."""
-    return f"'{valor}" if isinstance(valor, str) and valor[:1] in ("=", "+", "-", "@", "\t", "\r") else valor
+    """Evita que una hoja de cálculo ejecute como fórmula un texto escrito por un usuario, y quita lo que Excel no admite."""
+    if not isinstance(valor, str):
+        return valor
+    valor = ILLEGAL_CHARACTERS_RE.sub("", valor)
+    return f"'{valor}" if valor[:1] in ("=", "+", "-", "@", "\t", "\r") else valor
 
 
 def agregar_hoja(libro, titulo, columnas, filas):

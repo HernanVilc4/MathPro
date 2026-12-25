@@ -1,15 +1,17 @@
 import {
   Award, BookOpen, ChartColumn, ClipboardCheck, Compass, FlaskConical, House, Layers, Map as Mapa, Pencil, RotateCcw, UserRound,
 } from 'lucide-react'
-import { lazy, type ReactNode } from 'react'
-import { Link, Navigate, Route, Routes, useLocation, useMatch } from 'react-router'
+import { lazy, useState, type ReactNode } from 'react'
+import { Link, Navigate, Route, Routes, useLocation, useMatch, useNavigate } from 'react-router'
 
 import { Button } from '@/components/ui/button'
 import { Avatar } from '@/comun/Avatar'
 import { Marco, type Enlace } from '@/comun/Marco'
 import { CargaInicial, ErrorCarga, Vacio } from '@/comun/estados'
+import { useUsuario } from '@/comun/sesion'
 import { Tiempo, useTiempoActivo } from '@/comun/tiempo'
 import { useDatos } from '@/lib/datos'
+import Bienvenida, { bienvenidaVista } from './Bienvenida'
 import Inicio from './Inicio'
 import type { Inicio as DatosInicio } from './datos'
 
@@ -54,6 +56,9 @@ function Puerta({ inicio, children }: { inicio: DatosInicio; children: ReactNode
 
 export default function Espacio() {
   const { pathname } = useLocation()
+  const navegar = useNavigate()
+  const { id } = useUsuario()
+  const [saludar, setSaludar] = useState(() => !bienvenidaVista(id))
   const seccion = pathname.split('/')[1]
   const { data: inicio, error, refetch } = useDatos<DatosInicio>('/mi/inicio')
   if (error) return <ErrorCarga error={error} reintentar={refetch} className="min-h-dvh" />
@@ -62,6 +67,9 @@ export default function Espacio() {
   // El examen lleva su propio contador de tiempo: aquí no debe montarse otro.
   if (seccion === 'rendir') {
     return <Routes><Route path="/rendir/:id" element={<Rendir enMarco={(pagina) => <Paginas inicio={inicio} seccion={seccion}>{pagina}</Paginas>} />} /></Routes>
+  }
+  if (saludar && !seccion && inicio.diagnostico_pendiente && !inicio.intento_en_curso) {
+    return <Bienvenida usuario={id} nombre={inicio.nombre} alEmpezar={() => { setSaludar(false); navegar('/evaluaciones') }} />
   }
   return <Paginas inicio={inicio} seccion={seccion} />
 }

@@ -19,27 +19,28 @@ import { useSesion, useUsuario } from './sesion'
 /** `corto`: aparece en la barra inferior del teléfono; los demás van en «Más». */
 export interface Enlace { a: string; texto: string; icono: LucideIcon; corto?: string; aviso?: number }
 
-const TEMAS = [
-  { valor: 'claro', tema: 'light', texto: 'Claro', icono: Sun },
-  { valor: 'oscuro', tema: 'dark', texto: 'Oscuro', icono: Moon },
-  { valor: 'sistema', tema: 'system', texto: 'Como el equipo', icono: Monitor },
+export const TEMAS = [
+  { valor: 'claro', texto: 'Claro', icono: Sun },
+  { valor: 'oscuro', texto: 'Oscuro', icono: Moon },
+  { valor: 'sistema', texto: 'Como el equipo', icono: Monitor },
 ] as const
+
+/** El proveedor de la sesión aplica el tema en cuanto cambia el usuario guardado. */
+export function elegirTema(tema: Usuario['tema']) {
+  cliente.setQueryData<{ usuario: Usuario }>(['/auth/yo'], (d) => d && { usuario: { ...d.usuario, tema } })
+  api.patch('/auth/preferencias', { tema }).catch(() => {})
+}
 
 /** `texto`: botón ancho con el nombre escrito; si no, solo el icono. */
 function SelectorTema({ texto, className, ...resto }: { texto?: boolean } & ComponentProps<typeof Button>) {
-  const { setTheme, resolvedTheme } = useTheme()
-  const elegir = (t: (typeof TEMAS)[number]) => {
-    setTheme(t.tema)
-    cliente.setQueryData<{ usuario: Usuario }>(['/auth/yo'], (d) => d && { usuario: { ...d.usuario, tema: t.valor } })
-    api.patch('/auth/preferencias', { tema: t.valor }).catch(() => {})
-  }
+  const { resolvedTheme } = useTheme()
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <Button variant="ghost" size={texto ? 'default' : 'icon'} aria-label="Cambiar apariencia" className={className} {...resto}>{resolvedTheme === 'dark' ? <Sun /> : <Moon />}{texto && 'Cambiar apariencia'}</Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="min-w-48">
-        {TEMAS.map((t) => <DropdownMenuItem key={t.valor} onSelect={() => elegir(t)} className="min-h-11 text-base"><t.icono />{t.texto}</DropdownMenuItem>)}
+        {TEMAS.map((t) => <DropdownMenuItem key={t.valor} onSelect={() => elegirTema(t.valor)} className="min-h-11 text-base"><t.icono />{t.texto}</DropdownMenuItem>)}
       </DropdownMenuContent>
     </DropdownMenu>
   )

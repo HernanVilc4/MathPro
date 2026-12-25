@@ -5,6 +5,7 @@ from django.db import transaction
 from django.db.models import Count, Prefetch, Q
 from django.middleware.csrf import get_token
 from django.shortcuts import get_object_or_404
+from django.utils import timezone
 from openpyxl import Workbook
 from rest_framework import viewsets
 from rest_framework.decorators import action
@@ -200,6 +201,11 @@ class SeccionViewSet(AuditoriaMixin, viewsets.ModelViewSet):
 
 # --- Usuarios -------------------------------------------------------------------------------------------------------
 
+SITUACIONES = {
+    "activa": Q(is_active=True), "inactiva": Q(is_active=False), "sin_autorizacion": Q(estudiante__autorizacion_familiar=False),
+}
+
+
 class UsuarioViewSet(AuditoriaMixin, viewsets.ModelViewSet):
     """Administración de cuentas. El personal docente solo puede restablecer la clave de sus estudiantes."""
 
@@ -215,12 +221,16 @@ class UsuarioViewSet(AuditoriaMixin, viewsets.ModelViewSet):
         f = self.request.query_params
         if f.get("rol"):
             consulta = consulta.filter(rol=f["rol"])
-        if f.get("seccion", "").isdigit():
+        if f.get("seccion", "").isdecimal():
             consulta = consulta.filter(
                 estudiante__matriculas__seccion=f["seccion"], estudiante__matriculas__activa=True
             )
-        if f.get("institucion", "").isdigit():
+        if f.get("institucion", "").isdecimal():
             consulta = consulta.filter(institucion=f["institucion"])
+        if f.get("situacion"):
+            if f["situacion"] not in SITUACIONES:
+                raise ValidationError({"situacion": "Elige activa, inactiva o sin autorización."})
+            consulta = consulta.filter(SITUACIONES[f["situacion"]])
         for palabra in f.get("buscar", "").split():
             consulta = consulta.filter(
                 Q(first_name__icontains=palabra) | Q(last_name__icontains=palabra) | Q(username__icontains=palabra)
@@ -292,7 +302,7 @@ class UsuarioViewSet(AuditoriaMixin, viewsets.ModelViewSet):
             return [
                 u.username, u.first_name, u.last_name, u.get_rol_display(), str(u.institucion or ""),
                 str(matricula.seccion) if matricula else "", "Sí" if u.is_active else "No",
-                f"{u.last_login:%d/%m/%Y %H:%M}" if u.last_login else "",
+                f"{timezone.localtime(u.last_login):%d/%m/%Y %H:%M}" if u.last_login else "",
             ]
 
         libro = Workbook()

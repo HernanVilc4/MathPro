@@ -13,21 +13,16 @@ import { api } from '@/lib/api'
 import { useAccion, useDatos } from '@/lib/datos'
 import { DIFICULTADES, fecha, plural } from '@/lib/formato'
 import type { Pagina } from '@/lib/tipos'
-import { opcionesDe } from '@/lib/tiposPersonal'
+import { TIPOS_ACTIVIDAD, opcionesDe, type Asignacion } from '@/lib/tiposPersonal'
 import { Etiqueta, Paginador, useFiltros, useOpcionesDesempeno, useSecciones } from './comunes'
 
-interface Asignacion {
-  id: number; desempeno: string; desempeno_nombre: string; tipo: string; tipo_texto: string; dificultad: number | null; instrucciones: string; vence: string; creada: string; docente: string
-  destinatarios: { estudiante: number; nombre: string; completada: string | null }[]; completadas: number
-}
-const TIPOS = { leccion: 'Lección', practica: 'Práctica', recuperacion: 'Recuperación' }
 const DETALLE: CampoDef[] = [
   { clave: 'dificultad', etiqueta: 'Nivel', tipo: 'lista', opciones: opcionesDe(DIFICULTADES) },
   { clave: 'vence', etiqueta: 'Fecha límite', tipo: 'fechahora' },
   { clave: 'instrucciones', etiqueta: 'Instrucciones', tipo: 'area', opcional: true },
 ]
 
-interface Destino { estudiante?: { id: number; nombre: string }; inicial?: { tipo: keyof typeof TIPOS; desempeno?: string | null } }
+interface Destino { estudiante?: { id: number; nombre: string }; inicial?: { tipo: keyof typeof TIPOS_ACTIVIDAD; desempeno?: string | null } }
 
 /** Sin `estudiante` se asigna a una sección. `alCerrar` solo existe dentro de una ventana. */
 function Formulario({ estudiante, inicial, alCerrar }: Destino & { alCerrar?: () => void }) {
@@ -54,7 +49,7 @@ function Formulario({ estudiante, inicial, alCerrar }: Destino & { alCerrar?: ()
   return (
     <form onSubmit={(e) => { e.preventDefault(); asignar.mutate() }} className="grid gap-3.5">
       {!estudiante && lista('seccion', 'Para', secciones.map((s) => ({ valor: s.id, texto: `Toda la sección ${s.texto}` })))}
-      {lista('tipo', 'Actividad', opcionesDe(TIPOS))}
+      {lista('tipo', 'Actividad', opcionesDe(TIPOS_ACTIVIDAD))}
       {lista('desempeno', 'Desempeño', desempenos)}
       {v.tipo !== 'leccion' && lista('dificultad', 'Nivel', opcionesDe(DIFICULTADES))}
       <Campo etiqueta="Fecha límite" error={errores.vence}>{(p) => <Input {...p} type="datetime-local" required value={v.vence} onChange={(e) => setV({ ...v, vence: e.target.value })} />}</Campo>
@@ -111,7 +106,7 @@ export default function Actividades() {
   })
   return (
     <>
-      <Encabezado titulo="Actividades" acciones={<Button asChild className="xl:hidden"><a href="#asignar">Asignar actividad</a></Button>}>
+      <Encabezado titulo="Actividades" acciones={<><Button asChild className="xl:hidden"><a href="#asignar">Asignar actividad</a></Button><Button variant="outline" asChild><Link to="/actividades/grupos">Formar grupos de apoyo</Link></Button></>}>
         {docente ? 'Lo que asignaste y cuántos lo completaron.' : 'Lo que asignaron los docentes y cuántos lo completaron.'}
       </Encabezado>
       <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">

@@ -15,14 +15,14 @@ class ProveedorNoDisponible(Exception):
     """El tutor responde con el modo por reglas cuando se lanza."""
 
 
-def anthropic(sistema, mensajes):
+def anthropic(sistema, mensajes, esquema=None):
     import anthropic as sdk
 
     cliente = sdk.Anthropic(api_key=settings.TUTOR_API_KEY, timeout=ESPERA, max_retries=1)
     try:
         respuesta = cliente.messages.create(
             model=settings.TUTOR_MODELO or "claude-opus-5-5", max_tokens=MAX_TOKENS, system=sistema, messages=mensajes,
-            output_config={"effort": "low"},
+            output_config={"effort": "low", **({"format": {"type": "json_schema", "schema": esquema}} if esquema else {})},
         )
     except sdk.APIError as e:
         raise ProveedorNoDisponible(type(e).__name__) from e
@@ -42,8 +42,10 @@ def _para_openai(contenido):
     ]
 
 
-def openai(sistema, mensajes):
-    """Cualquier servidor con la API de chat de OpenAI, incluidos los que se ejecutan en la red del colegio."""
+def openai(sistema, mensajes, esquema=None):
+    """Cualquier servidor con la API de chat de OpenAI, incluidos los que se ejecutan en la red del colegio.
+
+    No todos admiten esquemas y algunos rechazan la solicitud: el formato se pide en `sistema` y quien llama lo valida."""
     if not settings.TUTOR_URL.startswith(("https://", "http://")) or not settings.TUTOR_MODELO:
         raise ProveedorNoDisponible("Faltan TUTOR_URL o TUTOR_MODELO")
     mensajes = [{**m, "content": _para_openai(m["content"])} for m in mensajes]
@@ -66,9 +68,9 @@ def configurado():
     return settings.TUTOR_PROVEEDOR in PROVEEDORES and bool(settings.TUTOR_API_KEY or settings.TUTOR_PROVEEDOR == "openai")
 
 
-def consultar(sistema, mensajes):
+def consultar(sistema, mensajes, esquema=None):
     try:
-        texto = PROVEEDORES[settings.TUTOR_PROVEEDOR](sistema, mensajes).strip()
+        texto = PROVEEDORES[settings.TUTOR_PROVEEDOR](sistema, mensajes, esquema).strip()
     except ProveedorNoDisponible as e:
         registro.warning("Proveedor %s no disponible: %s", settings.TUTOR_PROVEEDOR, e)
         raise

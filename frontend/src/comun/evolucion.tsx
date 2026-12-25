@@ -1,4 +1,5 @@
 import { fecha, num, conSigno, porc } from '@/lib/formato'
+import { CATALOGO } from '@/laboratorio/catalogo'
 import type { Comparacion, FilaMatriz, Hecho, Semana } from '@/lib/tipos'
 import { cn } from '@/lib/utils'
 import { Indicador, Panel } from './bloques'
@@ -89,13 +90,21 @@ export function Matriz({ filas, paraEstudiante = false }: { filas: FilaMatriz[];
   )
 }
 
-export function Historial({ hechos }: { hechos: Hecho[] }) {
+const TUTEO: Record<string, string> = { Comenzó: 'Comenzaste', Completó: 'Completaste', Rindió: 'Rendiste', Obtuvo: 'Obtuviste', Ingresó: 'Ingresaste', Cerró: 'Cerraste' }
+
+/** Lo guardado nombra el simulador por su código interno («fracciones», «reto-1») y habla del estudiante en tercera persona. */
+export function describir(texto: string, paraEstudiante = false) {
+  const visible = texto.replace(/^Laboratorio «([\w-]+)»: reto-(\d+)$/, (_, id, n) => `Laboratorio «${CATALOGO.find((s) => s.id === id)?.titulo ?? id}»: actividad ${n}`)
+  return paraEstudiante ? visible.replace(/^\S+/, (v) => TUTEO[v] ?? v) : visible
+}
+
+export function Historial({ hechos, paraEstudiante }: { hechos: Hecho[]; paraEstudiante?: boolean }) {
   if (!hechos.length) return <p className="text-sm text-muted-foreground">Sin actividad registrada.</p>
   return (
     <ol>
       {hechos.map((h, i) => (
         <li key={i} className="flex items-baseline justify-between gap-4 border-t py-3">
-          <span className="min-w-0">{h.descripcion}{h.desempeno && !h.descripcion.includes(h.desempeno) && <span className="text-muted-foreground"> · {h.desempeno}</span>}</span>
+          <span className="min-w-0">{describir(h.descripcion, paraEstudiante)}{h.desempeno && !h.descripcion.includes(h.desempeno) && <span className="text-muted-foreground"> · {h.desempeno}</span>}</span>
           <time dateTime={h.fecha} className="shrink-0 text-[0.95rem] text-muted-foreground">{fecha(h.fecha, 'hora')}</time>
         </li>
       ))}

@@ -9,16 +9,15 @@ import { Datos } from '@/comun/estados'
 import { Opciones } from '@/laboratorio/controles'
 import { useDatos } from '@/lib/datos'
 import { DIFICULTADES, fecha, porc } from '@/lib/formato'
-import type { CodigoC, Desempeno, Practica } from '@/lib/tipos'
+import type { CodigoC, Desempeno } from '@/lib/tipos'
 import { EmpezarPractica } from './acciones'
+import type { Inicio } from './datos'
 
-interface Reciente { id: number; tipo_texto: string; desempeno: Desempeno; dificultad: number; inicio: string; fin: string | null; porcentaje: number | null }
+interface Reciente { id: number; tipo_texto: string; desempeno: Desempeno; dificultad: number; inicio: string; fin: string | null; porcentaje: number | null; hechos: number; total: number; minutos: number }
 
-function AMedias({ id, desempeno }: Reciente) {
-  const { data } = useDatos<Practica>(`/mi/practicas/${id}`)
-  const va = data ? data.ejercicios.findIndex((e) => e.estado === 'pendiente') + 1 : 0
+function AMedias({ id, desempeno, hechos, total, minutos }: Reciente) {
   return (
-    <Toca sobre="Tienes una práctica a medias" titulo={`${desempeno.nombre}${va ? `: vas en el ${va} de ${data!.ejercicios.length}` : ''}`}>
+    <Toca sobre="Tienes una práctica a medias" titulo={`${desempeno.nombre}: vas en el ${hechos + 1} de ${total}`} detalle={`Te faltan unos ${minutos} min.`}>
       <Button asChild size="lg" className={BOTON_PORTADA}><Link to={`/practicas/${id}`}>Seguir práctica <ArrowRight /></Link></Button>
     </Toca>
   )
@@ -29,6 +28,7 @@ export default function Practicas() {
   const [dificultad, setDificultad] = useState(0)
   const desempenos = useDatos<{ codigo: string; nombre_corto: string; descripcion: string; competencia: CodigoC }[]>('/desempenos')
   const recientes = useDatos<Reciente[]>('/mi/practicas', { efimera: true })
+  const minutos = useDatos<Inicio>('/mi/inicio').data?.minutos_practica
   const aMedias = recientes.data?.find((p) => !p.fin)
   return (
     <>
@@ -43,7 +43,7 @@ export default function Practicas() {
               sinTitulo etiqueta="Nivel" valor={dificultad} alCambiar={setDificultad} className="max-sm:[&>div]:grid max-sm:[&>div]:grid-cols-2"
               opciones={[{ valor: 0, texto: 'Según mi avance' }, ...[1, 2, 3].map((n) => ({ valor: n, texto: DIFICULTADES[n] }))]}
             />
-            <p className="text-muted-foreground">{!dificultad && 'La app elige la dificultad por ti. '}Tu avance se mide con tu primera respuesta en cada ejercicio.</p>
+            <p className="text-muted-foreground">{!dificultad && 'La app elige la dificultad por ti. '}{minutos && `Cada práctica toma unos ${minutos} min. `}Tu avance se mide con tu primera respuesta en cada ejercicio.</p>
             <Datos consulta={desempenos}>
               {(filas) => (
                 <ul>

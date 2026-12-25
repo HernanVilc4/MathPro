@@ -112,7 +112,7 @@ function Vista({ d }: { d: DatosProgreso }) {
             </Grafico>
             <section>
               <h2 className={cn(H2, 'mb-3.5')}>Lo último que hiciste</h2>
-              <Historial hechos={todo ? d.historial : ultimos} />
+              <Historial hechos={todo ? d.historial : ultimos} paraEstudiante />
               {d.historial.length > ultimos.length && <Button variant="outline" className="mt-3" aria-expanded={todo} onClick={() => setTodo(!todo)}>{todo ? 'Ver solo lo último' : 'Ver todo el historial'}</Button>}
             </section>
           </div>

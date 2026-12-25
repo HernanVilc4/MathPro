@@ -60,6 +60,12 @@ export interface Alerta {
   observacion: string; atendida_por: string | null; fecha: string; actualizado: string
 }
 
+export interface Asignacion {
+  id: number; desempeno: string; desempeno_nombre: string; tipo: string; tipo_texto: string; dificultad: number | null; instrucciones: string; vence: string; creada: string; docente: string
+  destinatarios: { estudiante: number; nombre: string; completada: string | null }[]; completadas: number
+}
+export const TIPOS_ACTIVIDAD = { leccion: 'Lección', practica: 'Práctica', recuperacion: 'Recuperación' }
+
 export type EstadoRevision = 'pendiente' | 'observado' | 'aprobado'
 export interface AlternativaEdicion { id?: number; texto: string; visual: DatosVisual | null; es_correcta: boolean; tipo_error: string }
 export interface Contenido {
