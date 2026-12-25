@@ -144,6 +144,26 @@
     --nivel-4-texto: #10262b;
 }
 
+/* Colores del plano del ingreso: el cielo cambia con el tema; las telas conservan el contraste con sus rótulos blancos. */
+.plano {
+  --g-cielo: #d3e8e8; --g-tinta: #10262b; --g-petro: #07424d; --g-turq: #2f8c9a; --g-linea1: #3fb2c2; --g-carmin: #a3154a; --g-rosa: #d64b80; --g-linea3: #ff8fb5;
+  --g-naranja: #a34a05; --g-ocre: #cf741f; --g-linea2: #ffac55; --g-tierra: #1f4a20; --g-verde: #4b8236; --g-nieve: #fff;
+}
+.dark .plano {
+  --g-cielo: #0b2a33; --g-tinta: #dcebeb; --g-petro: #07606e; --g-turq: #2b93a3; --g-linea1: #4fc3d4; --g-carmin: #8e1543; --g-rosa: #c0447a; --g-linea3: #f27ba5;
+  --g-naranja: #8a3d04; --g-ocre: #b86519; --g-linea2: #f79c48; --g-tierra: #1d3517; --g-verde: #41702f; --g-nieve: #fff3d6;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .plano .curva { stroke-dasharray: 1; animation: trazar 1.5s ease-out backwards; }
+  .plano .relleno { animation: llenar 0.7s 0.7s ease-out backwards; }
+}
+@keyframes trazar {
+  from { stroke-dashoffset: 1; }
+}
+@keyframes llenar {
+  from { opacity: 0; }
+}
+
 @keyframes tejer {
   from { clip-path: inset(100% 0 0 0); }
   to { clip-path: inset(0); }

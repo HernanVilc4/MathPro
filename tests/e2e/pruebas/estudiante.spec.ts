@@ -29,7 +29,7 @@ test('diagnóstico, ruta, lección, práctica y examen final', async ({ browser,
     await page.getByLabel('Contraseña actual').fill(clave)
     await page.getByLabel('Contraseña nueva', { exact: true }).fill('Cometa-azul-73')
     await page.getByLabel('Repite la contraseña nueva').fill('Cometa-azul-73')
-    await page.getByRole('button', { name: 'Cambiar contraseña' }).click()
+    await page.getByRole('button', { name: 'Guardar y entrar' }).click()
   })
 
   await test.step('la bienvenida saluda una sola vez y lleva al diagnóstico', async () => {

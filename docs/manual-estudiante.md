@@ -50,11 +50,15 @@ Los niveles son los del colegio: **Nivel inicial** (recién empiezas), **En proc
 
 ## El tutor
 
-El botón del tutor explica el tema, da ejemplos, muestra pasos, propone un ejercicio parecido o revisa tu último error. No escribas tu nombre, teléfono ni dirección.
+El botón del tutor explica el tema, da ejemplos, muestra pasos, propone un ejercicio parecido o revisa tu último error. No escribas tu nombre, teléfono ni dirección. En una computadora queda al lado del ejercicio y puedes responder sin cerrarlo.
 
 ### Revisar la foto de tu procedimiento
 
 Si tu colegio activó el asistente con IA, en cada ejercicio verás **Revisar mi procedimiento con una foto**. Resuelve en tu cuaderno, toma una foto clara solo de esa hoja y verás marcado sobre tu foto lo que hiciste bien y dónde está el error, y cómo mejorarlo. A veces la foto aparece sin marcas, solo con la explicación. MathPro no guarda la foto. Mientras no respondas no te dará el resultado. En la evaluación corta aparece después de responder. No cambia tu avance ni tus puntos, y la IA puede equivocarse.
+
+## Revisar una evaluación de tu docente
+
+Al entregarla, toca **Ver mis respuestas**: verás lo que respondiste y, en **Ver procedimiento**, cómo se resuelve cada pregunta. Puedes mostrar solo las que están por revisar o en blanco. Los exámenes diagnóstico, final y de retención no muestran las soluciones.
 
 ## Tus datos
 

@@ -1,10 +1,10 @@
 import { useEffect, useId, useRef, useState, type ComponentProps, type ReactNode } from 'react'
-import { ArrowLeft, CircleAlert } from 'lucide-react'
+import { ArrowLeft, CircleAlert, X } from 'lucide-react'
 import { flushSync } from 'react-dom'
 import { Link } from 'react-router'
 
 import {
-  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
+  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
@@ -151,7 +151,7 @@ export function Selector({ className, ...resto }: ComponentProps<'select'>) {
   )
 }
 
-interface Pregunta { titulo: string; texto: ReactNode; aceptar: string; peligro?: boolean; alAceptar: () => void }
+interface Pregunta { titulo: string; texto: ReactNode; aceptar: string; cancelar?: string; peligro?: boolean; alAceptar: () => void }
 
 export function useConfirmar() {
   const [pregunta, setPregunta] = useState<Pregunta | null>(null)
@@ -170,13 +170,14 @@ export function useConfirmar() {
   }
   const dialogo = (
     <AlertDialog open={pregunta !== null} onOpenChange={(v) => !v && cerrar()}>
-      <AlertDialogContent>
-        <AlertDialogHeader>
-          <AlertDialogTitle>{p?.titulo}</AlertDialogTitle>
-          <AlertDialogDescription asChild><div>{p?.texto}</div></AlertDialogDescription>
-        </AlertDialogHeader>
-        <AlertDialogFooter>
-          <AlertDialogCancel>Cancelar</AlertDialogCancel>
+      <AlertDialogContent className="max-h-[92dvh] gap-0 overflow-y-auto border-3 p-0 data-[size=default]:max-w-[calc(100%-2rem)] data-[size=default]:sm:max-w-130">
+        <div className="flex items-start gap-3 pt-5 pr-3.5 pl-6">
+          <AlertDialogTitle className="mt-1.5 min-w-0 flex-1 text-[1.4rem] leading-7.5">{p?.titulo}</AlertDialogTitle>
+          <AlertDialogCancel variant="ghost" size="icon" aria-label="Cerrar"><X className="size-6" /></AlertDialogCancel>
+        </div>
+        <AlertDialogDescription asChild><div className="px-6 pt-2 pb-5.5 text-[1.05rem] leading-relaxed text-foreground md:text-wrap">{p?.texto}</div></AlertDialogDescription>
+        <AlertDialogFooter className="m-0 bg-transparent px-6 py-4">
+          <AlertDialogCancel>{p?.cancelar ?? 'Cancelar'}</AlertDialogCancel>
           <AlertDialogAction variant={p?.peligro ? 'destructive' : 'default'} onClick={(e) => { e.preventDefault(); if (pregunta) { cerrar(); pregunta.alAceptar() } }}>{p?.aceptar}</AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>

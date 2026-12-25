@@ -12,7 +12,7 @@ import { Visual } from '@/visuales/Visual'
 const cuantas = (g: { correctas: number; incorrectas: number; omitidas: number }) => g.correctas + g.incorrectas + g.omitidas
 const lista = new Intl.ListFormat('es')
 
-function Respuestas({ respuestas, propias }: { respuestas: RespuestaDetalle[]; propias: boolean }) {
+function Respuestas({ respuestas }: { respuestas: RespuestaDetalle[] }) {
   return (
     <ul className="border-t-3 border-foreground">
       {respuestas.map((r) => (
@@ -27,7 +27,7 @@ function Respuestas({ respuestas, propias }: { respuestas: RespuestaDetalle[]; p
             <div className="grid gap-4 pb-5 sm:pl-8">
               {r.visual && <Visual datos={r.visual} />}
               <div>
-                <p className="text-muted-foreground">{propias ? 'Respondiste' : 'Respondió'}</p>
+                <p className="text-muted-foreground">Respondió</p>
                 {r.respondio ? <Texto className="font-semibold">{r.respondio}</Texto> : !r.respondio_visual && <p>Sin respuesta</p>}
                 {r.respondio_visual && <Visual datos={r.respondio_visual} className="justify-items-start" />}
               </div>
@@ -116,10 +116,10 @@ export function VerResultado({ r, nombre, children }: { r: Resultado; nombre?: s
           </div>
         )
         : <div className="mt-7">{acciones}</div>}
-      {r.respuestas && (
+      {nombre && r.respuestas && (
         <section className="mt-8">
           <h2 className="mb-3 text-xl font-extrabold tracking-tight">Respuestas y procedimiento</h2>
-          <Respuestas respuestas={r.respuestas} propias={!nombre} />
+          <Respuestas respuestas={r.respuestas} />
         </section>
       )}
     </>

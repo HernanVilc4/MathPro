@@ -1,3 +1,4 @@
+import { cn } from '@/lib/utils'
 import {
   Award, Box, ChartLine, Compass, Flame, Footprints, Medal, Percent, Pizza, RefreshCcw, Swords, TrendingUp, Trophy, Variable, type LucideIcon,
 } from 'lucide-react'
@@ -33,12 +34,12 @@ const TEJIDOS: Record<string, [string, string]> = {
 const ESPEJO = [0, 1, 2, 3, 4, 5, 5, 4, 3, 2, 1, 0]
 
 /** Es solo un dibujo: escribe siempre al lado si ya se obtuvo. */
-export function TejidoInsignia({ codigo, obtenida }: { codigo: string; obtenida: boolean }) {
+export function TejidoInsignia({ codigo, obtenida, className }: { codigo: string; obtenida: boolean; className?: string }) {
   const [filas, tono] = TEJIDOS[codigo] ?? TEJIDOS['primer-paso']
   const color = obtenida ? `var(--${tono})` : 'var(--border)'
   const celdas = ESPEJO.flatMap((f, y) => ESPEJO.map((c, x) => (parseInt(filas.slice(2 * f, 2 * f + 2), 8) >> (5 - c)) & 1 ? `M${x} ${y}h1v1h-1z` : '')).join('')
   return (
-    <svg viewBox="0 0 12 12" aria-hidden shapeRendering="crispEdges" className="size-18 shrink-0 border-2" style={obtenida ? { background: color, borderColor: color } : { borderColor: 'var(--input)' }}>
+    <svg viewBox="0 0 12 12" aria-hidden shapeRendering="crispEdges" className={cn('size-18 shrink-0 border-2', className)} style={obtenida ? { background: color, borderColor: color } : { borderColor: 'var(--input)' }}>
       <path d={celdas} fill={obtenida ? 'var(--card)' : color} />
     </svg>
   )

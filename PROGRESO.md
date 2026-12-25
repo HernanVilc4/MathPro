@@ -14,7 +14,7 @@ Las pantallas existentes de los tres roles siguen el diseño **«Telar»** (rama
 |---|---|
 | Backend (Pytest con PostgreSQL) | 183 aprobadas |
 | Frontend (Vitest) | 68 aprobadas; TypeScript y ESLint sin errores |
-| Extremo a extremo (Playwright, escritorio y Pixel 7) | 39 aprobadas; 2 omitidas porque cada una aplica a un solo dispositivo |
+| Extremo a extremo (Playwright, escritorio y Pixel 7) | 40 aprobadas; 2 omitidas porque cada una aplica a un solo dispositivo |
 | Extremo a extremo en Firefox y WebKit (motor de Safari), escritorio | Antes del rediseño; falta repetirla. Firefox: todas aprobadas. WebKit: todas menos «navegar solo con el teclado», porque Safari no lleva a los enlaces con Tab salvo que se active en sus ajustes o se use Option+Tab |
 | Accesibilidad (axe, WCAG 2 A/AA) | Sin incumplimientos en los tres roles, claro y oscuro |
 | Instalación desde cero con Docker | Correcta, también en modo producción |
@@ -48,6 +48,7 @@ El paquete `MathPro-Telar.zip` no está en el repositorio: guárdalo, porque con
 ### 2. Por decidir
 
 - Nivel «según el avance de cada estudiante» en Actividades: el servidor nunca lo admitió (`Asignacion.dificultad` no acepta vacío), y por eso se quitó la opción.
+- «Ver mis respuestas» del examen diagnóstico: el diseño la muestra, pero enseñar esas soluciones invalidaría el pretest. Solo existe en las evaluaciones del docente.
 - «Sugerencia» para cada grupo de apoyo: el diseño la muestra, pero no hay un texto por desempeño para el docente.
 
 ### 3. Límites conocidos de lo más reciente

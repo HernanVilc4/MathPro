@@ -1,4 +1,4 @@
-import { ArrowRight, Camera, Check, CircleAlert, Lightbulb, X } from 'lucide-react'
+import { ArrowRight, Camera, Check, CircleAlert, Lightbulb, RotateCcw, X } from 'lucide-react'
 import { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { flushSync } from 'react-dom'
 import { Link, useParams } from 'react-router'
@@ -83,33 +83,39 @@ function Pasos({ ejercicio: e, alCambiar }: { ejercicio: Ejercicio; alCambiar: (
     alTerminar: (r) => { setAviso(r); setValor(''); alCambiar(r.ejercicio) },
   })
   return (
-    <section aria-labelledby={`${id}-titulo`} className="grid gap-3 border-b pb-5">
+    <section aria-labelledby={`${id}-titulo`} className="grid gap-3 border-b-3 border-foreground pb-5">
       <div>
         <h2 id={`${id}-titulo`} className="text-xl font-extrabold tracking-tight">Resuélvelo paso a paso</h2>
-        <p className="mt-1 text-[0.95rem] text-muted-foreground">Calcula cada valor. Si te equivocas dos veces, te lo mostramos y sigues. Puedes responder cuando quieras.</p>
+        <p className="mt-1 text-muted-foreground">Calcula cada valor. Si te equivocas dos veces, te lo mostramos y sigues.</p>
       </div>
       <ol>
         {e.pasos?.map((p, i) => (
-          <li key={i} className="flex gap-3 border-t py-3">
-            <span className={cn('grid size-7 shrink-0 place-items-center bg-muted text-sm font-bold', 'acerto' in p && p.acerto && 'bg-exito text-card', 'acerto' in p && p.acerto === false && 'bg-aviso-suave text-aviso')}>
-              {'acerto' in p && p.acerto ? <Check className="size-4" aria-label={`Paso ${i + 1}, correcto`} /> : i + 1}
-              {'acerto' in p && p.acerto === false && <span className="sr-only">, te lo mostramos</span>}
+          <li key={i} className={cn('flex gap-3 py-3', 'antes' in p ? 'border-3 border-foreground bg-card p-4' : 'border-t')}>
+            <span className={cn('grid size-8 shrink-0 place-items-center bg-muted font-bold', 'acerto' in p && p.acerto && 'bg-exito text-card', 'acerto' in p && p.acerto === false && 'bg-aviso-suave text-aviso')}>
+              <span className="sr-only">Paso </span>{i + 1}
             </span>
             {'antes' in p
               ? (
-                <form onSubmit={(ev) => { ev.preventDefault(); if (valor.trim()) comprobar.mutate() }} className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
-                  <Texto linea>{p.antes}</Texto>
+                <form onSubmit={(ev) => { ev.preventDefault(); if (valor.trim()) comprobar.mutate() }} className="grid min-w-0 flex-1 gap-3">
+                  <Texto linea className="text-[1.05rem] font-bold">{p.antes}</Texto>
+                  <div className="flex flex-wrap items-center gap-2.5">
                   <span className="flex items-center gap-2">
                     <Input
-                      className="w-28 text-lg font-bold tabular-nums" inputMode="text" autoComplete="off" maxLength={40} aria-label={`Valor del paso ${i + 1}`}
+                      className="w-32 text-lg font-bold tabular-nums" inputMode="text" autoComplete="off" maxLength={40} aria-label={`Valor del paso ${i + 1}`}
                       value={valor} onChange={(ev) => setValor(ev.target.value)} disabled={comprobar.isPending} autoFocus={aviso !== null}
                     />
                     {p.despues && <Texto linea>{p.despues}</Texto>}
                   </span>
-                  <Button type="submit" variant="outline" disabled={!valor.trim() || comprobar.isPending}>{comprobar.isPending ? <Girando /> : <Check />} Comprobar paso</Button>
+                  <Button type="submit" className="flex-auto" disabled={!valor.trim() || comprobar.isPending}>{comprobar.isPending && <Girando />} Comprobar paso</Button>
+                  </div>
                 </form>
               )
-              : <Texto className="min-w-0 flex-1">{p.texto}</Texto>}
+              : (
+                <div className="min-w-0 flex-1">
+                  <Texto>{p.texto}</Texto>
+                  {typeof p.acerto === 'boolean' && <p className={cn('text-sm font-bold', p.acerto ? 'text-exito' : 'text-aviso')}>{p.acerto ? 'Correcto' : 'Te lo mostramos'}</p>}
+                </div>
+              )}
           </li>
         ))}
       </ol>
@@ -191,7 +197,9 @@ function Resolver({ ejercicio: e, practica, foto, alResponder, alSeguir, ultimo 
       alCambiar={(v) => { setValor(v); setResultado(null) }}
     />
   )
-  const tema = <div className="mb-3"><p className="font-bold">{codigo} {nombre}</p><p className="text-[0.95rem]">{e.tipo_texto}, {DIFICULTADES[e.dificultad].toLowerCase()}</p></div>
+  const tema = <p className="mb-3 font-bold">{codigo} {nombre}</p>
+  const intentos = e.estado === 'no_resuelto' ? e.intentos.map((i) => i.valor ? (e.unidad && !i.valor.includes(e.unidad) ? `${i.valor} ${e.unidad}` : i.valor) : e.alternativas.find((a) => a.id === i.alternativa)?.texto) : []
+  const enTexto = intentos.length > 0 && intentos.every(Boolean) // las alternativas dibujadas se siguen mostrando
 
   if (acierto && e.solucion) {
     return (
@@ -207,7 +215,7 @@ function Resolver({ ejercicio: e, practica, foto, alResponder, alSeguir, ultimo 
           )}
         ><div className="relative @max-3xl:order-first @max-3xl:h-44"><Tela className="absolute inset-0" /></div></Mitades>
         <section aria-labelledby="repaso" className="grid items-start gap-6 pt-8 lg:pb-10 @3xl:grid-cols-2 @3xl:gap-12">
-          <h2 id="repaso" className="text-2xl font-extrabold tracking-tight @3xl:col-span-2">Así se resuelve</h2>
+          <h2 id="repaso" className="text-2xl font-extrabold tracking-tight @3xl:col-span-2">Repasa el ejercicio</h2>
           <div className="grid gap-5">{tema}<Texto className="text-lg">{e.enunciado}</Texto>{e.visual && <Visual datos={e.visual} />}{respuesta}</div>
           <div className="grid gap-6"><Solucion solucion={e.solucion} /><RevisarFoto foto={foto} /></div>
         </section>
@@ -215,13 +223,14 @@ function Resolver({ ejercicio: e, practica, foto, alResponder, alSeguir, ultimo 
     )
   }
   return (
-    <Mitades portada={<section aria-label="Enunciado" className={PORTADA}>{tema}<Enunciado pregunta={e} /></section>}>
+    <Mitades portada={<section aria-label="Enunciado" className={PORTADA}>{tema}<Enunciado pregunta={e} />{enTexto && <p className="mt-6">{intentos.length > 1 ? 'Tus intentos: ' : 'Tu respuesta: '}{intentos.map((t, i) => <span key={i}>{i > 0 && (i === intentos.length - 1 ? ' y ' : ', ')}<strong><Texto linea>{t!}</Texto></strong></span>)}</p>}</section>}>
       <div className={LADO}>
         {(resultado || (e.pistas.length > 0 && !cerrado)) && (
           <div className="grid gap-0.5 @max-3xl:-mx-(--margen) @max-3xl:-mt-6 @max-3xl:*:px-(--margen)">
             {resultado && (
               <div ref={aviso} tabIndex={-1} role="status" className="bg-aviso-suave p-4.5">
-                <p className="flex items-start gap-2.5 text-lg leading-6 font-bold text-aviso"><CircleAlert className="mt-px size-5.5 shrink-0" aria-hidden />{resultado.mensaje}</p>
+                <p className="flex items-start gap-2.5 text-lg leading-6 font-bold text-aviso">{cerrado ? <><RotateCcw className="mt-px size-5.5 shrink-0" aria-hidden />Lo retomarás después</> : <><CircleAlert className="mt-px size-5.5 shrink-0" aria-hidden />{resultado.mensaje}</>}</p>
+                {cerrado && <p className="mt-1.5">{resultado.mensaje}</p>}
                 {resultado.posible_error && <p className="mt-1.5">Podría ser un {resultado.posible_error.toLowerCase()}. Revisa esa parte.</p>}
               </div>
             )}
@@ -230,7 +239,8 @@ function Resolver({ ejercicio: e, practica, foto, alResponder, alSeguir, ultimo 
         )}
         {e.pasos && !cerrado && <Pasos ejercicio={e} alCambiar={cerrar} />}
         <form onSubmit={(ev) => { ev.preventDefault(); if (respondida(valor)) responder.mutate() }} className="grid gap-5">
-          {respuesta}
+          {!enTexto && respuesta}
+          {e.pasos && !cerrado && <p className="-mt-3 text-[0.95rem] text-muted-foreground">Puedes responder cuando quieras, aunque no termines los pasos.</p>}
           {!cerrado && (
             <div className="grid gap-2.5">
               <Button type="submit" size="lg" className="h-15" disabled={!respondida(valor) || responder.isPending || Boolean(resultado)}>{responder.isPending ? <Girando /> : <Check />} Comprobar</Button>
@@ -289,8 +299,8 @@ function Cierre({ c, practica }: { c: CierrePractica; practica: DatosPractica })
         <div className="grid max-w-105 gap-2.5">
           {accion === 'alternativa' && <Button asChild {...boton(true)}><Link to={`/lecciones?desempeno=${codigo}`}>Ver la otra lección {flecha(true)}</Link></Button>}
           {accion === 'reto' && <EmpezarPractica {...boton(true)} cuerpo={{ desempeno: codigo, tipo: 'reto' }}>Aceptar el reto {flecha(true)}</EmpezarPractica>}
-          {(accion === 'refuerzo' || accion === 'alternativa') && <EmpezarPractica {...boton(accion === 'refuerzo')} cuerpo={{ desempeno: codigo, tipo: 'guiada' }}>Práctica guiada {flecha(accion === 'refuerzo')}</EmpezarPractica>}
           {accion === 'practica' && otra}
+          {(accion === 'refuerzo' || accion === 'alternativa' || accion === 'practica') && <EmpezarPractica {...boton(accion === 'refuerzo')} cuerpo={{ desempeno: codigo, tipo: 'guiada' }}>Práctica guiada {flecha(accion === 'refuerzo')}</EmpezarPractica>}
           <Button asChild {...boton(aRuta)}><Link to="/ruta">Ir a mi ruta {flecha(aRuta)}</Link></Button>
           {accion !== 'practica' && otra}
         </div>
@@ -309,7 +319,10 @@ function Vista({ p }: { p: DatosPractica }) {
   const { revision } = foto
   const pendiente = p.ejercicios.findIndex((x, i) => x.estado === 'pendiente' && i !== actual)
   const seguir = () => {
-    if (cierre) setVerCierre(true)
+    if (cierre) {
+      setVerCierre(true)
+      if (!verCierre) celebrar({ insignias: cierre.insignias })
+    }
     else if (pendiente >= 0) setActual(p.ejercicios.findIndex((x, i) => x.estado === 'pendiente' && i > actual) > 0 ? p.ejercicios.findIndex((x, i) => x.estado === 'pendiente' && i > actual) : pendiente)
     else setActual(Math.min(total - 1, actual + 1))
     const contenido = document.getElementById('contenido')
@@ -324,13 +337,16 @@ function Vista({ p }: { p: DatosPractica }) {
   useEffect(() => { document.title = `${p.tipo_texto} · MathPro` }, [p.tipo_texto])
   const fin = verCierre && cierre
   return (
-    <div className="lg:-mt-(--arriba) lg:-mb-10">
+    <div className="lg:-mt-(--arriba) lg:-mb-10 xl:has-[[data-tutor][data-state=open]]:pr-112">
       {foto.entrada}
       <header className="flex min-h-19 flex-wrap items-center gap-x-6 gap-y-1 pb-2 lg:py-2">
         <div className="flex min-w-0 flex-[1_1_18rem] items-center gap-2">
           <Button asChild variant="ghost" size="icon" className="-ml-2.5"><Link to="/practicas" aria-label="Salir de la práctica"><X className="size-6.5" /></Link></Button>
-          <h1 className="min-w-0 flex-1 text-base font-semibold [font-stretch:100%]">{fin ? 'Práctica terminada' : revision ? 'Revisión de tu foto' : p.tipo_texto}</h1>
-          {fin ? <CodigoDesempeno codigo={p.desempeno.codigo} className="text-base" /> : <span className={cn(ANCHA, 'text-lg font-extrabold tabular-nums')}>{actual + 1} de {total}</span>}
+          <div className="min-w-0 flex-1">
+            <h1 className="text-[1.05rem] leading-5.5 font-bold [font-stretch:100%]">{fin ? 'Práctica terminada' : revision ? 'Revisión de tu foto' : p.tipo_texto}</h1>
+            {!fin && <p className="text-[0.95rem] leading-5 text-muted-foreground">{DIFICULTADES[e.dificultad]}, ejercicio {actual + 1} de {total}</p>}
+          </div>
+          {fin && <CodigoDesempeno codigo={p.desempeno.codigo} className="text-base" />}
         </div>
         {!fin && (
           <ol className="grid flex-[2_1_20rem] auto-cols-fr grid-flow-col gap-1" aria-label={plural(total, 'ejercicio')}>
@@ -365,7 +381,6 @@ function Vista({ p }: { p: DatosPractica }) {
                 alResponder={(r) => {
                   if (!r.practica) return
                   setCierre(r.practica)
-                  celebrar({ insignias: r.practica.insignias })
                   void refrescar('/mi/inicio', '/mi/ruta', '/mi/progreso', '/mi/errores', '/mi/logros', '/mi/lecciones')
                 }}
               />

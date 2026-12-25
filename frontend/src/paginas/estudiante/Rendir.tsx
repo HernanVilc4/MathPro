@@ -9,9 +9,10 @@ import { Barra, useConfirmar } from '@/comun/bloques'
 import { CargaInicial, ErrorCarga, Girando } from '@/comun/estados'
 import { ErrorApi, api } from '@/lib/api'
 import { cliente, refrescar, useAccion, useDatos } from '@/lib/datos'
-import { minutos, plural, reloj } from '@/lib/formato'
+import { minutos, reloj } from '@/lib/formato'
 import type { PreguntaPublica, Resultado } from '@/lib/tipos'
 import { cn } from '@/lib/utils'
+import { MisRespuestas } from './Respuestas'
 import { VerResultado } from './Resultado'
 
 interface PreguntaExamen extends PreguntaPublica { id: number; orden: number; alternativa: number | null; valor: string; marcada: boolean }
@@ -140,13 +141,19 @@ function Examen({ intento, recargar }: { intento: EnCurso; recargar: () => void 
   const pedirEntrega = () => confirmar({
     titulo: '¿Entregar la evaluación?',
     texto: (
-      <div className="grid gap-2">
-        <p>Respondiste {hechas} de {total}.{hechas < total && ` Te ${total - hechas === 1 ? 'falta 1 pregunta' : `faltan ${total - hechas} preguntas`}; las que dejes en blanco no suman.`}</p>
-        {marcadas > 0 && <p>Tienes {plural(marcadas, 'pregunta marcada', 'preguntas marcadas')} para revisar.</p>}
-        <p>Después de entregar no podrás cambiar tus respuestas.</p>
+      <div className="grid gap-4">
+        <dl className="grid grid-cols-3 gap-0.75">
+          {[[hechas, 'respondidas', 'bg-exito-suave'], [total - hechas, 'en blanco', 'bg-muted'], [marcadas, 'marcadas', 'bg-aviso-suave']].map(([n, texto, fondo]) => (
+            <div key={texto} className={cn('flex flex-col-reverse px-3.5 py-3 max-sm:px-2.5', fondo)}>
+              <dt className="text-[0.95rem] leading-5">{texto}</dt>
+              <dd className="font-heading text-[1.75rem] leading-9 font-black [font-stretch:125%]">{n}</dd>
+            </div>
+          ))}
+        </dl>
+        <p>{hechas < total && 'Las que dejes en blanco no suman. '}Después de entregar no podrás cambiar tus respuestas.</p>
       </div>
     ),
-    aceptar: 'Entregar', alAceptar: () => entregar(),
+    aceptar: 'Entregar', cancelar: 'Seguir revisando', alAceptar: () => entregar(),
   })
   const { icono: Nube, texto: textoNube, tono } = GUARDADO[estado]
   const noEsNumero = !p.alternativas.length && actual.valor.trim() !== '' && !/\d/.test(actual.valor)
@@ -215,17 +222,19 @@ function Examen({ intento, recargar }: { intento: EnCurso; recargar: () => void 
 
 /** `enMarco`: dibuja con el menú todo lo que no es un examen en curso. */
 export default function Rendir({ enMarco }: { enMarco: (pagina: ReactNode) => ReactNode }) {
-  const { id } = useParams()
+  const { id, vista } = useParams()
   const ruta = `/mi/intentos/${id}`
   const { data, error, refetch } = useDatos<Estado>(ruta, { efimera: true })
   const recargar = useCallback(() => void cliente.invalidateQueries({ queryKey: [ruta] }), [ruta])
   if (error) return enMarco(<ErrorCarga error={error} reintentar={refetch} />)
   if (!data) return <CargaInicial />
   if (data.en_curso) return <Examen key={data.id} intento={data} recargar={recargar} />
+  if (vista === 'respuestas' && data.respuestas) return enMarco(<MisRespuestas r={data} respuestas={data.respuestas} />)
   return enMarco(
         <VerResultado r={data}>
           {data.tipo === 'pretest' && <Button asChild size="lg"><Link to="/ruta">Ir a mi ruta <ArrowRight /></Link></Button>}
           {(data.tipo === 'postest' || data.tipo === 'retencion') && <Button asChild size="lg"><Link to="/progreso">Ver mi evolución <ArrowRight /></Link></Button>}
+          {data.respuestas && <Button asChild size="lg"><Link to={`/rendir/${data.id}/respuestas`}>Ver mis respuestas <ArrowRight /></Link></Button>}
           <Button asChild size="lg" variant="outline"><Link to="/">Ir al inicio</Link></Button>
         </VerResultado>,
   )

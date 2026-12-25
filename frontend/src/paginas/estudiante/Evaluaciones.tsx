@@ -52,7 +52,7 @@ export default function Evaluaciones() {
         <li>No habrá pistas ni tutor. Ten papel y lápiz a la mano.</li>
       </ul>
     ),
-    aceptar: 'Empezar ahora', alAceptar: () => iniciar.mutate(e.id),
+    aceptar: 'Empezar ahora', cancelar: 'Todavía no', alAceptar: () => iniciar.mutate(e.id),
   })
   const boton = (e: Evaluacion, enPortada = false) => {
     const tamano = enPortada ? { size: 'lg' as const, className: BOTON_PORTADA } : { className: 'px-5 text-base' }

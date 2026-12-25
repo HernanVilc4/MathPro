@@ -1,4 +1,4 @@
-import { ArrowLeft, ArrowRight, MessageCircleQuestion } from 'lucide-react'
+import { ArrowLeft, ArrowRight, MessageCircleQuestion, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 
 import { Button } from '@/components/ui/button'
@@ -71,15 +71,17 @@ function Chat({ desempeno, ejercicio }: { desempeno: Desempeno; ejercicio?: numb
   )
 }
 
+/** Con un ejercicio y pantalla ancha queda al lado, sin tapar ni bloquear la respuesta. */
 export function Tutor({ desempeno, ejercicio }: { desempeno: Desempeno; ejercicio?: number }) {
   const { tutor_activo } = useUsuario()
+  const [alLado, setAlLado] = useState(false)
   if (!tutor_activo) return null
   return (
-    <Sheet>
-      <SheetTrigger asChild><Button variant="outline"><MessageCircleQuestion /> Preguntar al tutor</Button></SheetTrigger>
-      <SheetContent showCloseButton={false} className="gap-0 bg-background text-base data-[side=right]:w-full data-[side=right]:border-l-0 data-[side=right]:sm:max-w-md">
+    <Sheet modal={!alLado} onOpenChange={(abre) => { if (abre) setAlLado(ejercicio !== undefined && matchMedia('(min-width: 80rem)').matches) }}>
+      <SheetTrigger asChild><Button variant="outline" data-tutor><MessageCircleQuestion /> Preguntar al tutor</Button></SheetTrigger>
+      <SheetContent showCloseButton={false} onInteractOutside={(e) => { if (alLado) e.preventDefault() }} className="gap-0 bg-background text-base data-[side=right]:w-full data-[side=right]:border-l-0 data-[side=right]:border-foreground data-[side=right]:sm:max-w-md data-[side=right]:xl:border-l-3">
         <div className="flex items-center gap-2 bg-petroleo px-5 pt-7 pb-3.5 text-white sm:pt-3.5">
-          <SheetClose asChild><Button variant="ghost" size="icon" aria-label="Cerrar el tutor" className="-ml-2.5 hover:bg-white/10 hover:text-white focus-visible:outline-maiz dark:hover:bg-white/10"><ArrowLeft className="size-6.5" /></Button></SheetClose>
+          <SheetClose asChild><Button variant="ghost" size="icon" aria-label="Cerrar el tutor" className={cn('-ml-2.5 hover:bg-white/10 hover:text-white focus-visible:outline-maiz dark:hover:bg-white/10', alLado && 'order-1 -mr-2.5 ml-auto')}>{alLado ? <X className="size-6.5" /> : <ArrowLeft className="size-6.5" />}</Button></SheetClose>
           <div className="min-w-0">
             <SheetTitle className="text-2xl leading-7.5 font-black tracking-tight text-white">Tutor</SheetTitle>
             <SheetDescription className="text-white">{desempeno.codigo} {desempeno.nombre}</SheetDescription>

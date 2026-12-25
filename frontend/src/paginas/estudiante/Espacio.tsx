@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button'
 import { Avatar } from '@/comun/Avatar'
 import { Marco, type Enlace } from '@/comun/Marco'
 import { CargaInicial, ErrorCarga, Vacio } from '@/comun/estados'
+import { Celebraciones } from '@/comun/celebrar'
 import { useUsuario } from '@/comun/sesion'
 import { Tiempo, useTiempoActivo } from '@/comun/tiempo'
 import { useDatos } from '@/lib/datos'
@@ -66,7 +67,7 @@ export default function Espacio() {
 
   // El examen lleva su propio contador de tiempo: aquí no debe montarse otro.
   if (seccion === 'rendir') {
-    return <Routes><Route path="/rendir/:id" element={<Rendir enMarco={(pagina) => <Paginas inicio={inicio} seccion={seccion}>{pagina}</Paginas>} />} /></Routes>
+    return <Routes><Route path="/rendir/:id/:vista?" element={<Rendir enMarco={(pagina) => <Paginas inicio={inicio} seccion={seccion}>{pagina}</Paginas>} />} /></Routes>
   }
   if (saludar && !seccion && inicio.diagnostico_pendiente && !inicio.intento_en_curso) {
     return <Bienvenida usuario={id} nombre={inicio.nombre} alEmpezar={() => { setSaludar(false); navegar('/evaluaciones') }} />
@@ -112,6 +113,7 @@ function Paginas({ inicio, seccion, children }: { inicio: DatosInicio; seccion: 
         <Route path="perfil" element={<Perfil />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>}
+      <Celebraciones />
     </Marco>
   )
 }

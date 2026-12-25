@@ -45,7 +45,7 @@ export function Respuesta({ pregunta, valor, alCambiar, bloqueada, descartadas =
             <span aria-hidden className={cn('grid min-w-16 shrink-0 place-items-center border-2 border-l-0 border-input bg-muted px-3 font-extrabold', pregunta.unidad.length < 3 ? 'text-2xl [font-stretch:125%]' : 'text-base', bloqueada && 'border-dashed text-muted-foreground', correcta === false && 'border-3 border-l-0 border-aviso')}>{pregunta.unidad}</span>
           )}
         </div>
-        <p id={`${id}-ayuda`} className="text-[0.95rem] text-muted-foreground">Escribe un número. También puedes usar fracciones: 3/4 o 1 1/2.</p>
+        <p id={`${id}-ayuda`} className="text-[0.95rem] text-muted-foreground">Escribe un número. También puedes usar fracciones: 3/4 o 1&nbsp;1/2.</p>
       </div>
     )
   }
