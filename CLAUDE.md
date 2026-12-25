@@ -1,0 +1,135 @@
+# MathPro: contexto del proyecto
+
+Plataforma web de aprendizaje adaptativo de Matemática para secundaria (Perú), hecha para una tesis. Diagnostica 4 competencias y 20 desempeños, arma una ruta, enseña, practica y compara pretest con postest. Todo el código, la interfaz y la documentación están **en español**.
+
+## Cómo usar y mantener este archivo
+
+- **Al empezar**: confía en este mapa y no vuelvas a explorar todo el proyecto. Abre solo los archivos que toque la tarea. Si hace falta detalle, lee el documento de `docs/` indicado abajo, no todos.
+- **Al terminar cada cambio**, antes de responder: si algo de aquí dejó de ser cierto (módulo, ruta, modelo, regla, comando, convención, límite), corrígelo en este archivo dentro del mismo cambio. Actualiza también el documento de `docs/` que corresponda y, si cambia el estado, `PROGRESO.md`.
+- **Si hubo cambios fuera de Claude**: `git diff --stat $(git log -1 --format=%h -- CLAUDE.md)` muestra lo que cambió desde la última actualización; revisa solo eso.
+- Mantenlo corto (menos de 200 líneas): se carga en cada sesión. Corrige o reemplaza líneas; no agregues un historial (para eso está git) ni copies código.
+
+## Tecnologías
+
+- **Backend**: Python 3.12, Django 5.2, DRF, PostgreSQL 17, drf-spectacular, openpyxl, reportlab, anthropic (opcional).
+- **Frontend**: React 19, TypeScript, Vite 7, Tailwind 4, shadcn/ui (Radix), TanStack Query, React Router 7, Recharts, Three.js, KaTeX, motion, sonner.
+- **Despliegue**: Docker Compose con `web` (Nginx, 8080), `backend` (Gunicorn) y `db` (5433 en el equipo).
+- **Pruebas**: Pytest, Vitest, Playwright con axe.
+
+## Comandos (PowerShell, desde la raíz)
+
+```powershell
+docker compose up -d --build      # todo en http://localhost:8080; el código va en la imagen: reconstruir tras cambiarlo
+docker compose up -d db           # solo la base, para desarrollar o probar
+cd backend;  .venv\Scripts\python manage.py runserver       # :8000
+cd frontend; npm run dev                                     # :5173, reenvía /api a :8000
+cd backend;  .venv\Scripts\python -m pytest                  # necesita la base; -k C1 filtra por competencia
+cd frontend; npm test; npm run lint; npm run build
+cd tests\e2e; npx playwright test                            # usa la app en :8080 y deja datos «e2e»
+cd backend;  .venv\Scripts\python ..\scripts\documentar_bd.py  # tras cambiar un modelo (y makemigrations)
+```
+
+Comandos propios de `manage.py`: `sembrar_contenido`, `cargar_demo`, `generar_alertas` (diario), `depurar_datos` (mensual).
+Cuentas de demostración: `admin.demo`, `docente.demo`, `docente2.demo`, `estudiante.demo`, `estudiante.nuevo`, `demo02`…`demo29`; la clave es `DEMO_CLAVE` de `.env`.
+
+## Backend (`backend/`)
+
+Patrón: `models.py` → `servicios.py` (lógica) → `vistas.py` (HTTP) → rutas, todas en `config/urls.py` (prefijo `/api`, sin barra final).
+
+| Módulo | Qué contiene |
+|---|---|
+| `config/` | `settings.py` (lee `../.env`), `urls.py` |
+| `nucleo/` | `permisos.py` (`EsAdmin`, `EsDocente`, `EsEstudiante`, `EsPersonal`, `estudiantes_visibles`, `secciones_visibles`, `de_institucion`), `parametros.py` (parámetros editables: `parametro()`, `todos()`), `api.py` (`@endpoint`), `errores.py` (`Conflicto` = 409), `auditoria.py` (`auditar`, `AuditoriaMixin`), `excel.py`, `paginacion.py` |
+| `cuentas/` | Institución, periodo, grado, sección, usuario, estudiante, matrícula. `servicios.py` (claves temporales, matrícula, límite de intentos), `importacion.py` (Excel) |
+| `contenidos/` | `catalogo.py` (4 competencias y 20 desempeños, redacción oficial intocable), `generadores/cN.py` (plantillas de preguntas; marco en `base.py`), `lecciones/cN.py`, `servicios.py` (`crear_version`, `publica`, `solucion`, `calificar`), `numeros.py` (leer y formatear números), `pasos.py` (procedimiento → casillas), `serializadores.py` |
+| `evaluaciones/` | Evaluación, versión, aplicación por sección, intento, respuesta. `servicios.py`: `situacion`, `iniciar`, `guardar_respuesta`, `entregar`, `comparar` |
+| `aprendizaje/` | `motor.py` (reglas puras, sin base), `servicios.py` (ruta, prácticas, dominio, errores, repasos, lecciones, avance), `seleccion.py` (elige ejercicios o genera variantes), `alertas.py`, `gamificacion.py`, `tutor.py` + `proveedores.py`, `tiempo.py`, `vistas_estudiante.py`, `vistas_tutor.py` |
+| `analitica/` | Sin modelos ni entrada en `INSTALLED_APPS`. `consultas.py` (`Filtros`, panel), `ficha.py`, `estadistica.py`, `exportaciones.py` (CSV, SPSS, Excel anónimos), `pdf.py`, `vistas.py` (todo lo del personal: panel, fichas, alertas, asignaciones, reportes, parámetros, auditoría) |
+| `pruebas/` | `conftest.py`: fixtures `colegio`, `otro`, `api(usuario)`; ayudas `rendir()` y `practicar()` |
+
+### Rutas de la API
+
+- `/auth/*`: sesión, clave y preferencias.
+- `/mi/*`: estudiante; siempre sobre quien inició sesión.
+- El resto es del personal: `/panel`, `/estudiantes/{id}/…`, `/preguntas`, `/evaluaciones`, `/aplicaciones`, `/investigacion`, `/reportes`, `/usuarios`, `/parametros`, etc. Lista completa en `docs/api.md`.
+
+### Modelos principales
+
+- `Usuario.rol`: administrador, docente o estudiante. `Usuario` 1–1 `Estudiante` → `Matricula` (una sola activa) → `Seccion` (grado + periodo, varios docentes).
+- `Competencia` → `Desempeno` → `Unidad` → `Leccion` (principal y alternativa) → `EjemploResuelto`.
+- `Pregunta` → `VersionPregunta` (inmutable) → `Alternativa`. Bancos: práctica, pretest, postest, retención, evaluación del docente.
+- `Evaluacion` → `VersionEvaluacion` → `PreguntaEvaluacion`; `AplicacionEvaluacion` (por sección) → `IntentoEvaluacion` → `RespuestaEvaluacion`.
+- Por estudiante: `DominioDesempeno`, `PasoRuta`, `Recomendacion`, `Practica` → `EjercicioPractica` → `IntentoPractica`, `ErrorAprendizaje` → `RepasoProgramado`, `ProgresoLeccion`, `Alerta`, `Asignacion`, `MovimientoXP`, `Logro`, `SesionAprendizaje`, `MensajeTutor`.
+
+## Frontend (`frontend/src/`, alias `@/`)
+
+- `App.tsx`: proveedores y elección del espacio según el rol. Las rutas y el menú están en `paginas/estudiante/Espacio.tsx` y `paginas/docente/Espacio.tsx` (este también sirve al administrador, con `paginas/admin/`).
+- `lib/`: `api.ts` (`api.get/post/…`, `ErrorApi`, `descargar`, `consulta`), `datos.ts` (`useDatos(url)`: la clave de caché es la URL; `useAccion` con `refresca: ['/prefijo']`), `formato.ts`, `tipos.ts` (estudiante y comunes), `tiposPersonal.ts`.
+- `comun/`: reutilizar antes de crear. `bloques.tsx` (`Encabezado`, `Panel`, `Indicador`, `Barra`, `Campo`, `Selector`, `useConfirmar`), `Editor.tsx` (formulario en ventana), `estados.tsx` (`Cargando`, `ErrorCarga`, `Vacio`, `Datos`), `Texto.tsx` (negrita, listas, KaTeX), `Respuesta.tsx`, `Solucion.tsx`, `Tutor.tsx`, `graficos.tsx`, `evolucion.tsx`, `competencias.tsx` (nombres y frases sencillas en `TEMAS`), `sesion.tsx`, `tiempo.tsx`, `Marco.tsx`.
+- `paginas/docente/comunes.tsx`: filtros, paginador, tabla, etiquetas y listas del personal.
+- `visuales/`: dibuja en SVG el JSON `visual` de preguntas y lecciones (`Visual.tsx` elige según `tipo`).
+- `laboratorio/`: 20 simuladores, uno por desempeño. `catalogo.ts` los lista, `cN*.tsx` los define con `simulador({...})` y 3 retos, `MarcoSimulador.tsx` los ejecuta.
+- `components/ui/`: shadcn. Colores y temas en `index.css` (`--c1`…`--c4`, `exito`, `aviso`, `peligro`).
+
+## Reglas de negocio
+
+Los números son valores iniciales, editables en Parámetros. Detalle en `docs/algoritmo-adaptativo.md`.
+
+- **Pretest**: 40 preguntas, 2 por desempeño; al entregarlo se crea la ruta, de menor a mayor porcentaje. Es obligatorio antes de estudiar, y durante un examen no hay lecciones, prácticas ni tutor (`estudiante_habilitado`).
+- **Práctica independiente** (10 ejercicios), según aciertos a la primera: 0–49 % refuerzo, 50–79 % otra práctica, 80–99 % avanza, 100 % reto. Tres desaprobadas seguidas: lección alternativa y alerta. Nunca se bloquea.
+- **Tipos**: guiada (3, no cuenta para el dominio), independiente, corta (5, un intento y sin pistas), repaso, reto (5 avanzados), recuperación. Solo independiente, recuperación y corta generan decisión del motor.
+- **Niveles**: inicial < 50, en proceso < 70, logrado < 85, destacado. Con menos de 5 respuestas es preliminar.
+- **Avance de un tema** = 30 % lección + 70 % dominio respecto de Logrado.
+- **Errores**: repasos a 1, 3, 7, 14 y 30 días con un ejercicio equivalente; se superan con 2 aciertos en días distintos.
+- **Postest** exige pretest; **retención**, 15 días después del postest. Cuenta el primer intento. Nota de 0 a 20.
+- **XP**: una vez por `clave`, máximo 250 al día en prácticas; no afecta notas. Sin clasificaciones entre estudiantes.
+
+## Reglas que no se deben romper
+
+1. El navegador nunca recibe soluciones antes de cerrar el ejercicio o entregar: usar `publica()`; `solucion()` solo después. Las soluciones de los exámenes oficiales solo las ve el personal.
+2. Toda consulta de estudiantes del personal pasa por `estudiantes_visibles` / `secciones_visibles`. Un recurso ajeno responde 404.
+3. Editar una pregunta crea otra versión (`crear_version`); no se modifica una `VersionPregunta`.
+4. `motor.py` se mantiene puro y cada decisión guarda su motivo.
+5. Un dato ausente se muestra vacío, nunca como cero.
+6. La exportación de investigación y el tutor con IA no envían datos personales.
+7. Las plantillas verifican la respuesta por un camino distinto al del cálculo (`docs/guia-contenidos.md`).
+8. Accesibilidad WCAG AA: el color nunca va solo, todo se usa con teclado y en claro y oscuro.
+
+## Convenciones
+
+- Nombres en español; comentarios solo para explicar el porqué. Atajos con límite conocido: `shortcut:`.
+- Errores: `ValidationError` (400) o `Conflicto` (409), con mensajes amables y tuteo.
+- Al estudiante se le dice «tema» y «avance»; al docente, «desempeño» y «dominio».
+- Números: punto decimal, espacio para millares, `S/ 12.50`. `$…$` es KaTeX, nunca dinero.
+- Sin dependencias nuevas si la biblioteca estándar o algo ya instalado lo resuelve.
+
+## Trampas conocidas
+
+- `sembrar_contenido` no actualiza lo ya sembrado: cambiar lecciones o plantillas no altera una base existente. En la demostración hay que recrearla (`docker compose down -v` **borra todos los datos**).
+- `evaluaciones` y `aprendizaje` se necesitan mutuamente: `evaluaciones/servicios.py` importa `aprendizaje` dentro de las funciones para evitar el ciclo.
+- `TEMAS` (frontend) repite `nombre_corto` del catálogo; una prueba del backend comprueba que coincidan.
+- Pytest usa `--reuse-db`: tras cambiar modelos o contenido, ejecutar una vez con `--create-db`.
+- `POSTGRES_PASSWORD` solo se aplica al crear la base.
+
+## Estado y pendientes
+
+Las 15 fases del plan están completas, más la práctica guiada paso a paso. Resultados de pruebas y lista completa de límites en `PROGRESO.md`. Pendiente:
+
+- Validación pedagógica por docentes (preguntas, lecciones, pretest y postest).
+- Mostrar al docente lo que el estudiante hace en cada paso guiado (ya se guarda en `EjercicioPractica.pasos`).
+- C2.3 y C4.3 no tienen ejercicios por pasos.
+- Sin probar: tutor con IA real, carga con muchos usuarios y dispositivos físicos.
+
+## Documentos por tema
+
+| Si la tarea es sobre… | Lee |
+|---|---|
+| Arquitectura, seguridad, decisiones | `docs/arquitectura.md` |
+| Motor, dominio, alertas | `docs/algoritmo-adaptativo.md` |
+| Preguntas, lecciones, figuras `visual` | `docs/guia-contenidos.md` |
+| Endpoints | `docs/api.md` |
+| Campos de tablas (generados, no editar a mano) | `docs/diccionario-datos.md`, `docs/diagrama-er.md` |
+| Variables de entorno, instalación, producción | `docs/configuracion.md`, `docs/instalacion-windows.md`, `docs/despliegue.md` |
+| Pruebas | `docs/plan-pruebas.md` |
+| Requisitos de la tesis | `docs/requisitos.md`, `docs/casos-de-uso.md`, `docs/trazabilidad.md` |
+| Uso por rol | `docs/manual-*.md` |
