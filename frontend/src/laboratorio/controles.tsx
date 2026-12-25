@@ -1,4 +1,4 @@
-import { useId, type ReactNode } from 'react'
+import { useId, type CSSProperties, type ReactNode } from 'react'
 
 import { num } from '@/lib/formato'
 import { cn } from '@/lib/utils'
@@ -29,24 +29,28 @@ export function Deslizador({ etiqueta, valor, min, max, paso = 1, unidad = '', m
   )
 }
 
-export function Opciones<T extends string | number>({ etiqueta, valor, opciones, alCambiar }: {
+/** Una opción entre varias. `color`: el de su competencia. `corto`: texto para el teléfono. `sinTitulo`: el nombre queda solo para lectores de pantalla. */
+export function Opciones<T extends string | number>({ etiqueta, valor, opciones, alCambiar, sinTitulo, className }: {
   etiqueta: string
   valor: T
-  opciones: { valor: T; texto: ReactNode }[]
+  opciones: { valor: T; texto: ReactNode; corto?: string; color?: string }[]
   alCambiar: (v: T) => void
+  sinTitulo?: boolean
+  className?: string
 }) {
   const nombre = useId()
   return (
-    <fieldset className="grid gap-1.5">
-      <legend className="mb-1.5 text-sm">{etiqueta}</legend>
-      <div className="flex flex-wrap gap-1.5">
+    <fieldset className={cn('grid min-w-0', className)}>
+      <legend className={cn('mb-1.5 text-sm font-semibold', sinTitulo && 'sr-only')}>{etiqueta}</legend>
+      <div className={cn('flex flex-wrap gap-2', opciones[0]?.corto && 'max-sm:grid max-sm:auto-cols-fr max-sm:grid-flow-col')}>
         {opciones.map((o) => (
           <label
             key={o.valor}
-            className="cursor-pointer rounded-lg border bg-card px-3 py-1.5 text-sm transition-colors select-none hover:border-ring has-checked:border-primary has-checked:bg-accent has-checked:font-medium has-checked:text-accent-foreground has-focus-visible:ring-3 has-focus-visible:ring-ring/50"
+            style={{ '--tono': o.color ?? 'var(--foreground)' } as CSSProperties}
+            className="flex min-h-(--control) cursor-pointer items-center justify-center border-2 border-(--tono) px-3 py-1 text-center leading-5 font-bold transition-colors select-none not-has-checked:hover:bg-muted has-checked:bg-(--tono) has-checked:text-background has-focus-visible:outline-3 has-focus-visible:outline-offset-3 has-focus-visible:outline-ring"
           >
             <input type="radio" name={nombre} checked={o.valor === valor} onChange={() => alCambiar(o.valor)} className="sr-only" />
-            {o.texto}
+            {o.corto ? <><span aria-hidden className="sm:hidden">{o.corto}</span><span className="max-sm:sr-only">{o.texto}</span></> : o.texto}
           </label>
         ))}
       </div>

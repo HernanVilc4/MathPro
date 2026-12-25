@@ -35,8 +35,23 @@ export function Encabezado({ titulo, children, acciones }: { titulo: string; chi
 
 /** Franja de borde a borde para lo que toca ahora. */
 export function Portada({ className, ...resto }: ComponentProps<'section'>) {
-  return <section className={cn('sangre bg-portada py-6 text-portada-texto', className)} {...resto} />
+  return <section className={cn('sangre bg-portada py-6 text-portada-texto max-lg:[header+&]:-mt-6', className)} {...resto} />
 }
+
+/** Portada corta con lo que toca ahora. `children` es el botón: usa `size="lg"` y la clase `BOTON_PORTADA`. */
+export function Toca({ sobre, titulo, detalle, children }: { sobre: ReactNode; titulo: ReactNode; detalle?: ReactNode; children?: ReactNode }) {
+  return (
+    <Portada className="flex flex-wrap items-center justify-between gap-4 lg:py-7">
+      <div className="min-w-0 flex-[1_1_18rem]">
+        <p className="font-bold">{sobre}</p>
+        <h2 className="mt-1.5 text-[1.55rem] leading-[1.15] font-black tracking-tight break-words lg:text-[2.1rem]">{titulo}</h2>
+        {detalle && <div className="mt-1.5">{detalle}</div>}
+      </div>
+      {children}
+    </Portada>
+  )
+}
+export const BOTON_PORTADA = 'w-full justify-between sm:w-75'
 
 export function Panel({ titulo, accion, children, className, descripcion, ...resto }: {
   titulo?: ReactNode
