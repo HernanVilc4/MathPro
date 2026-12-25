@@ -37,18 +37,18 @@ function Globo({ active, payload, label, unidad, titulo }: {
 }) {
   if (!active || !payload?.length) return null
   return (
-    <div className="rounded-lg border bg-popover px-3 py-2 text-sm text-popover-foreground shadow-md">
+    <div className="border-2 border-foreground bg-popover px-3 py-2 text-sm text-popover-foreground">
       <p className="mb-1 font-medium">{titulo && payload[0].payload ? titulo(payload[0].payload) : label}</p>
       {payload.map((p, i) => (
         <p key={i} className="flex items-center gap-2">
-          <span className="size-2.5 rounded-[3px]" style={{ background: p.color ?? p.fill }} aria-hidden />
+          <span className="size-2.5" style={{ background: p.color ?? p.fill }} aria-hidden />
           {p.name}: <span className="font-medium tabular-nums">{typeof p.value === 'number' ? num(p.value) : '—'}{unidad && ` ${unidad}`}</span>
         </p>
       ))}
     </div>
   )
 }
-const leyenda = <Legend itemSorter={null} iconType="circle" iconSize={9} formatter={(v: string) => <span className="text-sm text-foreground">{v}</span>} />
+const leyenda = <Legend itemSorter={null} iconType="square" iconSize={9} formatter={(v: string) => <span className="text-sm text-foreground">{v}</span>} />
 
 /** Tarjeta de gráfico con su tabla equivalente: los datos no dependen de ver ni de pasar el puntero. */
 export function Grafico({ titulo, descripcion, tabla, children, alto = 280, className, vacio }: {
@@ -67,7 +67,7 @@ export function Grafico({ titulo, descripcion, tabla, children, alto = 280, clas
       accion={!vacio && <Button variant="ghost" size="sm" aria-pressed={verTabla} onClick={() => setVerTabla(!verTabla)}><Table2 /> {verTabla ? 'Ver gráfico' : 'Ver tabla'}</Button>}
     >
       {vacio
-        ? <p className="grid place-items-center rounded-lg bg-muted p-6 text-center text-sm text-muted-foreground" style={{ minHeight: alto / 2 }}>Aún no hay datos para este gráfico.</p>
+        ? <p className="grid place-items-center bg-muted p-6 text-center text-sm text-muted-foreground" style={{ minHeight: alto / 2 }}>Aún no hay datos para este gráfico.</p>
         : verTabla
           ? <TablaSimple {...tabla} />
           : <div style={{ height: alto }} role="img" aria-label={`${titulo}. Los valores están en «Ver tabla».`}><ResponsiveContainer width="100%" height="100%">{children}</ResponsiveContainer></div>}
@@ -97,7 +97,7 @@ export function Columnas({ datos, series, categoria = 'nombre', maximo = 100, un
       <Tooltip cursor={{ fill: 'var(--muted)', opacity: 0.6 }} content={<Globo unidad={unidad} />} />
       {series.length > 1 && leyenda}
       {series.map((s) => (
-        <Bar key={s.clave} dataKey={s.clave} name={s.nombre} fill={s.color} maxBarSize={24} radius={[4, 4, 0, 0]} minPointSize={(v) => (v === 0 ? 2 : 0)}>
+        <Bar key={s.clave} dataKey={s.clave} name={s.nombre} fill={s.color} maxBarSize={24} minPointSize={(v) => (v === 0 ? 2 : 0)}>
           {etiquetas && <LabelList dataKey={s.clave} position="top" fontSize={11} fill="var(--foreground)" formatter={(v: unknown) => (typeof v === 'number' ? num(v, 0) : '')} />}
         </Bar>
       ))}
@@ -167,7 +167,7 @@ export function CeldaCalor({ valor, className, etiqueta }: { valor: number | nul
   return (
     <td
       className={cn('h-9 min-w-10 text-center text-xs tabular-nums', sinDato && 'text-muted-foreground', className)} aria-label={etiqueta} title={etiqueta}
-      style={sinDato ? undefined : { background: `rgb(var(--calor) / ${0.08 + (valor / 100) * (alto ? 0.92 : 0.6)})`, color: alto ? 'var(--primary-foreground)' : undefined }}
+      style={sinDato ? undefined : { background: `rgb(var(--calor) / ${alto ? 0.2 + valor / 125 : 0.08 + valor * 0.0056})`, color: alto ? 'var(--primary-foreground)' : undefined }}
     >
       {sinDato ? '·' : Math.round(valor)}
     </td>

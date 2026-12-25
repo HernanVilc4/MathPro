@@ -95,7 +95,7 @@ function Correlaciones({ d }: { d: DatosInvestigacion }) {
                   <th scope="row" className="pr-3 text-left font-normal whitespace-nowrap">{v.nombre}</th>
                   {valores[i].map((c, j) => (
                     <td
-                      key={j} title={`${v.nombre} y ${variables[j].nombre}: n = ${c.n}`} className="h-9 min-w-16 rounded text-center tabular-nums"
+                      key={j} title={`${v.nombre} y ${variables[j].nombre}: n = ${c.n}`} className="h-9 min-w-16 text-center tabular-nums"
                       style={c.r === null ? undefined : { background: `color-mix(in srgb, ${c.r < 0 ? 'var(--serie-actual)' : 'var(--serie-pos)'} ${Math.round(Math.abs(c.r) * 45)}%, var(--card))` }}
                     >
                       {c.r === null ? '—' : num(c.r, 2)}

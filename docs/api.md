@@ -43,6 +43,7 @@ Siempre actúan sobre quien inició sesión.
 | `GET /mi/lecciones`, `/mi/lecciones/{id}` · `POST /mi/lecciones/{id}/paso` | Lecciones y avance |
 | `GET·POST /mi/practicas` · `GET /mi/practicas/{id}` | Crear y continuar prácticas |
 | `POST /mi/ejercicios/{id}/responder`, `/mi/ejercicios/{id}/pista`, `/mi/ejercicios/{id}/paso` | Resolver; `paso` comprueba el valor intermedio que toca en la práctica guiada |
+| `POST /mi/ejercicios/{id}/foto` | Revisa con IA la foto del procedimiento (formulario, campo `foto`); 409 si no hay IA configurada |
 | `GET /mi/errores` | Errores y repasos |
 | `GET /mi/evaluaciones` · `POST /mi/evaluaciones/{id}/iniciar` | Evaluaciones disponibles |
 | `GET /mi/intentos/{id}` · `POST …/responder`, `…/entregar` | Rendir |
@@ -57,7 +58,7 @@ Limitado a las secciones o a la institución de quien consulta.
 
 | Ruta | Uso |
 |---|---|
-| `/panel` | Indicadores del grupo filtrado |
+| `/panel` | Indicadores del grupo filtrado, las 4 alertas pendientes más urgentes y los umbrales de nivel |
 | `/estudiantes/{id}/ficha`, `/errores`, `/ruta`, `/recomendaciones` | Seguimiento individual |
 | `/alertas`, `/asignaciones`, `/observaciones` | Acompañamiento |
 | `/evaluaciones` + `/actualizar-version`, `/preguntas` | Instrumentos |

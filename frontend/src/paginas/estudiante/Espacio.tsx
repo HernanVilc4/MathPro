@@ -1,5 +1,5 @@
 import {
-  Award, BookOpen, ChartColumn, ClipboardCheck, Compass, FlaskConical, House, Layers, Map as Mapa, Pencil, RefreshCcw, UserRound,
+  Award, BookOpen, ChartColumn, ClipboardCheck, Compass, FlaskConical, House, Layers, Map as Mapa, Pencil, RotateCcw, UserRound,
 } from 'lucide-react'
 import { lazy, type ReactNode } from 'react'
 import { Link, Navigate, Route, Routes, useLocation } from 'react-router'
@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button'
 import { Avatar } from '@/comun/Avatar'
 import { Marco, type Enlace } from '@/comun/Marco'
 import { CargaInicial, ErrorCarga, Vacio } from '@/comun/estados'
-import { TiempoActivo } from '@/comun/tiempo'
+import { Tiempo, useTiempoActivo } from '@/comun/tiempo'
 import { useDatos } from '@/lib/datos'
 import Inicio from './Inicio'
 import type { Inicio as DatosInicio } from './datos'
@@ -59,10 +59,15 @@ export default function Espacio() {
   if (error) return <ErrorCarga error={error} reintentar={refetch} className="min-h-dvh" />
   if (!inicio) return <CargaInicial />
 
-  const contexto = CONTEXTOS[seccion] ?? 'otro'
+  // El examen lleva su propio contador de tiempo: aquí no debe montarse otro.
   if (seccion === 'rendir') {
     return <Routes><Route path="/rendir/:id" element={<Rendir />} /></Routes>
   }
+  return <Paginas inicio={inicio} seccion={seccion} />
+}
+
+function Paginas({ inicio, seccion }: { inicio: DatosInicio; seccion: string }) {
+  const tiempo = <Tiempo {...useTiempoActivo(CONTEXTOS[seccion] ?? 'otro', inicio.minutos_hoy)} meta={inicio.meta_diaria} />
   const enlaces: Enlace[] = [
     { a: '/', texto: 'Inicio', icono: House, corto: 'Inicio' },
     { a: '/ruta', texto: 'Mi ruta de aprendizaje', icono: Mapa, corto: 'Ruta' },
@@ -70,7 +75,7 @@ export default function Espacio() {
     { a: '/lecciones', texto: 'Mis lecciones', icono: BookOpen, corto: 'Lecciones' },
     { a: '/practicas', texto: 'Practiquemos', icono: Pencil, corto: 'Practicar' },
     { a: '/laboratorio', texto: 'Laboratorio matemático', icono: FlaskConical },
-    { a: '/errores', texto: 'Mis errores', icono: RefreshCcw, aviso: inicio.repasos.reduce((t, r) => t + r.cantidad, 0) },
+    { a: '/errores', texto: 'Mis errores', icono: RotateCcw, aviso: inicio.repasos.reduce((t, r) => t + r.cantidad, 0) },
     { a: '/evaluaciones', texto: 'Evaluaciones', icono: ClipboardCheck, aviso: inicio.evaluaciones_pendientes.length },
     { a: '/logros', texto: 'Mis logros', icono: Award },
     { a: '/progreso', texto: 'Mi progreso', icono: ChartColumn },
@@ -79,13 +84,8 @@ export default function Espacio() {
   const con = (pagina: ReactNode) => <Puerta inicio={inicio}>{pagina}</Puerta>
   return (
     <Marco
-      enlaces={enlaces}
-      cabecera={(
-        <>
-          <TiempoActivo key={contexto} contexto={contexto} inicial={inicio.minutos_hoy} />
-          <Link to="/perfil" aria-label="Mi perfil" className="rounded-full outline-none focus-visible:ring-3 focus-visible:ring-ring/50"><Avatar avatar={inicio.avatar} /></Link>
-        </>
-      )}
+      enlaces={enlaces} saludo={!seccion} tiempo={tiempo}
+      cabecera={<>{tiempo}<Link to="/perfil" aria-label="Mi perfil"><Avatar avatar={inicio.avatar} /></Link></>}
     >
       <Routes>
         <Route index element={<Inicio datos={inicio} />} />

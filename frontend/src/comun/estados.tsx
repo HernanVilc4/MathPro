@@ -21,7 +21,7 @@ export function CargaInicial() {
 export function Cargando({ filas = 3, className }: { filas?: number; className?: string }) {
   return (
     <div className={cn('grid gap-4', className)} role="status" aria-label="Cargando">
-      {Array.from({ length: filas }, (_, i) => <Skeleton key={i} className="h-28 rounded-xl" />)}
+      {Array.from({ length: filas }, (_, i) => <Skeleton key={i} className="h-28" />)}
     </div>
   )
 }
@@ -42,10 +42,10 @@ export function ErrorCarga({ error, reintentar, className }: { error: ErrorApi; 
 
 export function Vacio({ titulo, children, icono: Icono = Inbox }: { titulo: string; children?: ReactNode; icono?: typeof Inbox }) {
   return (
-    <div className="grid justify-items-center gap-2 rounded-xl border border-dashed p-8 text-center">
+    <div className="grid justify-items-center gap-2 border-2 border-dashed border-input p-8 text-center">
       <Icono className="size-8 text-muted-foreground" aria-hidden />
-      <p className="font-heading font-medium">{titulo}</p>
-      {children && <div className="max-w-md text-sm text-muted-foreground">{children}</div>}
+      <p className="font-heading text-lg font-extrabold [font-stretch:125%]">{titulo}</p>
+      {children && <div className="max-w-md text-muted-foreground">{children}</div>}
     </div>
   )
 }

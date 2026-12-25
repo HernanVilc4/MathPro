@@ -20,7 +20,7 @@
 
 | Sección | Para qué sirve |
 |---|---|
-| **Inicio** | Lo que toca hoy, tu meta diaria, el reto del día y tu avance. |
+| **Inicio** | El tema que sigue, tu nivel y tu racha, el reto del día, las tareas de tu docente y los repasos. En **Tu tejido**, cada tela crece con lo que dominas en esa competencia. |
 | **Mi ruta de aprendizaje** | Tus temas en el orden que más te conviene, con el motivo de cada uno. |
 | **Mis competencias** | Los 20 temas y tu nivel en cada uno. |
 | **Mis lecciones** | Explicación, ejemplos paso a paso y ejercicios. «Otra forma de explicarlo» te da una segunda versión. |
@@ -32,7 +32,7 @@
 | **Mi progreso** | Cómo has avanzado y, al final, tu comparación antes y después. |
 | **Mi perfil** | Avatar, tema claro u oscuro y contraseña. |
 
-En el teléfono, las secciones que no caben abajo están en el botón de menú.
+En el teléfono, las secciones que no caben abajo están en el botón «Más».
 
 ## Practicar
 
@@ -51,6 +51,10 @@ Los niveles son los del colegio: **Nivel inicial** (recién empiezas), **En proc
 ## El tutor
 
 El botón del tutor explica el tema, da ejemplos, muestra pasos, propone un ejercicio parecido o revisa tu último error. No escribas tu nombre, teléfono ni dirección.
+
+### Revisar la foto de tu procedimiento
+
+Si tu colegio activó el asistente con IA, en cada ejercicio verás **Revisar mi procedimiento con una foto**. Resuelve en tu cuaderno, toma una foto clara solo de esa hoja y te dirá qué hiciste bien, en qué línea está el error y cómo mejorarlo. Mientras no respondas no te dará el resultado. En la evaluación corta aparece después de responder. No cambia tu avance ni tus puntos, y la IA puede equivocarse.
 
 ## Tus datos
 

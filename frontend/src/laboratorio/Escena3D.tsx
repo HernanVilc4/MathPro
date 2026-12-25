@@ -97,7 +97,7 @@ export default function Escena3D({ piezas, tamano, descripcion, alternativa, vis
     <div className="grid w-full gap-2">
       <div
         role="application" tabIndex={0} aria-label={`${descripcion} Gira el cuerpo con las flechas del teclado.`}
-        className="h-72 cursor-grab touch-none rounded-lg outline-none focus-visible:ring-3 focus-visible:ring-ring/50 active:cursor-grabbing"
+        className="h-72 cursor-grab touch-none rounded-lg active:cursor-grabbing"
         onKeyDown={teclear}
         onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); anterior.current = { x: e.clientX, y: e.clientY } }}
         onPointerMove={(e) => {

@@ -68,7 +68,7 @@ export function Respuesta({ pregunta, valor, alCambiar, bloqueada, descartadas =
                 type="radio" name={id} className="sr-only" checked={elegida} onChange={() => alCambiar({ alternativa: a.id, valor: '' })}
                 aria-label={a.visual?.alt ? `${LETRAS[i]}. ${a.texto || a.visual.alt}` : undefined}
               />
-              <span className={cn('grid size-8 shrink-0 place-items-center rounded-full border font-heading text-sm font-medium', elegida && 'border-transparent bg-primary text-primary-foreground')}>{LETRAS[i]}</span>
+              <span className={cn('grid size-8 shrink-0 place-items-center border font-heading text-sm font-medium', elegida && 'border-transparent bg-primary text-primary-foreground')}>{LETRAS[i]}</span>
               <span className="min-w-0 flex-1">
                 {a.texto && <Texto linea>{a.texto}</Texto>}
                 {a.visual && <Visual datos={a.visual} />}

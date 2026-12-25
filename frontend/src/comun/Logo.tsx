@@ -3,16 +3,16 @@ import { cn } from '@/lib/utils'
 export function Isotipo({ className }: { className?: string }) {
   return (
     <svg viewBox="0 0 40 40" className={cn('size-10 shrink-0', className)} aria-hidden>
-      <rect width="40" height="40" rx="11" fill="#4338ca" />
-      <path d="M8 30 15 12l6 11 6-13 5 20" fill="none" stroke="#fff" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round" />
-      <circle cx="27" cy="10" r="3.6" fill="#2dd4bf" />
+      <rect width="40" height="40" fill="#ffc02e" />
+      <path d="M8 30 15 12l6 11 6-13 5 20" fill="none" stroke="#10262b" strokeWidth="3.6" strokeLinejoin="miter" />
+      <rect x="24" y="5" width="6" height="6" fill="#a3154a" />
     </svg>
   )
 }
 
 export function Logo({ className }: { className?: string }) {
   return (
-    <span className={cn('inline-flex items-center gap-2.5 font-heading text-xl font-semibold tracking-tight', className)}>
+    <span className={cn('inline-flex items-center gap-2.5 font-heading text-xl font-extrabold [font-stretch:125%]', className)}>
       <Isotipo />
       MathPro
     </span>

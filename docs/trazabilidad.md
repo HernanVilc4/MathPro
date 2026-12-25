@@ -27,6 +27,7 @@
 | RF21 Reportes | HU12 | `analitica/pdf.py` | consultas | `test_reportes`; e2e docente |
 | RF22 Tutor | – | `aprendizaje/tutor.py`, `proveedores.py` | `aprendizaje_mensajetutor` | `test_tutor_por_reglas`, `test_tutor_con_ia…` |
 | RF23 Administración | HU15, HU16 | `nucleo/`, `Parametros.tsx`, `Auditoria.tsx` | `nucleo_parametro`, `nucleo_auditoria` | `test_anonimizar…`, `test_auditoria_registra_sin_claves`; e2e administración |
+| RF24 Foto del procedimiento | – | `aprendizaje/tutor.py` (`revisar_foto`), `RevisarFoto.tsx` | `aprendizaje_mensajetutor` | `test_foto_del_procedimiento` |
 
 ## Desempeños
 

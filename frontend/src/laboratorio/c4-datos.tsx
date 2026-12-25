@@ -65,10 +65,10 @@ export const tablas = simulador<{ filas: Fila[]; respuesta: string }>({
           <tbody>
             {filas.map((f, i) => (
               <tr key={i}>
-                <td className="py-1 pr-2"><Input aria-label={`Nombre de la fila ${i + 1}`} value={f.nombre} maxLength={10} className="h-9" onChange={(e) => editar(i, { nombre: e.target.value })} /></td>
+                <td className="py-1 pr-2"><Input aria-label={`Nombre de la fila ${i + 1}`} value={f.nombre} maxLength={10} onChange={(e) => editar(i, { nombre: e.target.value })} /></td>
                 <td className="py-1 pr-2">
                   <Input
-                    type="number" min={0} max={1000} step="any" aria-label={`Vasos de ${f.nombre || `la fila ${i + 1}`}`} value={f.valor} className="h-9 tabular-nums"
+                    type="number" min={0} max={1000} step="any" aria-label={`Vasos de ${f.nombre || `la fila ${i + 1}`}`} value={f.valor} className="tabular-nums"
                     aria-invalid={f.valor !== '' && !(Number(f.valor) >= 0 && Number(f.valor) <= 1000)} onChange={(e) => editar(i, { valor: e.target.value })}
                   />
                 </td>

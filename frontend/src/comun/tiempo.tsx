@@ -1,10 +1,10 @@
-import { Pause, Timer } from 'lucide-react'
+import { Pause } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { api } from '@/lib/api'
 import { cliente } from '@/lib/datos'
-import { minutos } from '@/lib/formato'
+import { num } from '@/lib/formato'
 import { useUsuario } from './sesion'
 
 const ENVIO = 30
@@ -14,7 +14,7 @@ const SENALES = ['pointerdown', 'pointermove', 'keydown', 'wheel', 'touchstart',
  * Cuenta segundos con la pestaña visible e interacción reciente. No observa nada fuera de esta página.
  * Ver un video de la plataforma cuenta como interacción mientras se reproduce.
  */
-export function TiempoActivo({ contexto, inicial }: { contexto: string; inicial: number }) {
+export function useTiempoActivo(contexto: string, inicial: number) {
   const { segundos_inactividad } = useUsuario()
   const [hoy, setHoy] = useState(inicial)
   const [pausado, setPausado] = useState(false)
@@ -54,13 +54,21 @@ export function TiempoActivo({ contexto, inicial }: { contexto: string; inicial:
       document.removeEventListener('visibilitychange', ocultar)
     }
   }, [contexto, segundos_inactividad])
+  return { hoy, pausado }
+}
 
+/** Cuenta y muestra el tiempo donde no hay marco (al rendir). Debe haber un solo contador activo a la vez. */
+export function TiempoActivo({ contexto, inicial }: { contexto: string; inicial: number }) {
+  return <Tiempo {...useTiempoActivo(contexto, inicial)} />
+}
+
+export function Tiempo({ hoy, pausado, meta }: { hoy: number; pausado: boolean; meta?: number }) {
   return (
     <Tooltip>
-      <TooltipTrigger className="flex items-center gap-1.5 rounded-full border bg-card px-3 py-1.5 text-sm whitespace-nowrap tabular-nums outline-none focus-visible:ring-3 focus-visible:ring-ring/50">
-        {pausado ? <Pause className="size-4 text-aviso" aria-hidden /> : <Timer className="size-4 text-primary" aria-hidden />}
-        <span className="sr-only">Tiempo de estudio de hoy:</span>{minutos(hoy)}
-        {pausado && <span className="text-muted-foreground">en pausa</span>}
+      <TooltipTrigger className="flex min-h-11 items-center gap-1.5 whitespace-nowrap tabular-nums">
+        {pausado && <Pause className="size-4" aria-hidden />}
+        Hoy llevas <strong>{num(hoy, 0)}{meta && ` de ${num(meta, 0)}`} min</strong>
+        {pausado && <span>en pausa</span>}
       </TooltipTrigger>
       <TooltipContent className="max-w-64">
         Tiempo de estudio de hoy. Solo se cuenta mientras usas esta página y se pausa si la dejas o no interactúas. No se registra nada fuera de MathPro.

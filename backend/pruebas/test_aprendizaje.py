@@ -1,10 +1,14 @@
 """Práctica, memoria de errores, repasos, gamificación, alertas, lecciones y tutor."""
+import base64
+import io
 import json
 from datetime import timedelta
 from unittest import mock
 
 import pytest
+from django.core.files.uploadedfile import SimpleUploadedFile
 from django.utils import timezone
+from PIL import Image
 
 from aprendizaje import alertas, gamificacion, servicios, tiempo, tutor
 from aprendizaje.models import Alerta, ErrorAprendizaje, Practica, SesionAprendizaje
@@ -134,6 +138,17 @@ def test_puntos_finitos_por_pregunta_y_por_dia(colegio):
     assert total <= 250
 
 
+def test_inicio_con_ruta_en_orden_y_dias_de_la_semana(ana, api):
+    ana.actividades.update(fecha=timezone.now() - timedelta(days=7))
+    c = api(ana.usuario)
+    assert c.get("/api/mi/inicio").json()["dias_semana"] == [False] * 7
+    practicar(ana, "C1.1", 10)
+    datos = c.get("/api/mi/inicio").json()
+    assert datos["dias_semana"] == [i == timezone.localdate().weekday() for i in range(7)]
+    assert [p["codigo"] for p in datos["ruta"]] == list(ana.ruta.order_by("orden").values_list("desempeno__codigo", flat=True))
+    assert len(datos["ruta"]) == 20
+
+
 @pytest.mark.parametrize("xp, nivel", [(0, 1), (99, 1), (100, 2), (299, 2), (300, 3), (600, 4), (1000, 5)])
 def test_niveles_de_experiencia(xp, nivel):
     assert gamificacion.nivel_de(xp)["nivel"] == nivel
@@ -230,6 +245,51 @@ def test_tutor_con_ia_no_envia_datos_personales_y_se_recupera_de_fallas(ana, set
     with mock.patch.dict(tutor.proveedores.PROVEEDORES, anthropic=caido):
         r = tutor.responder(ana, d, "Explícame el tema")
     assert r["modo"] == "reglas" and r["aviso"] and r["texto"]
+
+
+def test_foto_del_procedimiento(ana, colegio, api, settings):
+    def subir(quien, e, contenido=None):
+        if contenido is None:
+            exif, salida = Image.Exif(), io.BytesIO()
+            exif[0x010F] = "MarcaSecreta"
+            Image.new("RGB", (3000, 1500), "white").save(salida, "JPEG", exif=exif)
+            contenido = salida.getvalue()
+        return api(quien.usuario).post(f"/api/mi/ejercicios/{e.pk}/foto", {"foto": SimpleUploadedFile("f.jpg", contenido)})
+
+    d = Desempeno.objects.get(codigo="C1.2")
+    e = servicios.crear_practica(ana, d, "independiente").ejercicios.select_related("version").first()
+    corta = servicios.crear_practica(ana, d, "corta").ejercicios.first()
+    assert subir(ana, e).json()["codigo"] == "ia_no_configurada"
+
+    settings.TUTOR_PROVEEDOR, settings.TUTOR_API_KEY = "anthropic", "clave-falsa"
+    enviado = {}
+
+    def proveedor(sistema, mensajes):
+        enviado.update(sistema=sistema, mensajes=mensajes)
+        return "**Dónde está el error**: revisa la línea 2."
+
+    with mock.patch.dict(tutor.proveedores.PROVEEDORES, anthropic=proveedor):
+        assert "línea 2" in subir(ana, e).json()["texto"]
+        assert e.version.explicacion not in enviado["sistema"] and '"solucion"' not in enviado["sistema"], "aún no está cerrado"
+        foto = base64.b64decode(enviado["mensajes"][0]["content"][0]["source"]["data"])
+        assert b"MarcaSecreta" not in foto and max(Image.open(io.BytesIO(foto)).size) == tutor.LADO_FOTO
+        assert ana.mensajes_tutor.get().pregunta == tutor.PREGUNTA_FOTO
+
+        assert subir(ana, corta).status_code == 409, "sin ayudas antes de responder la evaluación corta"
+        assert subir(ana, e, b"no es una imagen").status_code == 400
+        rendir(colegio.luis, colegio.aplicacion("pretest"))
+        assert subir(colegio.luis, e).status_code == 400, "ejercicio de otra persona"
+
+        dato = correcta(e.version)
+        servicios.responder(ana, e.pk, dato.get("alternativa"), dato.get("valor", ""))
+        assert subir(ana, e).status_code == 200 and '"solucion"' in enviado["sistema"]
+
+    caido = mock.Mock(side_effect=tutor.proveedores.ProveedorNoDisponible("sin red"))
+    with mock.patch.dict(tutor.proveedores.PROVEEDORES, anthropic=caido):
+        assert subir(ana, e).json()["codigo"] == "ia_no_disponible"
+
+    imagen = tutor.proveedores._para_openai(enviado["mensajes"][0]["content"])[0]
+    assert imagen["image_url"]["url"].startswith("data:image/jpeg;base64,")
 
 
 def test_dominio_exige_evidencia_para_completar_la_ruta(ana):

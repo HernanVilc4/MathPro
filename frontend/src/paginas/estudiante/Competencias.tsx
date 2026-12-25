@@ -22,7 +22,7 @@ export default function Competencias() {
         {({ matriz }) => (
           <div className="grid gap-6">
             {CODIGOS.map((c) => (
-              <Panel key={c} id={c} className="scroll-mt-20" titulo={<span className="flex items-center gap-3"><IconoCompetencia codigo={c} />{COMPETENCIAS[c].completo}</span>}>
+              <Panel key={c} id={c} className="scroll-mt-6" titulo={<span className="flex items-center gap-3"><IconoCompetencia codigo={c} />{COMPETENCIAS[c].completo}</span>}>
                 <ul className="grid divide-y">
                   {matriz.filter((f) => f.competencia === c).map((f) => (
                     <li key={f.codigo} className="grid gap-3 py-4 first:pt-0 last:pb-0 md:grid-cols-[1fr_14rem_auto] md:items-center">
@@ -37,7 +37,7 @@ export default function Competencias() {
                       </div>
                       <div className="flex gap-2">
                         <EmpezarPractica size="sm" variant="outline" cuerpo={{ desempeno: f.codigo }}>Practicar</EmpezarPractica>
-                        <Link to={`/lecciones?desempeno=${f.codigo}`} className="self-center rounded px-2 text-sm text-primary underline-offset-4 hover:underline">Lecciones</Link>
+                        <Link to={`/lecciones?desempeno=${f.codigo}`} className="self-center px-2 text-sm text-primary underline underline-offset-4">Lecciones</Link>
                       </div>
                     </li>
                   ))}

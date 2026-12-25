@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowLeft, ArrowUp, Plus, RefreshCw, Save, X } from 'lucide-react'
+import { ArrowDown, ArrowUp, Plus, RefreshCw, Save, X } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 
@@ -7,7 +7,7 @@ import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import { Solucion } from '@/comun/Solucion'
 import { Texto } from '@/comun/Texto'
-import { Campo, Encabezado, Panel, Selector } from '@/comun/bloques'
+import { Volver, Campo, Encabezado, Panel, Selector } from '@/comun/bloques'
 import { CodigoDesempeno } from '@/comun/competencias'
 import { Datos, Girando, Vacio } from '@/comun/estados'
 import { useUsuario } from '@/comun/sesion'
@@ -48,7 +48,7 @@ function Elegir({ tipo, elegidas, agregar }: { tipo: string; elegidas: Elegida[]
                   return (
                     <li key={p.id} className="flex items-start gap-2.5 rounded-lg border p-3 text-sm">
                       <CodigoDesempeno codigo={p.desempeno} />
-                      <details className="min-w-0 flex-1"><summary className="cursor-pointer rounded outline-none focus-visible:ring-3 focus-visible:ring-ring/50"><Texto linea>{p.contenido.enunciado}</Texto></summary>{p.contenido.visual && <Visual datos={p.contenido.visual} className="mt-3" />}</details>
+                      <details className="min-w-0 flex-1"><summary className="cursor-pointer"><Texto linea>{p.contenido.enunciado}</Texto></summary>{p.contenido.visual && <Visual datos={p.contenido.visual} className="mt-3" />}</details>
                       <Button size="sm" variant="outline" disabled={ya || !p.activa} onClick={() => agregar({ id: p.id, desempeno: p.desempeno, enunciado: p.contenido.enunciado })}>{ya ? 'Agregada' : <><Plus /> Agregar</>}</Button>
                     </li>
                   )
@@ -89,7 +89,7 @@ function Formulario({ evaluacion, iniciales }: { evaluacion?: Evaluacion; inicia
           {admin && !evaluacion && <Campo etiqueta="Tipo" error={errores.tipo}>{(p) => <Selector {...p} value={datos.tipo} onChange={(e) => { setDatos({ ...datos, tipo: e.target.value }); setElegidas([]) }}>{Object.entries(TIPOS).map(([v, t]) => <option key={v} value={v}>{t}</option>)}</Selector>}</Campo>}
           <Campo etiqueta="Título" error={errores.titulo}>{(p) => <Input {...p} required maxLength={140} value={datos.titulo} onChange={(e) => setDatos({ ...datos, titulo: e.target.value })} />}</Campo>
           <Campo etiqueta="Instrucciones (opcional)" error={errores.instrucciones}>{(p) => <Textarea {...p} rows={3} value={datos.instrucciones} onChange={(e) => setDatos({ ...datos, instrucciones: e.target.value })} />}</Campo>
-          {evaluacion && <label className="flex items-center gap-2 text-sm"><input type="checkbox" className="size-4 accent-primary" checked={datos.archivada} onChange={(e) => setDatos({ ...datos, archivada: e.target.checked })} /> Archivar: deja de ofrecerse, pero conserva los resultados</label>}
+          {evaluacion && <label className="flex items-center gap-2 text-sm"><input type="checkbox" className="size-5 accent-ring" checked={datos.archivada} onChange={(e) => setDatos({ ...datos, archivada: e.target.checked })} /> Archivar: deja de ofrecerse, pero conserva los resultados</label>}
           <div>
             <h2 className="mb-2 font-medium">Preguntas elegidas ({elegidas.length})</h2>
             {errores.preguntas && <p role="alert" className="mb-2 text-sm text-destructive">{errores.preguntas}</p>}
@@ -143,7 +143,7 @@ function Existente({ e, preguntas }: { e: Evaluacion; preguntas: PreguntaInstrum
               <Texto>{p.enunciado}</Texto>
               {p.visual && <Visual datos={p.visual} className="mt-4" />}
               {p.alternativas.length > 0 && <ul className="mt-3 grid gap-1.5 sm:grid-cols-2">{p.alternativas.map((a) => <li key={a.id} className="rounded-lg border px-3 py-1.5"><Texto linea>{a.texto}</Texto>{a.visual && <Visual datos={a.visual} />}</li>)}</ul>}
-              <details className="mt-3 text-sm"><summary className="cursor-pointer rounded outline-none focus-visible:ring-3 focus-visible:ring-ring/50">Ver solución</summary><div className="mt-3"><Solucion solucion={p.solucion} /></div></details>
+              <details className="mt-3 text-sm"><summary className="cursor-pointer">Ver solución</summary><div className="mt-3"><Solucion solucion={p.solucion} /></div></details>
             </Panel>
           </li>
         ))}
@@ -159,7 +159,7 @@ export default function Instrumento() {
   const preguntas = useDatos<PreguntaInstrumento[]>(nueva ? null : `/evaluaciones/${id}/preguntas`)
   return (
     <>
-      <Button asChild variant="link" className="mb-2 px-0"><Link to="/evaluaciones"><ArrowLeft /> Evaluaciones</Link></Button>
+      <Volver a="/evaluaciones">Evaluaciones</Volver>
       {nueva
         ? <><Encabezado titulo="Crear evaluación">Elige preguntas del banco. Después podrás programarla para tus secciones.</Encabezado><Formulario iniciales={[]} /></>
         : <Datos consulta={evaluacion}>{(e) => <Datos consulta={preguntas}>{(ps) => <Existente key={e.version} e={e} preguntas={ps} />}</Datos>}</Datos>}

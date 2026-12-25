@@ -16,7 +16,7 @@ const Escena = (p: ComponentProps<typeof Escena3D>) => <Suspense fallback={p.alt
 const NARANJA = '#f0712c'
 const CLARO = '#fbb98c'
 const TURQUESA = '#14b8a6'
-const INDIGO = '#6366f1'
+const PETROLEO = '#0a6675'
 const CUERPOS = { prisma: 'Prisma', cubo: 'Cubo', cilindro: 'Cilindro', cono: 'Cono', piramide: 'Pirámide', esfera: 'Esfera' }
 type Cuerpo = keyof typeof CUERPOS
 const opciones = <T extends Cuerpo>(lista: T[]) => lista.map((valor) => ({ valor, texto: CUERPOS[valor] }))
@@ -156,7 +156,7 @@ function piezasSeccion(e: EstadoSeccion): Pieza[] {
     ...parte(0, s.h, { color: NARANJA }),
     ...(s.hay ? [tapa] : []),
     ...parte(s.h, s.alto, { color: NARANJA, opacidad: 0.18 }),
-    { forma: { t: 'plano', lado: e.medida * (s.cuadrada ? 1.6 : 2.7) }, pos: [0, y(s.h), 0], color: INDIGO, opacidad: 0.25 },
+    { forma: { t: 'plano', lado: e.medida * (s.cuadrada ? 1.6 : 2.7) }, pos: [0, y(s.h), 0], color: PETROLEO, opacidad: 0.25 },
   ]
 }
 
@@ -296,7 +296,7 @@ export const vistas = simulador<{ alturas: number[][] }>({
               {m.map((fila, f) => fila.map((h, c) => (
                 <button
                   key={`${f}-${c}`} type="button" aria-label={`Fila de ${FILAS[f]}, columna ${COLUMNAS[c]}: ${h} cubos. Tocar para cambiar.`} data-lleno={h > 0}
-                  className="size-14 rounded-lg border bg-card font-heading text-lg font-medium outline-none hover:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 data-[lleno=true]:border-c3 data-[lleno=true]:bg-c3/20"
+                  className="size-14 rounded-lg border bg-card font-heading text-lg font-medium hover:border-ring data-[lleno=true]:border-c3 data-[lleno=true]:bg-c3/20"
                   onClick={() => cambiar({ alturas: m.map((x, i) => x.map((y, j) => (i === f && j === c ? (y + 1) % 4 : y))) })}
                 >
                   {h}

@@ -18,26 +18,26 @@ function Cordillera() {
       <defs>
         <pattern id="plano-fondo" width="40" height="40" patternUnits="userSpaceOnUse"><path d="M40 0H0v40" fill="none" stroke="#fff" strokeOpacity=".09" /></pattern>
       </defs>
-      <rect width="640" height="620" fill="#312e81" />
+      <rect width="640" height="620" fill="var(--petroleo)" />
       <rect width="640" height="620" fill="url(#plano-fondo)" />
       <g transform="translate(478 142)">
-        <circle r="62" fill="none" stroke="#fbbf24" strokeWidth="2.5" />
-        <path d="M0 0V-62A62 62 0 1 1 -62 0z" fill="#fbbf24" />
-        <path d="M0-62V62M-62 0H62" stroke="#312e81" strokeWidth="2.5" />
-        <text x="76" y="-34" fill="#fde68a" fontSize="22" fontFamily="Lexend Variable">¾</text>
+        <circle r="62" fill="none" stroke="var(--maiz)" strokeWidth="2.5" />
+        <path d="M0 0V-62A62 62 0 1 1 -62 0z" fill="var(--maiz)" />
+        <path d="M0-62V62M-62 0H62" stroke="var(--petroleo)" strokeWidth="2.5" />
+        <text x="76" y="-34" fill="var(--maiz)" fontSize="22" fontFamily="Archivo Variable">¾</text>
       </g>
-      <path d="M0 400 90 290l60 62 110-190 96 150 64-70 120 170 100-74v282H0z" fill="#4338ca" />
-      <path d="M260 162l34 53-18-6-16 20-18-16-20 14z" fill="#e0e7ff" />
-      <path d="M0 400 90 290l60 62 110-190 96 150 64-70 120 170 100-74" fill="none" stroke="#a5b4fc" strokeWidth="3" strokeLinejoin="round" />
-      <path d="M0 470Q170 300 340 470T640 430V620H0z" fill="#0f766e" />
-      <path d="M0 470Q170 300 340 470T640 430" fill="none" stroke="#5eead4" strokeWidth="3" />
-      <path d="M0 560c60-60 100-60 160 0s100 60 160 0 100-60 160 0 100 60 160 0v60H0z" fill="#115e59" />
-      <path d="M0 560c60-60 100-60 160 0s100 60 160 0 100-60 160 0 100 60 160 0" fill="none" stroke="#2dd4bf" strokeWidth="2.5" />
+      <path d="M0 400 90 290l60 62 110-190 96 150 64-70 120 170 100-74v282H0z" fill="#0a6675" />
+      <path d="M260 162l34 53-18-6-16 20-18-16-20 14z" fill="#ffefc9" />
+      <path d="M0 400 90 290l60 62 110-190 96 150 64-70 120 170 100-74" fill="none" stroke="#4fc3d4" strokeWidth="3" strokeLinejoin="round" />
+      <path d="M0 470Q170 300 340 470T640 430V620H0z" fill="var(--cochinilla)" />
+      <path d="M0 470Q170 300 340 470T640 430" fill="none" stroke="#f27ba5" strokeWidth="3" />
+      <path d="M0 560c60-60 100-60 160 0s100 60 160 0 100-60 160 0 100 60 160 0v60H0z" fill="#10262b" />
+      <path d="M0 560c60-60 100-60 160 0s100 60 160 0 100-60 160 0 100 60 160 0" fill="none" stroke="var(--maiz)" strokeWidth="2.5" />
       <g stroke="#fff" strokeOpacity=".75" strokeWidth="2"><path d="M40 30v560M20 560h600" /><path d="M40 24l-6 12h12zM626 560l-12-6v12z" fill="#fff" /></g>
       {[[90, 290], [260, 162], [420, 242]].map(([x, y]) => (
         <g key={x}><path d={`M40 ${y}H${x}V560`} fill="none" stroke="#fff" strokeOpacity=".35" strokeDasharray="4 6" /><circle cx={x} cy={y} r="6" fill="#fff" /></g>
       ))}
-      <g fill="#fff" fontSize="17" fontFamily="Lexend Variable" opacity=".92"><text x="276" y="152">máximo</text><text x="92" y="372">y = −x² + 4x</text></g>
+      <g fill="#fff" fontSize="17" fontFamily="Archivo Variable" opacity=".92"><text x="276" y="152">máximo</text><text x="92" y="372">y = −x² + 4x</text></g>
     </svg>
   )
 }
@@ -118,7 +118,7 @@ export default function Ingreso() {
     <main className="grid min-h-dvh grid-rows-[auto_1fr] lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:grid-rows-1">
       <div className="relative h-44 overflow-hidden sm:h-60 lg:order-last lg:h-auto">
         <div className="absolute inset-0"><Cordillera /></div>
-        <Franja className="absolute inset-x-0 bottom-0 bg-[#1e1b4b]" />
+        <Franja className="absolute inset-x-0 bottom-0 bg-card" />
       </div>
       <div className="flex flex-col p-6 sm:p-10">
         <Logo />

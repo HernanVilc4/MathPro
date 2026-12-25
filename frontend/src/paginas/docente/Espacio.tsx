@@ -1,5 +1,5 @@
 import {
-  BellRing, BookOpen, Building2, ChartNoAxesCombined, ClipboardCheck, ClipboardList, FileQuestion, GraduationCap, History, Layers, LayoutDashboard, Settings2, UserRound, UsersRound,
+  Award, Bell, BookOpen, Building2, ChartNoAxesColumn, ClipboardCheck, FileQuestion, GraduationCap, History, Layers, LayoutDashboard, Settings2, UserRound, UsersRound,
 } from 'lucide-react'
 import { lazy } from 'react'
 import { Navigate, Route, Routes } from 'react-router'
@@ -46,12 +46,12 @@ export default function Espacio() {
   const enlaces: Enlace[] = [
     { a: '/', texto: admin ? 'Panel general' : 'Panel', icono: LayoutDashboard, corto: 'Panel' },
     { a: '/estudiantes', texto: 'Estudiantes', icono: GraduationCap, corto: 'Estudiantes' },
-    { a: '/alertas', texto: 'Alertas', icono: BellRing, corto: 'Alertas', aviso: alertas?.count },
-    { a: '/actividades', texto: 'Actividades', icono: ClipboardList, corto: 'Actividades' },
-    { a: '/evaluaciones', texto: 'Evaluaciones', icono: ClipboardCheck },
+    { a: '/alertas', texto: 'Alertas', icono: Bell, corto: 'Alertas', aviso: alertas?.count },
+    { a: '/actividades', texto: 'Actividades', icono: ClipboardCheck, corto: 'Actividades' },
+    { a: '/evaluaciones', texto: 'Evaluaciones', icono: Award },
     { a: '/preguntas', texto: 'Banco de preguntas', icono: FileQuestion },
     { a: '/contenidos', texto: 'Lecciones y materiales', icono: BookOpen },
-    { a: '/investigacion', texto: 'Investigación', icono: ChartNoAxesCombined },
+    { a: '/investigacion', texto: 'Investigación', icono: ChartNoAxesColumn },
     ...(admin
       ? [
           { a: '/usuarios', texto: 'Usuarios', icono: UsersRound },

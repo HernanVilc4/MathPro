@@ -15,7 +15,7 @@ export function Solucion({ solucion }: { solucion: DatosSolucion }) {
         <ol className="grid gap-2">
           {solucion.procedimiento.map((p, i) => (
             <li key={i} className="flex gap-3">
-              <span className="grid size-6 shrink-0 place-items-center rounded-full bg-card font-heading text-xs font-medium">{i + 1}</span>
+              <span className="grid size-6 shrink-0 place-items-center bg-card font-heading text-xs font-medium">{i + 1}</span>
               <Texto className="min-w-0 flex-1">{p}</Texto>
             </li>
           ))}

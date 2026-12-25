@@ -118,6 +118,14 @@ def racha(estudiante):
     return total
 
 
+def dias_semana(estudiante):
+    """De lunes a domingo de esta semana: si estudió ese día."""
+    hoy = timezone.localdate()
+    lunes = hoy - timedelta(days=hoy.weekday())
+    dias = dias_de_estudio(estudiante, lunes)
+    return [lunes + timedelta(days=i) in dias for i in range(7)]
+
+
 def _medir(estudiante, medida, desde):
     inicio = _inicio_del_dia(desde)
     resueltos = EjercicioPractica.objects.filter(practica__estudiante=estudiante, resuelto__gte=inicio)

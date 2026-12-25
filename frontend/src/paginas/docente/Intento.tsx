@@ -1,7 +1,6 @@
-import { ArrowLeft } from 'lucide-react'
-import { Link, useParams } from 'react-router'
+import { useParams } from 'react-router'
 
-import { Button } from '@/components/ui/button'
+import { Volver } from '@/comun/bloques'
 import { Datos } from '@/comun/estados'
 import { useDatos } from '@/lib/datos'
 import type { Resultado } from '@/lib/tipos'
@@ -14,7 +13,7 @@ export default function Intento() {
     <Datos consulta={consulta}>
       {(r) => (
         <>
-          <Button asChild variant="link" className="mb-2 px-0"><Link to={`/estudiantes/${r.estudiante}`}><ArrowLeft /> Ficha de {r.nombre}</Link></Button>
+          <Volver a={`/estudiantes/${r.estudiante}`}>Ficha de {r.nombre}</Volver>
           <VerResultado r={r} nombre={r.nombre} />
         </>
       )}

@@ -1,13 +1,13 @@
-import { ArrowLeft, CheckCheck, Copy, MessageSquareWarning, Plus, Save, Trash2 } from 'lucide-react'
+import { CheckCheck, Copy, MessageSquareWarning, Plus, Save, Trash2 } from 'lucide-react'
 import { useState } from 'react'
-import { Link, useLocation, useNavigate, useParams } from 'react-router'
+import { useLocation, useNavigate, useParams } from 'react-router'
 
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import { Editor } from '@/comun/Editor'
 import { Texto } from '@/comun/Texto'
-import { Campo, Encabezado, Panel, Selector } from '@/comun/bloques'
+import { Volver, Campo, Encabezado, Panel, Selector } from '@/comun/bloques'
 import { CodigoDesempeno } from '@/comun/competencias'
 import { Datos, Girando } from '@/comun/estados'
 import { useUsuario } from '@/comun/sesion'
@@ -121,7 +121,7 @@ function Formulario({ inicial, id, alCancelar }: { inicial: Borrador; id?: numbe
         <Campo etiqueta="Enunciado" error={de('enunciado')} ayuda="Las fórmulas van entre signos $: por ejemplo $\frac{3}{4}$ o $x^2$.">{(x) => <Textarea {...x} required rows={4} value={c.enunciado} onChange={(e) => poner({ enunciado: e.target.value })} />}</Campo>
         <EditorFigura visual={c.visual} alCambiar={(visual) => poner({ visual })} />
         {['grafico', 'tabla', 'problema'].includes(p.tipo) && (
-          <label className="flex items-center gap-2 text-sm"><input type="checkbox" className="size-4 accent-primary" checked={c.alternativas.length > 0} onChange={(e) => poner({ alternativas: e.target.checked ? NUEVA.contenido.alternativas : [] })} /> Con alternativas (si no, la respuesta es un número)</label>
+          <label className="flex items-center gap-2 text-sm"><input type="checkbox" className="size-5 accent-ring" checked={c.alternativas.length > 0} onChange={(e) => poner({ alternativas: e.target.checked ? NUEVA.contenido.alternativas : [] })} /> Con alternativas (si no, la respuesta es un número)</label>
         )}
         {conAlternativas
           ? (
@@ -129,7 +129,7 @@ function Formulario({ inicial, id, alCancelar }: { inicial: Borrador; id?: numbe
               <legend className="mb-1.5 text-sm font-medium">Alternativas: marca la correcta e indica qué error revela cada una de las otras</legend>
               {c.alternativas.map((a, i) => (
                 <div key={i} className="flex flex-wrap items-center gap-2 rounded-lg border p-2">
-                  <input type="radio" name="correcta" className="size-4 accent-primary" checked={a.es_correcta} aria-label={`La alternativa ${i + 1} es la correcta`} onChange={() => alternativa(i, { es_correcta: true })} />
+                  <input type="radio" name="correcta" className="size-5 accent-ring" checked={a.es_correcta} aria-label={`La alternativa ${i + 1} es la correcta`} onChange={() => alternativa(i, { es_correcta: true })} />
                   <Input className="min-w-40 flex-1" aria-label={`Texto de la alternativa ${i + 1}`} value={a.texto} onChange={(e) => alternativa(i, { texto: e.target.value })} />
                   {!a.es_correcta && <Selector className="w-auto max-w-56" aria-label={`Error que revela la alternativa ${i + 1}`} value={a.tipo_error || 'no_identificado'} onChange={(e) => alternativa(i, { tipo_error: e.target.value })}>{Object.entries(ERRORES).map(([v, t]) => <option key={v} value={v}>{t}</option>)}</Selector>}
                   <Button type="button" size="icon" variant="ghost" aria-label={`Quitar la alternativa ${i + 1}`} disabled={c.alternativas.length <= 2 || a.es_correcta} onClick={() => poner({ alternativas: c.alternativas.filter((_, j) => j !== i) })}><Trash2 /></Button>
@@ -150,11 +150,11 @@ function Formulario({ inicial, id, alCancelar }: { inicial: Borrador; id?: numbe
         <Lista etiqueta="Procedimiento paso a paso" boton="Agregar paso" minimo={1} valores={c.procedimiento} alCambiar={(procedimiento) => poner({ procedimiento })} error={de('procedimiento')} />
         <Campo etiqueta="Explicación: por qué funciona" error={de('explicacion')}>{(x) => <Textarea {...x} required rows={3} value={c.explicacion} onChange={(e) => poner({ explicacion: e.target.value })} />}</Campo>
         <Lista etiqueta="Pistas, de la más general a la más concreta" boton="Agregar pista" valores={c.pistas} alCambiar={(pistas) => poner({ pistas })} error={de('pistas')} />
-        {id && <label className="flex items-center gap-2 text-sm"><input type="checkbox" className="size-4 accent-primary" checked={p.activa} onChange={(e) => setP({ ...p, activa: e.target.checked })} /> Activa: puede usarse en prácticas y evaluaciones nuevas</label>}
+        {id && <label className="flex items-center gap-2 text-sm"><input type="checkbox" className="size-5 accent-ring" checked={p.activa} onChange={(e) => setP({ ...p, activa: e.target.checked })} /> Activa: puede usarse en prácticas y evaluaciones nuevas</label>}
         {guardar.error && Object.keys(error).length > 0 && <p role="alert" className="rounded-lg bg-peligro-suave p-3 text-sm text-destructive">{guardar.error.message}</p>}
         <div className="flex gap-2"><Button type="submit" disabled={guardar.isPending}>{guardar.isPending ? <Girando /> : <Save />} {id ? 'Guardar versión nueva' : 'Crear pregunta'}</Button><Button type="button" variant="outline" onClick={alCancelar}>Cancelar</Button></div>
       </Panel>
-      <Panel titulo="Así la verá el estudiante" className="xl:sticky xl:top-20">
+      <Panel titulo="Así la verá el estudiante" className="xl:sticky xl:top-6">
         <div className="grid gap-4">
           {c.enunciado ? <Texto className="text-lg">{c.enunciado}</Texto> : <p className="text-muted-foreground">Escribe el enunciado.</p>}
           {c.visual && <Visual datos={c.visual} />}
@@ -192,7 +192,7 @@ function Vista({ p }: { p: Pregunta }) {
       <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
         <Panel><div className="grid gap-5"><Texto className="text-lg">{p.contenido.enunciado}</Texto>{p.contenido.visual && <Visual datos={p.contenido.visual} />}<PreguntaResuelta c={p.contenido} /></div></Panel>
         <Panel titulo="Versiones">
-          <Datos consulta={versiones} filas={1}>{(filas) => <ol className="grid gap-3 text-sm">{filas.map((v) => <li key={v.id}><details><summary className="cursor-pointer rounded outline-none focus-visible:ring-3 focus-visible:ring-ring/50">Versión {v.numero} · {fecha(v.creada, 'hora')}{v.autor && ` · ${v.autor}`}</summary><Texto className="mt-2 rounded-lg bg-muted p-3">{v.enunciado}</Texto></details></li>)}</ol>}</Datos>
+          <Datos consulta={versiones} filas={1}>{(filas) => <ol className="grid gap-3 text-sm">{filas.map((v) => <li key={v.id}><details><summary className="cursor-pointer">Versión {v.numero} · {fecha(v.creada, 'hora')}{v.autor && ` · ${v.autor}`}</summary><Texto className="mt-2 rounded-lg bg-muted p-3">{v.enunciado}</Texto></details></li>)}</ol>}</Datos>
         </Panel>
       </div>
       {observar && (
@@ -213,7 +213,7 @@ export default function EditorPregunta() {
   const consulta = useDatos<Pregunta>(nueva ? null : `/preguntas/${id}`)
   return (
     <>
-      <Button asChild variant="link" className="mb-2 px-0"><Link to="/preguntas"><ArrowLeft /> Banco de preguntas</Link></Button>
+      <Volver a="/preguntas">Banco de preguntas</Volver>
       {nueva
         ? <><Encabezado titulo="Crear pregunta" /><Formulario inicial={(state as Borrador | null) ?? NUEVA} alCancelar={() => navegar('/preguntas')} /></>
         : <Datos consulta={consulta}>{(p) => <Vista key={p.contenido.id} p={p} />}</Datos>}

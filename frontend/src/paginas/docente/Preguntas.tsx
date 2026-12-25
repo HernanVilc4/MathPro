@@ -38,7 +38,7 @@ export default function Preguntas() {
       </Encabezado>
       <ul className="mb-4 flex flex-wrap gap-2">
         {(Object.keys(REVISION) as EstadoRevision[]).map((e) => (
-          <li key={e}><button type="button" aria-pressed={f.valores.estado === e} onClick={() => f.poner({ estado: f.valores.estado === e ? '' : e })} className="flex items-center gap-2 rounded-lg border bg-card px-3 py-2 text-sm outline-none hover:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 aria-pressed:border-primary aria-pressed:bg-accent">{REVISION[e]}<span className="font-heading font-medium tabular-nums">{suma(e)}</span></button></li>
+          <li key={e}><button type="button" aria-pressed={f.valores.estado === e} onClick={() => f.poner({ estado: f.valores.estado === e ? '' : e })} className="flex items-center gap-2 rounded-lg border bg-card px-3 py-2 text-sm hover:border-ring aria-pressed:border-primary aria-pressed:bg-accent">{REVISION[e]}<span className="font-heading font-medium tabular-nums">{suma(e)}</span></button></li>
         ))}
       </ul>
       <Panel className="mb-6 flex flex-wrap items-end gap-3 p-4">
@@ -71,12 +71,12 @@ export default function Preguntas() {
                       <div className="min-w-0 flex-1">
                         <p className="mb-2 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
                           <CodigoDesempeno codigo={p.desempeno} />{BANCOS[p.banco]} · {TIPOS_PREGUNTA[p.tipo]} · {DIFICULTADES[p.dificultad]}<Revision estado={p.estado_revision} />{!p.activa && <Etiqueta>Inactiva</Etiqueta>}
-                          <Link to={`/preguntas/${p.id}`} className="ml-auto font-medium text-primary hover:underline">Revisar y editar</Link>
+                          <Link to={`/preguntas/${p.id}`} className="ml-auto font-medium text-primary underline underline-offset-4">Revisar y editar</Link>
                         </p>
                         <Texto>{p.contenido.enunciado}</Texto>
                         {p.nota_revision && p.estado_revision === 'observado' && <p className="mt-2 rounded-lg bg-peligro-suave p-2.5 text-sm">Observación: {p.nota_revision}</p>}
                         <details className="mt-2 text-sm">
-                          <summary className="cursor-pointer rounded text-primary outline-none focus-visible:ring-3 focus-visible:ring-ring/50">{p.contenido.visual ? 'Ver figura, alternativas y solución' : 'Ver alternativas y solución'}</summary>
+                          <summary className="cursor-pointer text-primary">{p.contenido.visual ? 'Ver figura, alternativas y solución' : 'Ver alternativas y solución'}</summary>
                           <div className="mt-3 grid gap-4">{p.contenido.visual && <Visual datos={p.contenido.visual} />}<PreguntaResuelta c={p.contenido} /></div>
                         </details>
                       </div>

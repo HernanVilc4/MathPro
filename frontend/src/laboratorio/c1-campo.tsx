@@ -18,7 +18,7 @@ export function Campo({ etiqueta, valor, ejemplo, alCambiar }: { etiqueta: strin
   return (
     <div className="grid gap-1">
       <label htmlFor={id} className="text-sm">{etiqueta}</label>
-      <Input id={id} value={valor} placeholder={ejemplo && `Ejemplo: ${ejemplo}`} autoComplete="off" maxLength={40} className="h-9" onChange={(e) => alCambiar(e.target.value)} />
+      <Input id={id} value={valor} placeholder={ejemplo && `Ejemplo: ${ejemplo}`} autoComplete="off" maxLength={40} onChange={(e) => alCambiar(e.target.value)} />
     </div>
   )
 }

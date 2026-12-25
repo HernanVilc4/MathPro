@@ -10,7 +10,7 @@ Verás únicamente las secciones que administración te asignó.
 
 ## Seguir a la sección
 
-**Panel** muestra promedios, quién necesita apoyo, los desempeños más difíciles y la comparación de secciones. Los filtros de arriba (sección, periodo, fechas, competencia…) se aplican a todo, también a los reportes **PDF** y **Excel**.
+**Panel** empieza por lo urgente: quién necesita apoyo y las cuatro alertas pendientes más importantes, con su motivo. **Asignar refuerzo** abre la actividad ya preparada para ese estudiante y desempeño. Debajo están los niveles, los desempeños más difíciles, el mapa de dominio por estudiante (primero, quienes tienen más desempeños en nivel inicial) y, en **Exámenes y evolución**, el pretest, el postest y la comparación de secciones. Los filtros (sección y competencia arriba; el resto en **Más filtros**) se aplican a todo, también a los reportes **PDF** y **Excel**.
 
 **Estudiantes** lista el avance de cada uno. **Solo quienes necesitan apoyo** reduce la lista. Al abrir un nombre ves su **ficha**:
 

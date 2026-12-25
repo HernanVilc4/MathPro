@@ -47,7 +47,7 @@ export default function Estudiantes() {
                 <Campo etiqueta="Buscar" className="w-full max-w-xs">
                   {(p) => <div className="relative"><Search className="absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden /><Input {...p} type="search" className="pl-8" placeholder="Nombre o código" value={buscar} onChange={(e) => setBuscar(e.target.value)} /></div>}
                 </Campo>
-                <label className="flex h-9 items-center gap-2 text-sm"><input type="checkbox" className="size-4 accent-primary" checked={Boolean(apoyo)} onChange={(e) => f.poner({ apoyo: e.target.checked ? '1' : '' })} /> Solo quienes necesitan apoyo</label>
+                <label className="flex h-(--control) items-center gap-2 text-sm"><input type="checkbox" className="size-5 accent-ring" checked={Boolean(apoyo)} onChange={(e) => f.poner({ apoyo: e.target.checked ? '1' : '' })} /> Solo quienes necesitan apoyo</label>
                 <p className="ml-auto text-sm text-muted-foreground" role="status">{plural(filas.length, 'estudiante')}</p>
               </div>
               {filas.length
@@ -56,7 +56,7 @@ export default function Estudiantes() {
                     etiqueta="Lista de estudiantes"
                     columnas={[
                       ...COLUMNAS.map(([c, t]) => (
-                        <button key={c} type="button" aria-label={`Ordenar por ${t}`} className="flex items-center gap-1 rounded outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50" onClick={() => setOrden({ clave: c, baja: orden.clave === c ? !orden.baja : c !== 'nombre' })}>
+                        <button key={c} type="button" aria-label={`Ordenar por ${t}`} className="flex items-center gap-1 hover:text-foreground" onClick={() => setOrden({ clave: c, baja: orden.clave === c ? !orden.baja : c !== 'nombre' })}>
                           {t}{orden.clave === c && (orden.baja ? <ArrowDown className="size-3.5" aria-hidden /> : <ArrowUp className="size-3.5" aria-hidden />)}
                         </button>
                       )),

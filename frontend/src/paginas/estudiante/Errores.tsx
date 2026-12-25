@@ -34,7 +34,7 @@ interface Fila {
   toca_hoy: boolean
 }
 
-const ESTILO: Record<EstadoError, string> = { pendiente: 'bg-aviso-suave text-aviso', en_repaso: 'bg-accent text-accent-foreground', superado: 'bg-exito-suave text-exito' }
+const ESTILO: Record<EstadoError, string> = { pendiente: 'bg-aviso-suave text-aviso', en_repaso: 'bg-secondary text-secondary-foreground', superado: 'bg-exito-suave text-exito' }
 
 export default function Errores() {
   const [estado, setEstado] = useState<EstadoError | 'todos'>('pendiente')
@@ -73,10 +73,10 @@ export default function Errores() {
                   {errores.map((e) => (
                     <li key={e.id}>
                       <details className="group rounded-xl border bg-card">
-                        <summary className="grid cursor-pointer gap-2 p-4 outline-none focus-visible:ring-3 focus-visible:ring-ring/50">
+                        <summary className="grid cursor-pointer gap-2 p-4">
                           <span className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
                             <CodigoDesempeno codigo={e.desempeno.codigo} />
-                            <span className={cn('rounded-full px-2.5 py-0.5 text-xs font-medium', ESTILO[e.estado])}>{e.estado_texto}</span>
+                            <span className={cn(' px-2.5 py-0.5 text-xs font-medium', ESTILO[e.estado])}>{e.estado_texto}</span>
                             <span>{DIFICULTADES[e.dificultad]} · {fecha(e.fecha)} · {plural(e.intentos, 'intento')}</span>
                             {e.proximo_repaso && <span>· próximo repaso: {e.toca_hoy ? 'hoy' : fecha(e.proximo_repaso)}</span>}
                           </span>

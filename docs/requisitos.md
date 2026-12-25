@@ -27,6 +27,7 @@
 | RF21 | Generar reportes individuales y grupales en PDF y Excel que respeten los filtros. |
 | RF22 | Ofrecer un tutor que funcione sin IA y que pueda usar un proveedor opcional. |
 | RF23 | Permitir al administrador cambiar parámetros, consultar la auditoría y aplicar la conservación de datos. |
+| RF24 | Revisar con IA, si está configurada, la foto del procedimiento escrito a mano y señalar en qué paso está el error. |
 
 ## Requisitos no funcionales
 

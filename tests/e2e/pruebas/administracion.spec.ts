@@ -76,7 +76,8 @@ test('los parámetros se validan, se guardan y quedan en la auditoría', async (
   await campo.fill('10')
   await page.getByRole('button', { name: 'Guardar' }).click()
   await expect(page.getByText('Los umbrales deben ir de menor a mayor.').first()).toBeVisible()
-  await campo.fill('72')
+  // Si una ejecución anterior se cortó aquí, el valor guardado ya es 72: hace falta uno distinto.
+  await campo.fill(original === '72' ? '71' : '72')
   await page.getByRole('button', { name: 'Guardar' }).click()
   await aviso(page, 'Parámetros guardados')
   await campo.fill(original)

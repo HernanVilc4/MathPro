@@ -6,6 +6,7 @@ import { Link, useParams } from 'react-router'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Enunciado, Respuesta, respondida, type Valor } from '@/comun/Respuesta'
+import { RevisarFoto } from '@/comun/RevisarFoto'
 import { Solucion } from '@/comun/Solucion'
 import { Texto } from '@/comun/Texto'
 import { Tutor } from '@/comun/Tutor'
@@ -44,7 +45,7 @@ function Pasos({ ejercicio: e, alCambiar }: { ejercicio: Ejercicio; alCambiar: (
       <ol className="grid gap-2.5">
         {e.pasos?.map((p, i) => (
           <li key={i} className="flex gap-3">
-            <span className={cn('grid size-6 shrink-0 place-items-center rounded-full bg-muted font-heading text-xs font-medium', 'acerto' in p && p.acerto && 'bg-exito text-card', 'acerto' in p && p.acerto === false && 'bg-aviso-suave text-aviso')}>
+            <span className={cn('grid size-6 shrink-0 place-items-center bg-muted font-heading text-xs font-medium', 'acerto' in p && p.acerto && 'bg-exito text-card', 'acerto' in p && p.acerto === false && 'bg-aviso-suave text-aviso')}>
               {'acerto' in p && p.acerto ? <Check className="size-3.5" aria-label={`Paso ${i + 1}, correcto`} /> : i + 1}
               {'acerto' in p && p.acerto === false && <span className="sr-only">, te lo mostramos</span>}
             </span>
@@ -54,7 +55,7 @@ function Pasos({ ejercicio: e, alCambiar }: { ejercicio: Ejercicio; alCambiar: (
                   <Texto linea>{p.antes}</Texto>
                   <span className="flex items-center gap-2">
                     <Input
-                      className="h-10 w-28 tabular-nums" inputMode="text" autoComplete="off" maxLength={40} aria-label={`Valor del paso ${i + 1}`}
+                      className="w-28 tabular-nums" inputMode="text" autoComplete="off" maxLength={40} aria-label={`Valor del paso ${i + 1}`}
                       value={valor} onChange={(ev) => setValor(ev.target.value)} disabled={comprobar.isPending} autoFocus={aviso !== null}
                     />
                     {p.despues && <Texto linea>{p.despues}</Texto>}
@@ -113,7 +114,7 @@ function Resolver({ ejercicio: e, practica, alResponder, alSeguir, ultimo }: {
           </div>
         )}
         {resultado && (
-          <div ref={aviso} tabIndex={-1} role="status" className={cn('rounded-lg p-4 outline-none', resultado.correcta ? 'bg-exito-suave text-exito' : 'bg-aviso-suave text-aviso')}>
+          <div ref={aviso} tabIndex={-1} role="status" className={cn('rounded-lg p-4 ', resultado.correcta ? 'bg-exito-suave text-exito' : 'bg-aviso-suave text-aviso')}>
             <p className="flex items-center gap-2 font-medium">{resultado.correcta ? <PartyPopper className="size-5" aria-hidden /> : <CircleHelp className="size-5" aria-hidden />}{resultado.mensaje}</p>
             {resultado.posible_error && <p className="mt-1 text-sm">Podría ser un {resultado.posible_error.toLowerCase()}. Revisa esa parte.</p>}
           </div>
@@ -126,6 +127,7 @@ function Resolver({ ejercicio: e, practica, alResponder, alSeguir, ultimo }: {
           </div>
         )}
       </form>
+      {(cerrado || practica.tipo !== 'corta') && <RevisarFoto ejercicio={e.id} />}
       {cerrado && e.solucion && (
         <motion.div initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} className="grid gap-4">
           <Solucion solucion={e.solucion} />
@@ -143,7 +145,7 @@ function Cierre({ c, practica }: { c: CierrePractica; practica: DatosPractica })
     <motion.div initial={{ opacity: 0, scale: 0.98 }} animate={{ opacity: 1, scale: 1 }}>
       <Panel className="grid gap-6 p-6 sm:p-8">
         <div className="flex flex-wrap items-center gap-6">
-          <Anillo valor={c.porcentaje} color={c.porcentaje >= 70 ? 'var(--exito)' : 'var(--serie-actual)'} etiqueta="Aciertos al primer intento" className="size-32" />
+          <Anillo valor={c.porcentaje} color={c.porcentaje >= 70 ? 'var(--exito)' : 'var(--aviso)'} etiqueta="Aciertos al primer intento" className="size-32" />
           <div className="min-w-56 flex-1">
             <h2 className="text-2xl font-semibold">{c.porcentaje >= 80 ? '¡Muy buen trabajo!' : c.porcentaje >= 50 ? '¡Vas avanzando!' : 'Cada intento enseña algo'}</h2>
             <p className="mt-1 text-muted-foreground">{c.aciertos} de {c.total} al primer intento{c.con_ayuda > 0 && ` y ${c.con_ayuda} más con ayuda`}.</p>
@@ -201,7 +203,7 @@ function Vista({ p }: { p: DatosPractica }) {
                 <li key={x.id}>
                   <button
                     type="button" onClick={() => setActual(i)} aria-current={i === actual ? 'step' : undefined} aria-label={`Ejercicio ${i + 1}: ${ESTADOS[x.estado].texto}`}
-                    className={cn('grid size-9 place-items-center rounded-lg border font-heading text-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/50', ESTADOS[x.estado].clase, i === actual && 'ring-2 ring-primary ring-offset-2 ring-offset-background')}
+                    className={cn('grid size-9 place-items-center rounded-lg border font-heading text-sm ', ESTADOS[x.estado].clase, i === actual && 'ring-2 ring-primary ring-offset-2 ring-offset-background')}
                   >{i + 1}</button>
                 </li>
               ))}

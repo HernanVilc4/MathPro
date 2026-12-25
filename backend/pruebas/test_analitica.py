@@ -9,6 +9,7 @@ from pypdf import PdfReader
 
 from analitica import estadistica as est
 from analitica.exportaciones import diccionario
+from aprendizaje.models import Alerta
 
 from .conftest import practicar, rendir
 
@@ -67,6 +68,21 @@ def test_panel_coincide_con_los_datos(con_datos, api, django_assert_max_num_quer
     ana = next(e for e in p["estudiantes"] if e["id"] == con_datos.ana.pk)
     assert (ana["ejercicios"], ana["porcentaje_aciertos"]) == (10, 80)
     assert sum(s["ejercicios"] for s in p["semanas"]) == 10
+
+
+def test_panel_muestra_solo_las_alertas_urgentes_de_sus_estudiantes(con_datos, api):
+    for persona, tipo, prioridad, estado in [
+        (con_datos.ana, "caida", 2, "pendiente"), (con_datos.luis, "errores", 1, "pendiente"), (con_datos.ana, "bajo_progreso", 1, "resuelta"),
+    ]:
+        Alerta.objects.create(estudiante=persona, tipo=tipo, referencia="prueba", motivo="m", recomendacion="r", prioridad=prioridad, estado=estado)
+    c = api(con_datos.docente)
+    p = c.get("/api/panel").json()
+    pendientes = Alerta.objects.filter(estudiante__in=[con_datos.ana, con_datos.luis], estado="pendiente")
+    assert p["indicadores"]["alertas"] == pendientes.count() and p["indicadores"]["alertas_altas"] == pendientes.filter(prioridad=1).count()
+    assert p["alertas"][0]["prioridad"] == 1 and len(p["alertas"]) == min(4, pendientes.count())
+    solo = c.get("/api/panel", {"estudiante": con_datos.luis.pk}).json()["alertas"]
+    assert solo and {a["estudiante"] for a in solo} == {con_datos.luis.pk}
+    assert p["umbrales"] == {"en_proceso": 50, "logrado": 70, "destacado": 85}
 
 
 def test_filtros_del_panel(con_datos, api):

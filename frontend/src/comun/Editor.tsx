@@ -10,7 +10,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { api } from '@/lib/api'
 import { useAccion } from '@/lib/datos'
 import { cn } from '@/lib/utils'
-import { Campo, Selector } from './bloques'
+import { Campo, Detalle, Selector } from './bloques'
 import { Girando } from './estados'
 
 export interface Opcion { valor: string | number; texto: string }
@@ -98,8 +98,8 @@ export function Editor<R = unknown>({ titulo, descripcion, campos, inicial = {},
           if (c.tipo === 'casilla') {
             return (
               <div key={c.clave}>
-                <Label className="flex items-start gap-2.5 font-normal"><Checkbox checked={Boolean(valores[c.clave])} onCheckedChange={(v) => poner(c.clave, v === true)} className="mt-0.5" />{c.etiqueta}</Label>
-                {(errores[c.clave] || c.ayuda) && <p className={cn('mt-1 pl-6.5 text-sm', errores[c.clave] ? 'text-destructive' : 'text-muted-foreground')}>{errores[c.clave] ?? c.ayuda}</p>}
+                <Label className="flex items-start gap-2.5 leading-6 font-normal"><Checkbox checked={Boolean(valores[c.clave])} onCheckedChange={(v) => poner(c.clave, v === true)} />{c.etiqueta}</Label>
+                <Detalle error={errores[c.clave]} ayuda={c.ayuda} className="mt-1 pl-8.5" />
               </div>
             )
           }
@@ -110,13 +110,13 @@ export function Editor<R = unknown>({ titulo, descripcion, campos, inicial = {},
                 <legend className="mb-1.5 text-sm font-medium">{c.etiqueta}</legend>
                 <div className="grid max-h-52 gap-2 overflow-y-auto rounded-lg border p-3">
                   {opciones.map((o) => (
-                    <Label key={o.valor} className="flex items-start gap-2.5 font-normal">
-                      <Checkbox checked={elegidos.includes(o.valor)} onCheckedChange={(v) => poner(c.clave, v === true ? [...elegidos, o.valor] : elegidos.filter((x) => x !== o.valor))} className="mt-0.5" />{o.texto}
+                    <Label key={o.valor} className="flex items-start gap-2.5 leading-6 font-normal">
+                      <Checkbox checked={elegidos.includes(o.valor)} onCheckedChange={(v) => poner(c.clave, v === true ? [...elegidos, o.valor] : elegidos.filter((x) => x !== o.valor))} />{o.texto}
                     </Label>
                   ))}
                   {!opciones.length && <p className="text-sm text-muted-foreground">No hay opciones disponibles.</p>}
                 </div>
-                {(errores[c.clave] || c.ayuda) && <p className={cn('text-sm', errores[c.clave] ? 'text-destructive' : 'text-muted-foreground')}>{errores[c.clave] ?? c.ayuda}</p>}
+                <Detalle error={errores[c.clave]} ayuda={c.ayuda} />
               </fieldset>
             )
           }

@@ -1,58 +1,41 @@
 import type { AvatarDatos } from '@/lib/tipos'
 import { cn } from '@/lib/utils'
 
+/** Las claves están guardadas en la base: «indigo» es hoy el maíz. */
 export const COLORES_AVATAR: Record<string, string> = {
-  indigo: '#5b54e0', turquesa: '#12a594', verde: '#2f9e54', naranja: '#e8691b', rosa: '#d6409f', morado: '#9340dd', rojo: '#d9363e', gris: '#6b7086',
+  indigo: '#ffc02e', turquesa: '#5cc9d8', verde: '#a9d67c', naranja: '#f59e4b', rosa: '#ff8fb5', morado: '#b79bea', rojo: '#f0736a', gris: '#a9b8bb',
 }
+const TINTA = '#10262b'
 
-const regular = (lados: number, r: number, giro = -90) =>
-  Array.from({ length: lados }, (_, i) => {
-    const a = ((giro + (360 / lados) * i) * Math.PI) / 180
-    return `${50 + r * Math.cos(a)},${52 + r * Math.sin(a)}`
-  }).join(' ')
-
-const estrella = Array.from({ length: 10 }, (_, i) => {
-  const a = ((-90 + 36 * i) * Math.PI) / 180
-  const r = i % 2 ? 27 : 44
-  return `${50 + r * Math.cos(a)},${52 + r * Math.sin(a)}`
-}).join(' ')
-
-const FIGURAS: Record<string, React.ReactNode> = {
-  circulo: <circle cx="50" cy="52" r="37" />,
-  cuadrado: <rect x="17" y="19" width="66" height="66" rx="10" />,
-  triangulo: <polygon points="50,12 91,84 9,84" />,
-  pentagono: <polygon points={regular(5, 41)} />,
-  hexagono: <polygon points={regular(6, 40)} />,
-  estrella: <polygon points={estrella} />,
-  rombo: <polygon points="50,9 88,52 50,95 12,52" />,
-  octagono: <polygon points={regular(8, 40, -67.5)} />,
+const FIGURAS: Record<string, string> = {
+  circulo: 'M100 40a60 60 0 1 0 .1 0z',
+  cuadrado: 'M44 44H156V156H44z',
+  triangulo: 'M100 34L170 160H30z',
+  pentagono: 'M100 32L168 82L142 162H58L32 82z',
+  hexagono: 'M100 34L160 67V133L100 166L40 133V67z',
+  estrella: 'M100 28L121 74L171 79L133 112L144 161L100 135L56 161L67 112L29 79L79 74z',
+  rombo: 'M100 28L168 100L100 172L32 100z',
+  octagono: 'M74 38H126L162 74V126L126 162H74L38 126V74z',
 }
-
-const ACCESORIOS: Record<string, React.ReactNode> = {
-  ninguno: null,
-  lentes: <g fill="none" stroke="#1d1b3d" strokeWidth="3"><circle cx="38" cy="52" r="10" /><circle cx="62" cy="52" r="10" /><path d="M48 52h4" /></g>,
-  gorra: <g fill="#1d1b3d"><path d="M26 34a24 19 0 0 1 48 0z" /><path d="M70 30h22q0 6-8 6H68z" /></g>,
-  audifonos: <g fill="none" stroke="#1d1b3d" strokeWidth="5"><path d="M18 54a32 34 0 0 1 64 0" /><path d="M18 50v14M82 50v14" strokeWidth="10" strokeLinecap="round" /></g>,
-  chullo: (
-    <g>
-      <path d="M22 42C22 8 78 8 78 42l6 22-10-8V42H26v14l-10 8z" fill="#c02636" />
-      <path d="M26 36l6-6 6 6 6-6 6 6 6-6 6 6 6-6 6 6" fill="none" stroke="#facc15" strokeWidth="3" />
-      <circle cx="50" cy="12" r="6" fill="#facc15" />
-    </g>
-  ),
-  birrete: <g fill="#1d1b3d"><path d="M50 12 92 27 50 42 8 27z" /><path d="M30 35v10q20 9 40 0V35l-20 7z" /><path d="M86 29v18" stroke="#facc15" strokeWidth="3" /></g>,
-  corona: <path d="M26 36 22 12l14 11L50 7l14 16 14-11-4 24z" fill="#facc15" stroke="#a16207" strokeWidth="2" strokeLinejoin="round" />,
+const ACCESORIOS: Record<string, string> = {
+  gorra: 'M56 62Q100 14 144 62H176V72H56z',
+  chullo: 'M52 76Q58 26 100 18Q142 26 148 76H160V116H146V84H54V116H40V76z',
+  birrete: 'M100 14L172 44L100 74L28 44zM64 62V84Q100 102 136 84V62L100 78zM162 48V86H168V48z',
+  corona: 'M52 72V28L76 48L100 22L124 48L148 28V72z',
+  audifonos: 'M38 96Q38 26 100 26Q162 26 162 96H172V128H146V96H152Q152 38 100 38Q48 38 48 96H54V128H28V96z',
 }
 
 export function Avatar({ avatar, className }: { avatar: Partial<AvatarDatos>; className?: string }) {
   const { figura = 'circulo', color = 'indigo', accesorio = 'ninguno' } = avatar
   return (
-    <svg viewBox="0 0 100 100" className={cn('size-10 shrink-0', className)} aria-hidden>
-      <g fill={COLORES_AVATAR[color]} strokeLinejoin="round">{FIGURAS[figura]}</g>
-      <g fill="#fff"><circle cx="39" cy="52" r="6" /><circle cx="61" cy="52" r="6" /></g>
-      <g fill="#1d1b3d"><circle cx="40" cy="53" r="3" /><circle cx="62" cy="53" r="3" /></g>
-      <path d="M41 66q9 8 18 0" fill="none" stroke="#fff" strokeWidth="3.4" strokeLinecap="round" />
-      {ACCESORIOS[accesorio]}
+    <svg viewBox="16 6 168 172" className={cn('size-10 shrink-0', className)} aria-hidden>
+      <g stroke={TINTA} strokeWidth="5" strokeLinejoin="round">
+        <path d={FIGURAS[figura]} fill={COLORES_AVATAR[color]} />
+        <path d="M82 130Q100 146 118 130" fill="none" />
+        {accesorio === 'lentes' && <path d="M66 96H94V122H66zM106 96H134V122H106zM94 106H106" fill="none" />}
+        {ACCESORIOS[accesorio] && <path d={ACCESORIOS[accesorio]} fill="#a3154a" strokeWidth="4" />}
+      </g>
+      <path d="M78 104h10v12h-10zM112 104h10v12h-10z" fill={TINTA} />
     </svg>
   )
 }

@@ -1,13 +1,13 @@
-import { ArrowLeft, CheckCheck, MessageSquareWarning, Pencil, Plus, Save, Trash2 } from 'lucide-react'
+import { CheckCheck, MessageSquareWarning, Pencil, Plus, Save, Trash2 } from 'lucide-react'
 import { useState } from 'react'
-import { Link, useParams } from 'react-router'
+import { useParams } from 'react-router'
 
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import { Editor } from '@/comun/Editor'
 import { Texto } from '@/comun/Texto'
-import { Campo, Encabezado, Panel } from '@/comun/bloques'
+import { Volver, Campo, Encabezado, Panel } from '@/comun/bloques'
 import { CodigoDesempeno } from '@/comun/competencias'
 import { Datos, Girando } from '@/comun/estados'
 import { useUsuario } from '@/comun/sesion'
@@ -53,7 +53,7 @@ function Edicion({ l, alTerminar }: { l: Leccion; alTerminar: () => void }) {
         </fieldset>
       ))}
       <Button type="button" variant="outline" className="justify-self-start" onClick={() => setEjemplos([...ejemplos, { enunciado: '', pasos: [''], respuesta: '' }])}><Plus /> Agregar ejemplo</Button>
-      <label className="flex items-center gap-2 text-sm"><input type="checkbox" className="size-4 accent-primary" checked={d.publicada} onChange={(e) => setD({ ...d, publicada: e.target.checked })} /> Publicada: visible para los estudiantes</label>
+      <label className="flex items-center gap-2 text-sm"><input type="checkbox" className="size-5 accent-ring" checked={d.publicada} onChange={(e) => setD({ ...d, publicada: e.target.checked })} /> Publicada: visible para los estudiantes</label>
       {guardar.error && Object.keys(error).length > 0 && <p role="alert" className="text-sm text-destructive">{guardar.error.message}</p>}
       <div className="flex gap-2"><Button type="submit" disabled={guardar.isPending}>{guardar.isPending ? <Girando /> : <Save />} Guardar</Button><Button type="button" variant="outline" onClick={alTerminar}>Cancelar</Button></div>
     </form>
@@ -103,7 +103,7 @@ export default function LeccionPersonal() {
   const consulta = useDatos<Leccion>(`/lecciones/${id}`)
   return (
     <>
-      <Button asChild variant="link" className="mb-2 px-0"><Link to="/contenidos"><ArrowLeft /> Lecciones y materiales</Link></Button>
+      <Volver a="/contenidos">Lecciones y materiales</Volver>
       <Datos consulta={consulta}>{(l) => <Vista l={l} />}</Datos>
     </>
   )

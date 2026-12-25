@@ -31,7 +31,7 @@ function Pintar({ nombre, n, d, alCambiar }: { nombre: string; n: number; d: num
           <button
             key={i} type="button" aria-pressed={i < n} aria-label={`Parte ${i + 1} de ${d}`}
             onClick={() => alCambiar(i < n ? i : i + 1, d)}
-            className={cn('grid flex-1 place-items-center border-foreground/60 text-xs outline-none not-last:border-r focus-visible:inset-ring-3 focus-visible:inset-ring-ring', i < n ? 'bg-(--serie-pos) text-card' : 'bg-card hover:bg-accent')}
+            className={cn('grid flex-1 place-items-center border-foreground/60 text-xs not-last:border-r focus-visible:inset-ring-3 focus-visible:inset-ring-ring', i < n ? 'bg-(--serie-pos) text-card' : 'bg-card hover:bg-accent')}
           >
             {i < n ? '●' : ''}
           </button>

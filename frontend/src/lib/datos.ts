@@ -41,8 +41,9 @@ export function useAccion<R = unknown, V = void>(fn: (v: V) => Promise<R>, o: Op
     mutationFn: fn,
     onSuccess: (r, v) => {
       if (o.refresca) refrescar(...o.refresca)
-      if (o.exito) toast.success(typeof o.exito === 'function' ? o.exito(r) : o.exito)
       o.alTerminar?.(r, v)
+      // Al final: cuando aparece el aviso, la pantalla ya muestra el resultado.
+      if (o.exito) toast.success(typeof o.exito === 'function' ? o.exito(r) : o.exito)
     },
     onError: (e) => {
       if (!(o.silenciarValidacion && Object.keys(e.campos).length)) toast.error(e.message)

@@ -95,7 +95,7 @@ function Reloj({ limite, alTerminar }: { limite: number; alTerminar: () => void 
   }, [limite, alTerminar])
   const poco = quedan < 300
   return (
-    <span className={cn('flex items-center gap-1.5 rounded-full px-3 py-1.5 font-heading text-sm font-medium tabular-nums', poco ? 'bg-aviso-suave text-aviso' : 'bg-muted')}>
+    <span className={cn('flex items-center gap-1.5 px-3 py-1.5 font-heading text-sm font-medium tabular-nums', poco ? 'bg-aviso-suave text-aviso' : 'bg-muted')}>
       <Timer className="size-4" aria-hidden /><span className="sr-only">Tiempo restante:</span>{reloj(quedan)}
       <span className="sr-only" role="status">{poco ? 'Quedan menos de cinco minutos' : ''}</span>
     </span>
@@ -167,7 +167,7 @@ function Examen({ intento, recargar }: { intento: EnCurso; recargar: () => void 
       <main id="contenido" className="mx-auto grid max-w-6xl items-start gap-6 px-4 py-6 lg:grid-cols-[minmax(0,1fr)_17rem]">
         <Panel className="p-5 sm:p-7">
           <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-            <h1 ref={titulo} tabIndex={-1} className="text-lg font-medium outline-none">Pregunta {indice + 1} de {total}</h1>
+            <h1 ref={titulo} tabIndex={-1} className="text-lg font-medium">Pregunta {indice + 1} de {total}</h1>
             <Button variant={actual.marcada ? 'secondary' : 'outline'} size="sm" aria-pressed={actual.marcada} onClick={() => poner({ marcada: !actual.marcada })}><Bookmark className={cn(actual.marcada && 'fill-current')} /> {actual.marcada ? 'Marcada para revisar' : 'Marcar para revisar'}</Button>
           </div>
           <div key={p.id} className="grid gap-6">
@@ -195,9 +195,9 @@ function Examen({ intento, recargar }: { intento: EnCurso; recargar: () => void 
                   <button
                     type="button" onClick={() => ir(i)} aria-current={i === indice ? 'true' : undefined}
                     aria-label={`Pregunta ${i + 1}, ${respondida(r) ? 'respondida' : 'sin responder'}${r.marcada ? ', marcada' : ''}`}
-                    className={cn('relative grid h-9 w-full place-items-center rounded-md border font-heading text-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/50', respondida(r) && 'border-transparent bg-primary text-primary-foreground', i === indice && 'ring-2 ring-primary ring-offset-2 ring-offset-card')}
+                    className={cn('relative grid h-9 w-full place-items-center rounded-md border font-heading text-sm ', respondida(r) && 'border-transparent bg-primary text-primary-foreground', i === indice && 'ring-2 ring-primary ring-offset-2 ring-offset-card')}
                   >
-                    {i + 1}{r.marcada && <span className="absolute -top-1 -right-1 size-3 rounded-full border-2 border-card bg-aviso" />}
+                    {i + 1}{r.marcada && <span className="absolute -top-1 -right-1 size-3 border-2 border-card bg-aviso" />}
                   </button>
                 </li>
               )

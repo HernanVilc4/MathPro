@@ -247,7 +247,9 @@ def panel(filtros):
     secciones = defaultdict(list)
     for f in filas:
         secciones[f["seccion_texto"]].append(f)
-    alertas = Alerta.objects.filter(estudiante__in=ids, estado=Alerta.Estado.PENDIENTE).count()
+    alertas = Alerta.objects.filter(estudiante__in=ids, estado=Alerta.Estado.PENDIENTE)
+    total_alertas = alertas.aggregate(todas=Count("id"), altas=Count("id", filter=Q(prioridad=Alerta.Prioridad.ALTA)))
+    nombres = {f["id"]: f["nombre"] for f in filas}
     asignadas, hechas = sum(f["asignadas"] for f in filas), sum(f["asignadas_completas"] for f in filas)
     por_competencia = dict(
         (c, (total, bien)) for c, total, bien in EjercicioPractica.objects.filter(
@@ -262,8 +264,17 @@ def panel(filtros):
             "mejora": promedio(f["dif_nota"] for f in filas), "con_ambos": sum(f["completo"] for f in filas),
             "actividades_completadas": round(100 * hechas / asignadas, 1) if asignadas else None, "asignadas": asignadas, "asignadas_completas": hechas,
             "minutos_promedio": promedio((f["minutos"] for f in filas), 1), "necesitan_apoyo": sum(f["necesita_apoyo"] for f in filas),
-            "alertas": alertas, "competencia_dificil": dificil,
+            "alertas": total_alertas["todas"], "alertas_altas": total_alertas["altas"], "competencia_dificil": dificil,
+            "dominio": promedio((f["dominio_promedio"] for f in filas), 1),
         },
+        "alertas": [
+            {
+                "id": a.pk, "estudiante": a.estudiante_id, "nombre": nombres[a.estudiante_id], "tipo": a.tipo, "prioridad": a.prioridad,
+                "prioridad_texto": a.get_prioridad_display(), "motivo": a.motivo, "recomendacion": a.recomendacion,
+                "desempeno": a.desempeno and a.desempeno.codigo, "competencia": a.competencia and a.competencia.codigo,
+            }
+            for a in alertas.select_related("desempeno", "competencia")[:4]
+        ],
         "radar": radar,
         "niveles": {
             n: sum((f["nivel"] or "sin_datos") == n for f in filas) for n in ("inicial", "en_proceso", "logrado", "destacado", "sin_datos")
@@ -295,7 +306,8 @@ def panel(filtros):
             )}
             for f in filas
         ],
-        "evidencia_minima": p["evidencia_minima"],
+        "evidencia_minima": p["evidencia_minima"], "dias_sin_ingresar": p["dias_sin_ingresar"],
+        "umbrales": {n: p[f"umbral_{n}"] for n in ("en_proceso", "logrado", "destacado")},
     }
 
 

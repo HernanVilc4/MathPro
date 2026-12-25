@@ -22,7 +22,7 @@ def agregar_hoja(libro, titulo, columnas, filas):
         hoja.append([texto_seguro(v) for v in fila])
     for celda in hoja[1]:
         celda.font = Font(bold=True, color="FFFFFF")
-        celda.fill = PatternFill("solid", fgColor="4338CA")
+        celda.fill = PatternFill("solid", fgColor="07424D")
         celda.alignment = Alignment(wrap_text=True, vertical="center")
     for i in range(1, len(columnas) + 1):
         largo = max(len(str(c.value)) if c.value is not None else 0 for c in hoja[get_column_letter(i)][:200])

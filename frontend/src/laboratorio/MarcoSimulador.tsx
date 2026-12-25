@@ -69,9 +69,9 @@ function Marco({ simulador: s }: { simulador: Simulador }) {
               <li key={i}>
                 <button
                   type="button" aria-pressed={reto === i} onClick={() => { setReto(i); setAviso(null) }}
-                  className={cn('flex w-full items-start gap-3 rounded-lg border p-3 text-left outline-none focus-visible:ring-3 focus-visible:ring-ring/50', reto === i && 'border-primary bg-accent')}
+                  className={cn('flex w-full items-start gap-3 rounded-lg border p-3 text-left ', reto === i && 'border-primary bg-accent')}
                 >
-                  <span className={cn('grid size-6 shrink-0 place-items-center rounded-full border font-heading text-xs', hecho && 'border-exito bg-exito text-card')}>
+                  <span className={cn('grid size-6 shrink-0 place-items-center border font-heading text-xs', hecho && 'border-exito bg-exito text-card')}>
                     {hecho ? <Check className="size-4" aria-label="Completado" /> : i + 1}
                   </span>
                   <span>{r.texto}</span>

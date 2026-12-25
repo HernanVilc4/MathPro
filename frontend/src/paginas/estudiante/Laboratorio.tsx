@@ -1,8 +1,7 @@
-import { ArrowLeft, Check } from 'lucide-react'
+import { Check } from 'lucide-react'
 import { Link, useParams } from 'react-router'
 
-import { Button } from '@/components/ui/button'
-import { Encabezado } from '@/comun/bloques'
+import { Volver, Encabezado } from '@/comun/bloques'
 import { CODIGOS, CodigoDesempeno, COMPETENCIAS, IconoCompetencia, competenciaDe } from '@/comun/competencias'
 import { Vacio } from '@/comun/estados'
 import { Simular } from '@/laboratorio/MarcoSimulador'
@@ -17,7 +16,7 @@ export default function Laboratorio() {
   if (elegido) {
     return (
       <>
-        <Button asChild variant="link" className="mb-2 px-0"><Link to="/laboratorio"><ArrowLeft /> Laboratorio</Link></Button>
+        <Volver a="/laboratorio">Laboratorio</Volver>
         <Encabezado titulo={elegido.titulo}><p className="flex items-center gap-2"><CodigoDesempeno codigo={elegido.desempeno} />{elegido.resumen}</p></Encabezado>
         <Simular id={elegido.id} />
       </>
@@ -35,7 +34,7 @@ export default function Laboratorio() {
                 const n = hechos[s.id]?.length ?? 0
                 return (
                   <li key={s.id}>
-                    <Link to={`/laboratorio/${s.id}`} className="grid h-full content-between gap-4 rounded-xl border bg-card p-4 outline-none transition-shadow hover:shadow-md focus-visible:ring-3 focus-visible:ring-ring/50">
+                    <Link to={`/laboratorio/${s.id}`} className="grid h-full content-between gap-4 rounded-xl border bg-card p-4 transition-shadow hover:shadow-md">
                       <div><h3 className="font-medium">{s.titulo}</h3><p className="mt-1 text-sm text-muted-foreground">{s.resumen}</p></div>
                       <p className="flex items-center justify-between text-sm"><CodigoDesempeno codigo={s.desempeno} /><span className="flex items-center gap-1 text-muted-foreground">{n === 3 && <Check className="size-4 text-exito" aria-hidden />}{n} de 3</span></p>
                     </Link>

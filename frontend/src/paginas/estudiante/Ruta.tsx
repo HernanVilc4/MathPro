@@ -34,7 +34,7 @@ function Sendero({ pasos, actual }: { pasos: PasoRuta[]; actual?: PasoRuta }) {
           </g>
         )
       })}
-      <path d="M770 46V12l22 8-22 8" fill="var(--serie-actual)" stroke="currentColor" strokeWidth="2" />
+      <path d="M770 46V12l22 8-22 8" fill="var(--maiz)" stroke="currentColor" strokeWidth="2" />
     </svg>
   )
 }
@@ -43,7 +43,7 @@ function Paso({ p, destacado }: { p: PasoRuta; destacado?: boolean }) {
   const hecho = p.estado === 'completado'
   return (
     <li className={cn('grid gap-3 rounded-xl border bg-card p-4 sm:grid-cols-[auto_1fr_auto] sm:items-center', destacado && 'border-2 border-primary')}>
-      <span className={cn('hidden size-9 place-items-center rounded-full border font-heading sm:grid', hecho && 'border-transparent bg-exito text-card')}>
+      <span className={cn('hidden size-9 place-items-center border font-heading sm:grid', hecho && 'border-transparent bg-exito text-card')}>
         {hecho ? <Check className="size-5" aria-label="Completado" /> : p.orden}
       </span>
       <div className="min-w-0">

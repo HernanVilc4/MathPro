@@ -78,8 +78,8 @@ function Platillo({ cx, ...bloques }: { x: number; u: number; cx: number }) {
       const t = b === 'x' ? 26 : 17
       return (
         <g key={`${f}-${i}`} transform={`translate(${cx - total / 2 + dx} ${118 - t - f * 28})`}>
-          <rect width={t} height={t} rx="4" fill={b === 'x' ? 'var(--c2)' : 'var(--c4)'} />
-          <text x={t / 2} y={t / 2 + 4} textAnchor="middle" fill="#fff" fontSize="12" fontWeight="600" fontStyle={b === 'x' ? 'italic' : undefined}>{b}</text>
+          <rect width={t} height={t} fill={b === 'x' ? 'var(--c2)' : 'var(--c4)'} />
+          <text x={t / 2} y={t / 2 + 4} textAnchor="middle" fill="var(--card)" fontSize="12" fontWeight="600" fontStyle={b === 'x' ? 'italic' : undefined}>{b}</text>
         </g>
       )
     })
@@ -107,8 +107,8 @@ export function Baldosas({ x2, x, u }: De<'baldosas'>) {
   const ficha = (n: number, texto: string, clase: string) => Array.from({ length: Math.abs(n) }, (_, i) => (
     <span
       key={`${texto}${i}`}
-      className={cn('grid place-items-center rounded-md border-2 font-heading text-sm font-medium text-white italic', clase, n < 0 && 'border-dashed border-white/80')}
-      style={{ background: n < 0 ? '#c02636' : texto === '1' ? 'var(--c4)' : texto === 'x' ? 'var(--c2)' : 'var(--c1)' }}
+      className={cn('grid place-items-center rounded-md border-2 font-heading text-sm font-medium text-card italic', clase, n < 0 && 'border-dashed border-card')}
+      style={{ background: n < 0 ? 'var(--foreground)' : texto === '1' ? 'var(--c4)' : texto === 'x' ? 'var(--c2)' : 'var(--c1)' }}
     >
       <span>{n < 0 && '−'}{texto}</span>
     </span>
@@ -126,7 +126,7 @@ export function Urna({ bolas }: De<'urna'>) {
   const todas = Object.entries(bolas).flatMap(([c, n]) => Array<string>(n).fill(c))
   return (
     <div className="mx-auto w-fit">
-      <div className="mx-auto h-2 w-36 rounded-full bg-foreground/60" />
+      <div className="mx-auto h-2 w-36 bg-foreground/60" />
       <div className="flex max-w-60 flex-wrap justify-center gap-1.5 rounded-b-[2.5rem] border-2 border-t-0 border-foreground/60 p-4 pb-5">
         {todas.map((c, i) => (
           <span key={i} title={c} className="grid size-8 place-items-center rounded-full border border-black/25 text-[0.7rem] font-semibold uppercase" style={{ background: tonoDe(c), color: textoSobre(c) }}>

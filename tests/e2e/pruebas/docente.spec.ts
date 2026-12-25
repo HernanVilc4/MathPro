@@ -7,7 +7,7 @@ const marca = `e2e ${Date.now()}`
 
 test('el panel filtra y descarga reportes', async ({ page }) => {
   await page.goto('/')
-  const activos = page.getByRole('main').getByText(/^\d+ activos · \d+ inactivos?$/)
+  const activos = page.getByRole('main').getByText(/^\d+ de \d+$/).first()
   const todos = await activos.innerText()
   await elegir(page.getByLabel('Sección', { exact: true }), SECCION)
   await expect(page).toHaveURL(/seccion=\d+/)
@@ -18,6 +18,17 @@ test('el panel filtra y descarga reportes', async ({ page }) => {
   expect(excel.datos.subarray(0, 2).toString()).toBe('PK')
   await page.getByRole('button', { name: 'Ver tabla' }).first().click()
   await expect(page.getByRole('columnheader', { name: 'Pretest' }).first()).toBeVisible()
+})
+
+test('una alerta del panel abre la asignación de refuerzo para ese estudiante y tema', async ({ page }) => {
+  await page.goto('/')
+  const boton = page.getByRole('button', { name: /^Asignar refuerzo a / }).first()
+  const nombre = (await boton.getAttribute('aria-label'))!.replace('Asignar refuerzo a ', '')
+  await boton.click()
+  const ventana = page.getByRole('dialog')
+  await expect(ventana.getByText(`Para ${nombre}.`)).toBeVisible()
+  await expect(ventana.getByLabel('Actividad', { exact: true })).toHaveValue('recuperacion')
+  await expect(ventana.getByLabel('Desempeño')).toHaveValue(/^C\d\.\d$/)
 })
 
 test('ficha individual: PDF, observación, recomendación y prioridad de ruta', async ({ page }) => {

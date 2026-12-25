@@ -39,6 +39,7 @@ Las pruebas del backend crean y eliminan su propia base. **Las de extremo a extr
 | Sin postest | Se informa incompleto, nunca cero | `test_investigacion_separa_completos_e_incompletos` |
 | Exportación | Sin nombre, usuario ni correo | `test_exportacion_anonima` |
 | Falla la IA | Responde el tutor por reglas, sin datos personales enviados | `test_tutor_con_ia_no_envia_datos_personales_y_se_recupera_de_fallas` |
+| Foto del procedimiento | Sin solución antes de cerrar, sin metadatos, solo ejercicios propios | `test_foto_del_procedimiento` |
 | Práctica guiada paso a paso | El navegador solo ve hasta el paso que toca; tras dos fallos se muestra el valor | `test_practica_guiada_por_pasos` |
 | Recargar durante el examen | Continúa con lo respondido | `estudiante.spec.ts` |
 

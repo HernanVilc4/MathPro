@@ -12,6 +12,7 @@ from rest_framework.exceptions import AuthenticationFailed, PermissionDenied, Va
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 
+from aprendizaje import proveedores
 from aprendizaje.models import Actividad
 from aprendizaje.tiempo import registrar
 from nucleo.api import endpoint
@@ -51,6 +52,7 @@ def perfil(usuario):
         "evidencia_minima": p["evidencia_minima"],
         "segundos_inactividad": p["segundos_inactividad"],
         "tutor_activo": p["tutor_activo"],
+        "tutor_ia": p["tutor_activo"] and proveedores.configurado(),
     }
     if usuario.rol == Rol.ESTUDIANTE:
         matricula = usuario.estudiante.matricula

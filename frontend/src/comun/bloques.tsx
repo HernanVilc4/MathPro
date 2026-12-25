@@ -1,23 +1,41 @@
 import { useEffect, useId, useRef, useState, type ComponentProps, type ReactNode } from 'react'
+import { ArrowLeft, CircleAlert } from 'lucide-react'
+import { Link } from 'react-router'
 
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
+import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 import { num } from '@/lib/formato'
 import { cn } from '@/lib/utils'
 
+/** Enlace de regreso, justo antes del `Encabezado`: en el celular comparte su franja petróleo. */
+export function Volver({ a, children }: { a: string; children: ReactNode }) {
+  return (
+    <div data-volver className="max-lg:sangre max-lg:-mt-(--arriba) max-lg:bg-petroleo max-lg:pt-3 lg:mb-2">
+      <Button asChild variant="link" className="px-0 max-lg:text-white"><Link to={a}><ArrowLeft /> {children}</Link></Button>
+    </div>
+  )
+}
+
+/** En el celular el título va sobre una franja petróleo de borde a borde; en pantallas anchas, solo el título grande. */
 export function Encabezado({ titulo, children, acciones }: { titulo: string; children?: ReactNode; acciones?: ReactNode }) {
   useEffect(() => { document.title = `${titulo} · MathPro` }, [titulo])
   return (
-    <header className="mb-6 flex flex-wrap items-end justify-between gap-4">
-      <div className="max-w-2xl">
-        <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{titulo}</h1>
-        {children && <div className="mt-1.5 text-muted-foreground">{children}</div>}
+    <header className="mb-6 flex-wrap items-end justify-between gap-4 max-lg:first:-mt-(--arriba) lg:flex">
+      <div className="max-w-3xl max-lg:sangre max-lg:bg-petroleo max-lg:pt-8 max-lg:pb-5 max-lg:[[data-volver]~header_&]:pt-1 max-lg:text-white max-lg:[&_[style*=color]]:text-white!">
+        <h1 className="text-[2.1rem] leading-[1.1] font-black tracking-[-0.03em] break-words in-data-[rol=estudiante]:lg:text-[2.6rem] in-data-[rol=personal]:text-[2rem] in-data-[rol=personal]:font-extrabold">{titulo}</h1>
+        {children && <div className="mt-1.5 text-base in-data-[rol=estudiante]:lg:text-lg in-data-[rol=personal]:lg:text-muted-foreground">{children}</div>}
       </div>
-      {acciones && <div className="flex flex-wrap gap-2">{acciones}</div>}
+      {acciones && <div className="flex flex-wrap gap-2.5 max-lg:mt-4">{acciones}</div>}
     </header>
   )
+}
+
+/** Franja de borde a borde para lo que toca ahora. */
+export function Portada({ className, ...resto }: ComponentProps<'section'>) {
+  return <section className={cn('sangre bg-portada py-6 text-portada-texto', className)} {...resto} />
 }
 
 export function Panel({ titulo, accion, children, className, descripcion, ...resto }: {
@@ -26,12 +44,12 @@ export function Panel({ titulo, accion, children, className, descripcion, ...res
   accion?: ReactNode
 } & Omit<ComponentProps<'section'>, 'title'>) {
   return (
-    <section className={cn('min-w-0 rounded-xl border bg-card p-5', className)} {...resto}>
+    <section className={cn('min-w-0 bg-card p-5 sm:p-6', className)} {...resto}>
       {titulo && (
         <div className="mb-4 flex flex-wrap items-start justify-between gap-2">
           <div>
-            <h2 className="text-lg font-medium">{titulo}</h2>
-            {descripcion && <p className="mt-0.5 text-sm text-muted-foreground">{descripcion}</p>}
+            <h2 className="text-xl leading-7 font-extrabold tracking-tight">{titulo}</h2>
+            {descripcion && <p className="mt-1 text-[0.95rem] text-muted-foreground">{descripcion}</p>}
           </div>
           {accion}
         </div>
@@ -43,22 +61,22 @@ export function Panel({ titulo, accion, children, className, descripcion, ...res
 
 export function Indicador({ etiqueta, valor, detalle, icono, className }: { etiqueta: string; valor: ReactNode; detalle?: ReactNode; icono?: ReactNode; className?: string }) {
   return (
-    <div className={cn('rounded-xl border bg-card p-4', className)}>
+    <div className={cn('bg-card p-4', className)}>
       <p className="flex items-center gap-2 text-sm text-muted-foreground [&_svg]:size-4">{icono}{etiqueta}</p>
-      <p className="mt-1 font-heading text-2xl font-semibold">{valor}</p>
+      <p className="mt-1 font-heading text-2xl font-extrabold tracking-tight [font-stretch:125%]">{valor}</p>
       {detalle && <p className="mt-0.5 text-sm text-muted-foreground">{detalle}</p>}
     </div>
   )
 }
 
-export function Barra({ valor, color = 'var(--primary)', etiqueta, className }: { valor: number; color?: string; etiqueta: string; className?: string }) {
+export function Barra({ valor, color = 'var(--ring)', etiqueta, className }: { valor: number; color?: string; etiqueta: string; className?: string }) {
   const v = Math.min(100, Math.max(0, valor))
   return (
     <div
       role="progressbar" aria-label={etiqueta} aria-valuenow={Math.round(v)} aria-valuemin={0} aria-valuemax={100}
-      className={cn('h-2.5 overflow-hidden rounded-full', className)} style={{ background: `color-mix(in srgb, ${color} 18%, transparent)` }}
+      className={cn('h-4 border-2 border-foreground', className)}
     >
-      <div className="h-full rounded-full transition-[width] duration-700" style={{ width: `${v}%`, background: color }} />
+      <div className="h-full transition-[width] duration-700" style={{ width: `${v}%`, background: color }} />
     </div>
   )
 }
@@ -70,13 +88,19 @@ export function Anillo({ valor, color = 'var(--primary)', etiqueta, className, c
       <svg viewBox="0 0 100 100" className="absolute inset-0 -rotate-90" aria-hidden>
         <circle cx="50" cy="50" r="43" fill="none" strokeWidth="9" style={{ stroke: `color-mix(in srgb, ${color} 18%, transparent)` }} />
         <circle
-          cx="50" cy="50" r="43" fill="none" strokeWidth="9" strokeLinecap="round" pathLength="100" strokeDasharray={`${v} 100`}
+          cx="50" cy="50" r="43" fill="none" strokeWidth="9" pathLength="100" strokeDasharray={`${v} 100`}
           className="transition-[stroke-dasharray] duration-700" style={{ stroke: v ? color : 'transparent' }}
         />
       </svg>
       <span className="relative text-center font-heading text-xl font-semibold">{children ?? `${num(v, 0)} %`}</span>
     </div>
   )
+}
+
+/** Texto bajo un campo: el error, si lo hay; si no, la ayuda. */
+export function Detalle({ id, error, ayuda, className }: { id?: string; error?: string; ayuda?: ReactNode; className?: string }) {
+  if (!error && !ayuda) return null
+  return <p id={id} className={cn('text-sm', error ? 'flex items-start gap-1.5 font-semibold text-aviso' : 'text-muted-foreground', className)}>{error && <CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />}{error || ayuda}</p>
 }
 
 /** Campo con etiqueta y error enlazado para lectores de pantalla. */
@@ -93,7 +117,7 @@ export function Campo({ etiqueta, error, ayuda, children, className }: {
     <div className={cn('grid content-start gap-1.5', className)}>
       <Label htmlFor={id}>{etiqueta}</Label>
       {children({ id, 'aria-invalid': Boolean(error), 'aria-describedby': detalle })}
-      {detalle && <p id={detalle} className={cn('text-sm', error ? 'text-destructive' : 'text-muted-foreground')}>{error ?? ayuda}</p>}
+      <Detalle id={detalle} error={error} ayuda={ayuda} />
     </div>
   )
 }
@@ -103,7 +127,7 @@ export function Selector({ className, ...resto }: ComponentProps<'select'>) {
   return (
     <select
       className={cn(
-        'h-9 w-full min-w-0 rounded-lg border border-input bg-card px-2.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-50 aria-invalid:border-destructive',
+        'h-(--control) w-full min-w-0 border-2 border-input bg-card px-2.5 text-[0.95rem] disabled:border-dashed disabled:text-muted-foreground aria-invalid:border-3 aria-invalid:border-aviso',
         className,
       )}
       {...resto}

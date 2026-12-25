@@ -1,11 +1,11 @@
-import { LogOut, Menu, Monitor, Moon, PanelLeftClose, PanelLeftOpen, Sun, type LucideIcon } from 'lucide-react'
+import { ArrowRight, LogOut, Menu, Monitor, Moon, PanelLeftClose, PanelLeftOpen, Sun, type LucideIcon } from 'lucide-react'
 import { useTheme } from 'next-themes'
-import { Suspense, useState, type ReactNode } from 'react'
+import { Suspense, useState, type ComponentProps, type ReactNode } from 'react'
 import { Link, NavLink, useLocation } from 'react-router'
 
 import { Button } from '@/components/ui/button'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
-import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet'
+import { Sheet, SheetContent, SheetTitle } from '@/components/ui/sheet'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { api } from '@/lib/api'
 import { cliente } from '@/lib/datos'
@@ -16,7 +16,7 @@ import { useConfirmar } from './bloques'
 import { Cargando } from './estados'
 import { useSesion, useUsuario } from './sesion'
 
-/** `corto`: aparece también en la barra inferior del teléfono. */
+/** `corto`: aparece en la barra inferior del teléfono; los demás van en «Más». */
 export interface Enlace { a: string; texto: string; icono: LucideIcon; corto?: string; aviso?: number }
 
 const TEMAS = [
@@ -25,7 +25,8 @@ const TEMAS = [
   { valor: 'sistema', tema: 'system', texto: 'Como el equipo', icono: Monitor },
 ] as const
 
-function SelectorTema() {
+/** `texto`: botón ancho con el nombre escrito; si no, solo el icono. */
+function SelectorTema({ texto, className, ...resto }: { texto?: boolean } & ComponentProps<typeof Button>) {
   const { setTheme, resolvedTheme } = useTheme()
   const elegir = (t: (typeof TEMAS)[number]) => {
     setTheme(t.tema)
@@ -35,31 +36,33 @@ function SelectorTema() {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" size="icon" aria-label="Cambiar apariencia">{resolvedTheme === 'dark' ? <Moon /> : <Sun />}</Button>
+        <Button variant="ghost" size={texto ? 'default' : 'icon'} aria-label="Cambiar apariencia" className={className} {...resto}>{resolvedTheme === 'dark' ? <Sun /> : <Moon />}{texto && 'Cambiar apariencia'}</Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end">
-        {TEMAS.map((t) => <DropdownMenuItem key={t.valor} onSelect={() => elegir(t)}><t.icono />{t.texto}</DropdownMenuItem>)}
+      <DropdownMenuContent align="end" className="min-w-48">
+        {TEMAS.map((t) => <DropdownMenuItem key={t.valor} onSelect={() => elegir(t)} className="min-h-11 text-base"><t.icono />{t.texto}</DropdownMenuItem>)}
       </DropdownMenuContent>
     </DropdownMenu>
   )
 }
 
-function Navegacion({ enlaces, plegada, alNavegar }: { enlaces: Enlace[]; plegada?: boolean; alNavegar?: () => void }) {
+const Aviso = ({ n, className }: { n?: number; className?: string }) => (n ? <span className={cn('bg-maiz px-1.5 text-[0.8rem] leading-5 font-bold text-[#10262b]', className)}>{n}</span> : null)
+
+function Navegacion({ enlaces, plegada }: { enlaces: Enlace[]; plegada: boolean }) {
   return (
-    <nav aria-label="Principal" className="grid gap-1">
+    <nav aria-label="Principal" className="-mx-3 grid min-h-0 gap-0.5 overflow-y-auto px-3">
       {enlaces.map((e) => {
         const enlace = (
           <NavLink
-            key={e.a} to={e.a} end={e.a === '/'} onClick={alNavegar} aria-label={plegada ? e.texto : undefined}
+            key={e.a} to={e.a} end={e.a === '/'} aria-label={plegada ? `${e.texto}${e.aviso ? `: ${e.aviso}` : ''}` : undefined}
             className={({ isActive }) => cn(
-              'flex min-h-10 items-center gap-3 rounded-lg px-3 text-sm outline-none transition-colors hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 [&_svg]:size-5 [&_svg]:shrink-0',
-              isActive ? 'bg-accent font-medium text-accent-foreground hover:bg-accent' : 'text-muted-foreground hover:text-foreground',
-              plegada && 'justify-center px-0',
+              'flex min-h-11 items-center gap-3 px-3 text-base leading-tight focus-visible:-outline-offset-3 [&_svg]:size-5.5 [&_svg]:shrink-0',
+              isActive ? 'bg-maiz font-bold text-[#10262b] focus-visible:outline-[#10262b]' : 'font-medium text-white hover:bg-white/10',
+              plegada && 'relative justify-center px-0',
             )}
           >
             <e.icono aria-hidden />
             {!plegada && <span className="flex-1">{e.texto}</span>}
-            {!plegada && Boolean(e.aviso) && <span className="rounded-full bg-aviso-suave px-2 text-xs font-medium text-aviso">{e.aviso}</span>}
+            <Aviso n={e.aviso} className={cn(plegada && 'absolute top-0 right-0 px-1 text-[0.7rem] leading-4')} />
           </NavLink>
         )
         return plegada
@@ -70,67 +73,119 @@ function Navegacion({ enlaces, plegada, alNavegar }: { enlaces: Enlace[]; plegad
   )
 }
 
-export function Marco({ enlaces, cabecera, children }: { enlaces: Enlace[]; cabecera?: ReactNode; children: ReactNode }) {
+const PESTANA = 'grid place-content-center justify-items-center gap-1 text-[0.8rem] leading-4 max-[400px]:text-xs focus-visible:-outline-offset-3 [&_svg]:size-6'
+const tono = (activa: boolean) => (activa ? 'bg-maiz font-extrabold text-[#10262b]' : 'font-medium text-muted-foreground')
+
+/** Barra inferior del teléfono. `enMas`: la pestaña «Más» está abierta o la página actual vive dentro de ella. */
+function Pestanas({ enlaces, enMas, alMas, alNavegar, ...resto }: { enlaces: Enlace[]; enMas: boolean; alMas: () => void; alNavegar?: () => void } & ComponentProps<'nav'>) {
+  return (
+    <nav {...resto}>
+      {enlaces.map((e) => (
+        <NavLink key={e.a} to={e.a} end={e.a === '/'} onClick={alNavegar} className={({ isActive }) => cn(PESTANA, tono(isActive && !enMas))}>
+          <e.icono aria-hidden />{e.corto}
+        </NavLink>
+      ))}
+      <button type="button" onClick={alMas} className={cn(PESTANA, tono(enMas))}><Menu aria-hidden />Más</button>
+    </nav>
+  )
+}
+
+/** Marco común. `saludo`: muestra la cabecera del Inicio con `cabecera` a la derecha. `tiempo` va al pie del menú. */
+export function Marco({ enlaces, cabecera, tiempo, saludo, children }: { enlaces: Enlace[]; cabecera?: ReactNode; tiempo?: ReactNode; saludo?: boolean; children: ReactNode }) {
   const usuario = useUsuario()
   const { salir } = useSesion()
   const { pathname } = useLocation()
   const [plegada, setPlegada] = useState(() => localStorage.getItem('menu-plegado') === '1')
   const [abierto, setAbierto] = useState(false)
   const { confirmar, dialogo } = useConfirmar()
+  const estudiante = usuario.rol === 'estudiante'
+  const cortos = enlaces.filter((e) => e.corto)
+  const otros = enlaces.filter((e) => !e.corto)
+  const enOtros = otros.some((e) => pathname.startsWith(e.a))
+  const donde = usuario.seccion ?? usuario.institucion_nombre
   const plegar = () => {
     localStorage.setItem('menu-plegado', plegada ? '0' : '1')
     setPlegada(!plegada)
   }
-  const pedirSalida = () => confirmar({ titulo: '¿Cerrar sesión?', texto: 'Tu avance ya está guardado.', aceptar: 'Cerrar sesión', alAceptar: () => void salir() })
-  const enPie = cn('justify-start gap-3 px-3 text-muted-foreground', plegada && 'justify-center px-0')
+  const pedirSalida = () => confirmar({ titulo: '¿Cerrar sesión?', texto: estudiante ? 'Tu avance ya está guardado.' : undefined, aceptar: 'Cerrar sesión', alAceptar: () => void salir() })
+  const enPie = 'text-white hover:bg-white/10 hover:text-white aria-expanded:bg-transparent aria-expanded:text-white dark:hover:bg-white/10'
+  const barra = 'grid h-20 shrink-0 grid-cols-5 border-t-3 border-foreground bg-background'
 
   return (
-    <div className="flex min-h-dvh">
-      <a href="#contenido" className="sr-only z-50 rounded-lg bg-primary px-4 py-2 text-primary-foreground focus:not-sr-only focus:fixed focus:top-3 focus:left-3">Ir al contenido</a>
-      <aside className={cn('sticky top-0 hidden h-dvh shrink-0 flex-col gap-5 overflow-y-auto border-r bg-sidebar p-3 transition-[width] lg:flex', plegada ? 'w-[4.5rem]' : 'w-64')}>
-        <Link to="/" className="flex h-11 items-center rounded-lg px-1.5 outline-none focus-visible:ring-3 focus-visible:ring-ring/50" aria-label="MathPro, ir al inicio">
-          {plegada ? <Isotipo className="size-9" /> : <Logo />}
+    <div data-rol={estudiante ? 'estudiante' : 'personal'} className={cn('flex min-h-dvh', estudiante && '[--control:3rem]')}>
+      <a href="#contenido" className="sr-only z-50 bg-primary px-4 py-2 text-primary-foreground focus:not-sr-only focus:fixed! focus:top-3 focus:left-3 focus:flex focus:min-h-11 focus:items-center focus:px-4! focus:outline-maiz">Ir al contenido</a>
+      <aside className={cn('sticky top-0 hidden h-dvh shrink-0 flex-col gap-5.5 bg-sidebar px-3 py-5 text-white [--ring:#4fc3d4] lg:flex', plegada ? 'w-[4.5rem]' : 'w-62')}>
+        <Link to="/" className={cn('flex min-h-11 shrink-0 items-center', !plegada && 'px-2')} aria-label="MathPro, ir al inicio">
+          {plegada ? <Isotipo className="mx-auto" /> : <Logo />}
         </Link>
         <Navegacion enlaces={enlaces} plegada={plegada} />
-        <div className="mt-auto grid gap-1">
-          <Button variant="ghost" onClick={pedirSalida} aria-label="Cerrar sesión" className={enPie}><LogOut className="size-5" />{!plegada && 'Cerrar sesión'}</Button>
-          <Button variant="ghost" onClick={plegar} aria-expanded={!plegada} aria-label={plegada ? 'Desplegar menú' : 'Plegar menú'} className={enPie}>
-            {plegada ? <PanelLeftOpen className="size-5" /> : <><PanelLeftClose className="size-5" />Plegar menú</>}
-          </Button>
+        <div className="mt-auto grid shrink-0 gap-2">
+          {!plegada && (
+            <div className="grid gap-0.5 px-3 text-sm text-[#d5e8e9]">
+              {!saludo && tiempo}
+              {estudiante ? 'Tu avance se guarda solo.' : <><span>{usuario.nombre}</span><span>{donde}</span></>}
+              {usuario.es_demo && <span>Datos ficticios de demostración</span>}
+            </div>
+          )}
+          <div className={cn('flex items-center', plegada && 'flex-col')}>
+            <Button variant="ghost" size={plegada ? 'icon' : 'sm'} onClick={pedirSalida} aria-label="Cerrar sesión" className={cn(enPie, !plegada && 'mr-auto')}><LogOut />{!plegada && 'Cerrar sesión'}</Button>
+            <SelectorTema className={enPie} />
+            <Button variant="ghost" size="icon" onClick={plegar} aria-expanded={!plegada} aria-label={plegada ? 'Desplegar menú' : 'Plegar menú'} className={enPie}>{plegada ? <PanelLeftOpen /> : <PanelLeftClose />}</Button>
+          </div>
         </div>
       </aside>
 
-      <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 flex h-16 items-center gap-3 border-b bg-background/90 px-4 backdrop-blur sm:px-6">
-          <Link to="/" className="rounded-lg outline-none focus-visible:ring-3 focus-visible:ring-ring/50 lg:hidden" aria-label="MathPro, ir al inicio"><Isotipo className="size-9" /></Link>
-          <div className="min-w-0 flex-1">
-            <p className="truncate text-sm font-medium">{usuario.nombre}</p>
-            <p className="truncate text-xs text-muted-foreground">{usuario.seccion ?? usuario.institucion_nombre}</p>
-          </div>
-          {usuario.es_demo && <span className="hidden rounded-full bg-aviso-suave px-3 py-1 text-xs font-medium text-aviso sm:block">Datos ficticios de demostración</span>}
-          {cabecera}
-          <SelectorTema />
-        </header>
-        <main id="contenido" tabIndex={-1} className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 pb-28 outline-none sm:px-6 lg:pb-10">
+      <div className="@container flex min-w-0 flex-1 flex-col *:[--margen:1.25rem] lg:*:[--margen:max(2rem,calc((100cqw_-_88rem)/2))]">
+        {saludo && (
+          <header className="flex min-h-18 items-center gap-4 px-(--margen) py-4 max-lg:bg-petroleo max-lg:pt-7 max-lg:text-white lg:py-2">
+            <p className="min-w-0 flex-1 lg:flex lg:flex-wrap lg:items-baseline lg:gap-x-3.5">
+              <span className="block font-heading text-xl font-extrabold [font-stretch:125%]">Hola, {usuario.nombres}</span>
+              <span className="block text-[0.95rem] lg:text-base lg:text-muted-foreground">{donde}</span>
+            </p>
+            <div className="hidden items-center gap-3 lg:flex">{cabecera}<SelectorTema /></div>
+            <Isotipo className="lg:hidden" />
+          </header>
+        )}
+        {/* --margen centra el contenido en pantallas muy anchas; las franjas con «sangre» llegan igual hasta el borde. */}
+        <main
+          id="contenido" tabIndex={-1}
+          className={cn(
+            'w-full flex-1 px-(--margen) pb-28 outline-none lg:pb-10',
+            saludo ? '[--arriba:0px]' : 'pt-(--arriba) [--arriba:1.75rem]',
+          )}
+        >
           <Suspense key={pathname} fallback={<Cargando />}>{children}</Suspense>
         </main>
       </div>
 
-      <nav aria-label="Accesos rápidos" className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t bg-sidebar pb-[env(safe-area-inset-bottom)] lg:hidden">
-        {enlaces.filter((e) => e.corto).slice(0, 4).map((e) => (
-          <NavLink key={e.a} to={e.a} end={e.a === '/'} className={({ isActive }) => cn('grid h-16 place-content-center justify-items-center gap-1 text-xs outline-none focus-visible:bg-muted', isActive ? 'font-medium text-primary' : 'text-muted-foreground')}>
-            <e.icono className="size-5" aria-hidden />{e.corto}
-          </NavLink>
-        ))}
-        <button type="button" onClick={() => setAbierto(true)} className="grid h-16 place-content-center justify-items-center gap-1 text-xs text-muted-foreground outline-none focus-visible:bg-muted">
-          <Menu className="size-5" aria-hidden />Más
-        </button>
-      </nav>
+      <Pestanas aria-label="Accesos rápidos" enlaces={cortos} enMas={enOtros} alMas={() => setAbierto(true)} className={cn(barra, 'fixed inset-x-0 bottom-0 z-30 box-content pb-[env(safe-area-inset-bottom)] lg:hidden')} />
       <Sheet open={abierto} onOpenChange={setAbierto}>
-        <SheetContent side="left" className="w-72 overflow-y-auto p-3" aria-describedby={undefined}>
-          <SheetHeader className="p-1"><SheetTitle asChild><div><Logo /></div></SheetTitle></SheetHeader>
-          <Navegacion enlaces={enlaces} alNavegar={() => setAbierto(false)} />
-          <Button variant="ghost" className="justify-start gap-3 px-3 text-muted-foreground" onClick={() => { setAbierto(false); pedirSalida() }}><LogOut className="size-5" />Cerrar sesión</Button>
+        <SheetContent side="left" showCloseButton={false} aria-describedby={undefined} onOpenAutoFocus={(e) => { e.preventDefault(); (e.currentTarget as HTMLElement).focus() }} className="w-full! max-w-none! gap-0 border-r-0! bg-background text-base">
+          <div className="flex items-center justify-between gap-4 bg-petroleo px-5 pt-8 pb-5 text-white">
+            <div className="min-w-0">
+              <SheetTitle className="text-[2.1rem] leading-[1.1] font-black tracking-[-0.03em] text-white">Más</SheetTitle>
+              <p className="mt-1">{[usuario.nombre, donde].filter(Boolean).join(', ')}</p>
+              {usuario.es_demo && <p className="text-sm">Datos ficticios de demostración</p>}
+            </div>
+            <Isotipo />
+          </div>
+          <div className="min-h-0 flex-1 overflow-y-auto px-5 py-3.5">
+            <ul>
+              {otros.map((e) => (
+                <li key={e.a} className="border-t">
+                  <Link to={e.a} onClick={() => setAbierto(false)} className="flex min-h-16 items-center gap-4 text-lg font-semibold [&_svg]:size-6">
+                    <e.icono aria-hidden /><span className="flex-1">{e.texto}</span><Aviso n={e.aviso} className="px-2 text-[0.95rem] leading-6" /><ArrowRight aria-hidden />
+                  </Link>
+                </li>
+              ))}
+            </ul>
+            <div className="mt-3 mb-4 grid gap-2.5">
+              {tiempo}
+              <SelectorTema texto variant="outline" className="h-13 text-base" />
+              <Button variant="outline" className="h-13 text-base" onClick={() => { setAbierto(false); pedirSalida() }}>Cerrar sesión</Button>
+            </div>
+          </div>
+          <Pestanas aria-label="Accesos rápidos" enlaces={cortos} enMas alMas={() => setAbierto(false)} alNavegar={() => setAbierto(false)} className={barra} />
         </SheetContent>
       </Sheet>
       {dialogo}

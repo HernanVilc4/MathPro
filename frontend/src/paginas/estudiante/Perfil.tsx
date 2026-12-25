@@ -23,7 +23,7 @@ interface DatosPerfil {
   opciones: Record<keyof AvatarDatos, Record<string, number>>
 }
 const GRUPOS: [keyof AvatarDatos, string][] = [['figura', 'Figura'], ['color', 'Color'], ['accesorio', 'Accesorio']]
-const NOMBRES: Record<string, string> = { circulo: 'Círculo', triangulo: 'Triángulo', pentagono: 'Pentágono', hexagono: 'Hexágono', octagono: 'Octágono', audifonos: 'Audífonos', indigo: 'Índigo' }
+const NOMBRES: Record<string, string> = { circulo: 'Círculo', triangulo: 'Triángulo', pentagono: 'Pentágono', hexagono: 'Hexágono', octagono: 'Octágono', audifonos: 'Audífonos', indigo: 'Maíz' }
 const nombreDe = (v: string) => NOMBRES[v] ?? v[0].toUpperCase() + v.slice(1)
 
 function Vista({ d }: { d: DatosPerfil }) {
@@ -45,7 +45,7 @@ function Vista({ d }: { d: DatosPerfil }) {
                     return (
                       <label key={valor} className={cn('grid min-w-20 justify-items-center gap-1 rounded-lg border-2 p-2 text-xs has-checked:border-primary has-checked:bg-accent has-focus-visible:ring-3 has-focus-visible:ring-ring/50', bloqueado ? 'opacity-60' : 'cursor-pointer hover:border-ring')}>
                         <input type="radio" name={clave} className="sr-only" disabled={bloqueado} checked={avatar[clave] === valor} onChange={() => setAvatar({ ...avatar, [clave]: valor })} />
-                        {clave === 'color' ? <span className="size-9 rounded-full" style={{ background: COLORES_AVATAR[valor] }} /> : <Avatar avatar={{ ...avatar, [clave]: valor }} className="size-10" />}
+                        {clave === 'color' ? <span className="size-9 border-2 border-foreground" style={{ background: COLORES_AVATAR[valor] }} /> : <Avatar avatar={{ ...avatar, [clave]: valor }} className="size-10" />}
                         <span className="flex items-center gap-1">{bloqueado && <Lock className="size-3" aria-hidden />}{bloqueado ? `Nivel ${nivel}` : nombreDe(valor)}</span>
                       </label>
                     )

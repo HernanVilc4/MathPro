@@ -84,7 +84,7 @@ function EjemploResuelto({ ejemplo, numero }: { ejemplo: Ejemplo; numero: number
       <ol className="grid gap-3" aria-live="polite">
         {ejemplo.pasos.slice(0, vistos).map((p, i) => (
           <li key={i} className="flex gap-3">
-            <span className="grid size-6 shrink-0 place-items-center rounded-full bg-accent font-heading text-xs font-medium text-accent-foreground">{i + 1}</span>
+            <span className="grid size-6 shrink-0 place-items-center bg-accent font-heading text-xs font-medium text-accent-foreground">{i + 1}</span>
             <Texto className="min-w-0 flex-1">{p}</Texto>
           </li>
         ))}
@@ -168,16 +168,16 @@ function Vista({ l }: { l: DatosLeccion }) {
         {!l.validada && <p className="mt-2 text-sm">Contenido inicial, pendiente de revisión docente.</p>}
       </Encabezado>
       <div className="grid items-start gap-6 lg:grid-cols-[15rem_minmax(0,1fr)]">
-        <nav aria-label="Partes de la lección" className="grid gap-3 lg:sticky lg:top-20">
+        <nav aria-label="Partes de la lección" className="grid gap-3 lg:sticky lg:top-6">
           <div className="flex items-center gap-3 text-sm"><Barra valor={l.porcentaje} etiqueta="Avance de la lección" className="flex-1" /><span className="tabular-nums">{l.porcentaje} %</span></div>
           <ol ref={lista} className="-mx-4 flex gap-1.5 overflow-x-auto px-4 pb-2 lg:mx-0 lg:grid lg:px-0">
             {l.pasos.map((p, i) => (
               <li key={p} className="shrink-0">
                 <button
                   type="button" onClick={() => ir(p)} aria-current={p === paso ? 'step' : undefined}
-                  className={cn('flex min-h-10 w-full items-center gap-2.5 rounded-lg border bg-card px-3 py-1.5 text-left text-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/50 lg:border-transparent lg:bg-transparent', p === paso ? 'border-primary bg-accent font-medium text-accent-foreground lg:bg-accent' : 'hover:bg-muted')}
+                  className={cn('flex min-h-10 w-full items-center gap-2.5 rounded-lg border bg-card px-3 py-1.5 text-left text-sm lg:border-transparent lg:bg-transparent', p === paso ? 'border-primary bg-accent font-medium text-accent-foreground lg:bg-accent' : 'hover:bg-muted')}
                 >
-                  <span className={cn('grid size-5 shrink-0 place-items-center rounded-full border text-[0.7rem]', l.hechos.includes(p) && 'border-transparent bg-exito text-card')}>{l.hechos.includes(p) ? <Check className="size-3.5" aria-label="Hecho" /> : i + 1}</span>
+                  <span className={cn('grid size-5 shrink-0 place-items-center border text-[0.7rem]', l.hechos.includes(p) && 'border-transparent bg-exito text-card')}>{l.hechos.includes(p) ? <Check className="size-3.5" aria-label="Hecho" /> : i + 1}</span>
                   {TITULOS[p]}
                 </button>
               </li>

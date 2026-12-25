@@ -17,6 +17,8 @@ export interface Usuario {
   evidencia_minima: number
   segundos_inactividad: number
   tutor_activo: boolean
+  /** Hay un proveedor de IA configurado: permite revisar fotos del procedimiento. */
+  tutor_ia: boolean
   seccion?: string | null
 }
 

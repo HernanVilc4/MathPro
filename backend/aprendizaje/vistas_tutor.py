@@ -30,3 +30,8 @@ def preguntar(request):
     if ejercicio is not None and not isinstance(ejercicio, int):
         raise ValidationError({"ejercicio": "Valor no válido."})
     return Response(tutor.responder(estudiante, desempeno_por_codigo(request.data.get("desempeno")), texto, ejercicio))
+
+
+@endpoint(["POST"], EsEstudiante, resumen="Revisar con IA la foto del procedimiento de un ejercicio", etiqueta="Tutor")
+def foto(request, pk):
+    return Response(tutor.revisar_foto(estudiante_habilitado(request), pk, request.FILES.get("foto")))

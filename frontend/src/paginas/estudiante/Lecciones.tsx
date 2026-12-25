@@ -31,7 +31,7 @@ export default function Lecciones() {
             <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
               {filas.map((l) => (
                 <li key={l.id}>
-                  <Link to={`/lecciones/${l.id}`} className="grid h-full content-between gap-4 rounded-xl border bg-card p-4 outline-none transition-shadow hover:shadow-md focus-visible:ring-3 focus-visible:ring-ring/50">
+                  <Link to={`/lecciones/${l.id}`} className="grid h-full content-between gap-4 rounded-xl border bg-card p-4 transition-shadow hover:shadow-md">
                     <div>
                       <p className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
                         <CodigoDesempeno codigo={l.desempeno.codigo} />{l.desempeno.nombre}

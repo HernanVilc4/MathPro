@@ -1,8 +1,7 @@
-import { ArrowLeft } from 'lucide-react'
 import { Link, useParams } from 'react-router'
 
 import { Button } from '@/components/ui/button'
-import { Encabezado, Indicador, Panel } from '@/comun/bloques'
+import { Volver, Encabezado, Indicador, Panel } from '@/comun/bloques'
 import { Datos } from '@/comun/estados'
 import { useDatos } from '@/lib/datos'
 import { fecha, num, porc } from '@/lib/formato'
@@ -20,7 +19,7 @@ export default function Resultados() {
   const resultados = useDatos<Fila[]>(`/aplicaciones/${id}/resultados`)
   return (
     <>
-      <Button asChild variant="link" className="mb-2 px-0"><Link to="/evaluaciones"><ArrowLeft /> Evaluaciones</Link></Button>
+      <Volver a="/evaluaciones">Evaluaciones</Volver>
       <Datos consulta={aplicacion} filas={1}>{(a) => <Encabezado titulo={a.evaluacion_titulo}>{a.seccion_texto} · {a.duracion_min} minutos</Encabezado>}</Datos>
       <Datos consulta={resultados}>
         {(filas) => {

@@ -1,4 +1,4 @@
-import { ChevronLeft, ChevronRight, Copy, KeyRound, SlidersHorizontal, X } from 'lucide-react'
+import { Bell, ChevronLeft, ChevronRight, Copy, KeyRound, SlidersHorizontal, X } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { useSearchParams } from 'react-router'
 import { toast } from 'sonner'
@@ -46,27 +46,38 @@ export function FiltroLista({ f, clave, etiqueta, opciones, todos = 'Todos' }: {
   )
 }
 
-/** Barra de filtros común del panel, los estudiantes y la investigación. */
-export function BarraFiltros({ f, estudiantes = [] }: { f: Filtros; estudiantes?: { id: number; nombre: string }[] }) {
-  const usuario = useUsuario()
+const delColegio = (f: Filtros) => (x: { institucion: number }) => !f.valores.institucion || String(x.institucion) === f.valores.institucion
+
+export function FiltrosPrincipales({ f }: { f: Filtros }) {
   const secciones = useSecciones()
+  return (
+    <>
+      <FiltroLista f={f} clave="seccion" etiqueta="Sección" todos="Todas" opciones={secciones.filter(delColegio(f)).map((s) => ({ valor: s.id, texto: s.texto }))} />
+      <FiltroLista f={f} clave="competencia" etiqueta="Competencia" todos="Todas" opciones={Object.entries(COMPETENCIAS).map(([c, x]) => ({ valor: c, texto: `${c} · ${x.nombre}` }))} />
+    </>
+  )
+}
+
+/** Barra de filtros común del panel, los estudiantes y la investigación. `sinPrincipales`: la página ya los puso en su cabecera. */
+export function BarraFiltros({ f, estudiantes = [], sinPrincipales }: { f: Filtros; estudiantes?: { id: number; nombre: string }[]; sinPrincipales?: boolean }) {
+  const usuario = useUsuario()
   const periodos = usePeriodos()
   const grados = useGrados()
   const instituciones = useInstituciones()
   const desempenos = useDesempenos()
   const avanzados = ['institucion', 'periodo', 'grado', 'estudiante', 'grupo', 'desde', 'hasta']
-  const [mas, setMas] = useState(() => avanzados.some((c) => f.valores[c]))
-  const { institucion, competencia } = f.valores
-  const propia = (x: { institucion: number }) => !institucion || String(x.institucion) === institucion
+  const [masElegido, setMas] = useState(() => avanzados.some((c) => f.valores[c]))
+  const mas = sinPrincipales || masElegido
+  const { competencia } = f.valores
+  const propia = delColegio(f)
   return (
     <Panel className="mb-6 grid gap-4 p-4" aria-label="Filtros">
       <div className="flex flex-wrap items-end gap-3">
-        <FiltroLista f={f} clave="seccion" etiqueta="Sección" todos="Todas" opciones={secciones.filter(propia).map((s) => ({ valor: s.id, texto: s.texto }))} />
-        <FiltroLista f={f} clave="competencia" etiqueta="Competencia" todos="Todas" opciones={Object.entries(COMPETENCIAS).map(([c, x]) => ({ valor: c, texto: `${c} · ${x.nombre}` }))} />
+        {!sinPrincipales && <FiltrosPrincipales f={f} />}
         <FiltroLista f={f} clave="desempeno" etiqueta="Desempeño" opciones={desempenos.filter((d) => !competencia || d.competencia === competencia).map((d) => ({ valor: d.codigo, texto: `${d.codigo} · ${d.nombre_corto}` }))} />
         <FiltroLista f={f} clave="nivel" etiqueta="Estado" opciones={opcionesDe(NIVELES)} />
         <div className="flex gap-2">
-          <Button variant="outline" aria-expanded={mas} onClick={() => setMas(!mas)}><SlidersHorizontal /> {mas ? 'Menos filtros' : 'Más filtros'}</Button>
+          {!sinPrincipales && <Button variant="outline" aria-expanded={mas} onClick={() => setMas(!mas)}><SlidersHorizontal /> {mas ? 'Menos filtros' : 'Más filtros'}</Button>}
           {f.activos > 0 && <Button variant="ghost" onClick={f.limpiar}><X /> Quitar filtros</Button>}
         </div>
       </div>
@@ -104,10 +115,14 @@ const TONO: Record<string, string> = {
 }
 export function Etiqueta({ tono = 'neutro', children }: { tono?: 'exito' | 'aviso' | 'peligro' | 'neutro'; children: ReactNode }) {
   const clase = { exito: TONO.aprobado, aviso: TONO.pendiente, peligro: TONO.observado, neutro: 'bg-muted text-foreground' }[tono]
-  return <span className={cn('inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium whitespace-nowrap', clase)}>{children}</span>
+  return <span className={cn('inline-flex items-center px-2.5 py-0.5 text-xs font-medium whitespace-nowrap', clase)}>{children}</span>
+}
+export function Prioridad({ valor, texto }: { valor: number; texto: string }) {
+  const clase = valor === 1 ? 'bg-cochinilla text-white' : valor === 2 ? TONO.pendiente : 'bg-muted text-foreground'
+  return <span className={cn('inline-flex items-center gap-1.5 px-2 py-0.5 text-sm font-bold whitespace-nowrap', clase)}><Bell className="size-3.5" strokeWidth={2.4} aria-hidden />Prioridad {texto.toLowerCase()}</span>
 }
 export function Revision({ estado }: { estado: EstadoRevision }) {
-  return <span className={cn('inline-flex rounded-full px-2.5 py-0.5 text-xs font-medium whitespace-nowrap', TONO[estado])}>{REVISION[estado]}</span>
+  return <span className={cn('inline-flex px-2.5 py-0.5 text-xs font-medium whitespace-nowrap', TONO[estado])}>{REVISION[estado]}</span>
 }
 
 export interface Clave { usuario: string; nombre: string; clave_temporal: string }

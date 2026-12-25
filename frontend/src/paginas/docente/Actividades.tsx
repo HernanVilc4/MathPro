@@ -29,14 +29,14 @@ const DETALLE: CampoDef[] = [
   { clave: 'vence', etiqueta: 'Fecha límite', tipo: 'fechahora' },
 ]
 
-export function NuevaActividad({ estudiante, alCerrar }: { estudiante?: { id: number; nombre: string }; alCerrar: () => void }) {
+export function NuevaActividad({ estudiante, inicial = { tipo: 'practica' }, alCerrar }: { estudiante?: { id: number; nombre: string }; inicial?: { tipo: keyof typeof TIPOS; desempeno?: string | null }; alCerrar: () => void }) {
   const secciones = useSecciones()
   const desempenos = useOpcionesDesempeno()
   return (
     <Editor
       titulo="Asignar actividad" descripcion={estudiante ? `Para ${estudiante.nombre}.` : 'La recibirán todos los estudiantes activos de la sección.'}
-      ruta="/asignaciones" fijo={estudiante ? { estudiantes: [estudiante.id] } : undefined} inicial={{ tipo: 'practica' }}
-      refresca={['/asignaciones']} exito="Actividad asignada" boton="Asignar" alCerrar={alCerrar}
+      ruta="/asignaciones" fijo={estudiante ? { estudiantes: [estudiante.id] } : undefined} inicial={inicial}
+      refresca={['/asignaciones', '/panel']} exito="Actividad asignada" boton="Asignar" alCerrar={alCerrar}
       campos={[
         ...(estudiante ? [] : [{ clave: 'seccion', etiqueta: 'Sección', tipo: 'lista' as const, opciones: secciones.map((s) => ({ valor: s.id, texto: s.texto })) }]),
         { clave: 'tipo', etiqueta: 'Actividad', tipo: 'lista', opciones: opcionesDe(TIPOS) },
@@ -61,7 +61,7 @@ function Tarjeta({ a, conDocente, editar, borrar }: { a: Asignacion; conDocente:
       {a.instrucciones && <p className="mt-3 text-sm">{a.instrucciones}</p>}
       <div className="mt-4 flex items-center gap-3 text-sm"><Barra valor={(100 * a.completadas) / a.destinatarios.length} etiqueta="Completadas" className="flex-1" />{a.completadas} de {a.destinatarios.length}</div>
       <details className="mt-3 text-sm">
-        <summary className="cursor-pointer rounded outline-none focus-visible:ring-3 focus-visible:ring-ring/50">Ver estudiantes</summary>
+        <summary className="cursor-pointer">Ver estudiantes</summary>
         <ul className="mt-2 grid gap-1.5">
           {a.destinatarios.map((e) => <li key={e.estudiante} className="flex justify-between gap-3"><Link to={`/estudiantes/${e.estudiante}`} className="hover:underline">{e.nombre}</Link><span className="text-muted-foreground">{e.completada ? `Completó el ${fecha(e.completada)}` : 'Pendiente'}</span></li>)}
         </ul>

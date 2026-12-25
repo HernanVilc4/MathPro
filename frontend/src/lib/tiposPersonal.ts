@@ -23,7 +23,7 @@ export interface DatosPanel {
     estudiantes: number; activos: number; inactivos: number; pretest: number | null; postest: number | null
     rindieron_pretest: number; rindieron_postest: number; mejora: number | null; con_ambos: number
     actividades_completadas: number | null; asignadas: number; asignadas_completas: number; minutos_promedio: number | null
-    necesitan_apoyo: number; alertas: number; competencia_dificil: ({ codigo: CodigoC } & Tres) | null
+    necesitan_apoyo: number; alertas: number; alertas_altas: number; dominio: number | null; competencia_dificil: ({ codigo: CodigoC } & Tres) | null
   }
   radar: ({ codigo: CodigoC } & Tres)[]
   niveles: Record<Nivel | 'sin_datos', number>
@@ -32,6 +32,10 @@ export interface DatosPanel {
   secciones: { seccion: string; estudiantes: number; pre: number | null; pos: number | null; dominio: number | null; minutos: number | null }[]
   desempenos: ({ codigo: string; nombre: string } & Tres)[]
   estudiantes: FilaEstudiante[]
+  /** Las cuatro más urgentes. */
+  alertas: Pick<Alerta, 'id' | 'estudiante' | 'nombre' | 'tipo' | 'motivo' | 'recomendacion' | 'prioridad' | 'prioridad_texto' | 'desempeno' | 'competencia'>[]
+  umbrales: Record<Exclude<Nivel, 'inicial'>, number>
+  dias_sin_ingresar: number
   evidencia_minima: number
 }
 

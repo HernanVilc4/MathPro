@@ -1,6 +1,6 @@
-import { ArrowDown, ArrowLeft, ArrowUp, ClipboardPlus, FileDown, KeyRound, MessageSquarePlus, Pencil, RotateCcw, Route as IconoRuta, Trash2 } from 'lucide-react'
+import { ArrowDown, ArrowUp, ClipboardPlus, FileDown, KeyRound, MessageSquarePlus, Pencil, RotateCcw, Route as IconoRuta, Trash2 } from 'lucide-react'
 import { useState } from 'react'
-import { Link, useParams } from 'react-router'
+import { useParams } from 'react-router'
 
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
@@ -10,7 +10,7 @@ import { Avatar } from '@/comun/Avatar'
 import { Editor, Ventana } from '@/comun/Editor'
 import { Solucion } from '@/comun/Solucion'
 import { Texto } from '@/comun/Texto'
-import { Anillo, Campo, Encabezado, Indicador, Panel, useConfirmar } from '@/comun/bloques'
+import { Volver, Anillo, Campo, Encabezado, Indicador, Panel, useConfirmar } from '@/comun/bloques'
 import { CodigoDesempeno, COMPETENCIAS } from '@/comun/competencias'
 import { Datos, Girando, Vacio } from '@/comun/estados'
 import { Codigos, Comparar, Evolucion, Historial, Matriz } from '@/comun/evolucion'
@@ -185,7 +185,7 @@ function Errores({ d }: { d: DatosFicha }) {
               {filas.map((e) => (
                 <li key={e.id}>
                   <details className="group rounded-xl border bg-card">
-                    <summary className="grid cursor-pointer gap-1.5 p-4 outline-none focus-visible:ring-3 focus-visible:ring-ring/50">
+                    <summary className="grid cursor-pointer gap-1.5 p-4">
                       <span className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
                         <CodigoDesempeno codigo={e.desempeno} /><Etiqueta tono={e.estado === 'superado' ? 'exito' : e.estado === 'pendiente' ? 'aviso' : 'neutro'}>{e.estado_texto}</Etiqueta>
                         {e.tipo_error} · {fecha(e.fecha)} · {plural(e.intentos, 'intento')}
@@ -246,7 +246,7 @@ function Vista({ d }: { d: DatosFicha }) {
   const pdf = useAccion(() => descargar(`/reportes/individual/${e.id}`))
   return (
     <>
-      <Button asChild variant="link" className="mb-2 px-0"><Link to="/estudiantes"><ArrowLeft /> Estudiantes</Link></Button>
+      <Volver a="/estudiantes">Estudiantes</Volver>
       <Encabezado
         titulo={e.nombre}
         acciones={(

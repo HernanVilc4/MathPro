@@ -43,7 +43,7 @@ Patrón: `models.py` → `servicios.py` (lógica) → `vistas.py` (HTTP) → rut
 | `cuentas/` | Institución, periodo, grado, sección, usuario, estudiante, matrícula. `servicios.py` (claves temporales, matrícula, límite de intentos), `importacion.py` (Excel) |
 | `contenidos/` | `catalogo.py` (4 competencias y 20 desempeños, redacción oficial intocable), `generadores/cN.py` (plantillas de preguntas; marco en `base.py`), `lecciones/cN.py`, `servicios.py` (`crear_version`, `publica`, `solucion`, `calificar`), `numeros.py` (leer y formatear números), `pasos.py` (procedimiento → casillas), `serializadores.py` |
 | `evaluaciones/` | Evaluación, versión, aplicación por sección, intento, respuesta. `servicios.py`: `situacion`, `iniciar`, `guardar_respuesta`, `entregar`, `comparar` |
-| `aprendizaje/` | `motor.py` (reglas puras, sin base), `servicios.py` (ruta, prácticas, dominio, errores, repasos, lecciones, avance), `seleccion.py` (elige ejercicios o genera variantes), `alertas.py`, `gamificacion.py`, `tutor.py` + `proveedores.py`, `tiempo.py`, `vistas_estudiante.py`, `vistas_tutor.py` |
+| `aprendizaje/` | `motor.py` (reglas puras, sin base), `servicios.py` (ruta, prácticas, dominio, errores, repasos, lecciones, avance), `seleccion.py` (elige ejercicios o genera variantes), `alertas.py`, `gamificacion.py`, `tutor.py` (chat por reglas o IA; `revisar_foto`) + `proveedores.py`, `tiempo.py`, `vistas_estudiante.py`, `vistas_tutor.py` |
 | `analitica/` | Sin modelos ni entrada en `INSTALLED_APPS`. `consultas.py` (`Filtros`, panel), `ficha.py`, `estadistica.py`, `exportaciones.py` (CSV, SPSS, Excel anónimos), `pdf.py`, `vistas.py` (todo lo del personal: panel, fichas, alertas, asignaciones, reportes, parámetros, auditoría) |
 | `pruebas/` | `conftest.py`: fixtures `colegio`, `otro`, `api(usuario)`; ayudas `rendir()` y `practicar()` |
 
@@ -65,11 +65,12 @@ Patrón: `models.py` → `servicios.py` (lógica) → `vistas.py` (HTTP) → rut
 
 - `App.tsx`: proveedores y elección del espacio según el rol. Las rutas y el menú están en `paginas/estudiante/Espacio.tsx` y `paginas/docente/Espacio.tsx` (este también sirve al administrador, con `paginas/admin/`).
 - `lib/`: `api.ts` (`api.get/post/…`, `ErrorApi`, `descargar`, `consulta`), `datos.ts` (`useDatos(url)`: la clave de caché es la URL; `useAccion` con `refresca: ['/prefijo']`), `formato.ts`, `tipos.ts` (estudiante y comunes), `tiposPersonal.ts`.
-- `comun/`: reutilizar antes de crear. `bloques.tsx` (`Encabezado`, `Panel`, `Indicador`, `Barra`, `Campo`, `Selector`, `useConfirmar`), `Editor.tsx` (formulario en ventana), `estados.tsx` (`Cargando`, `ErrorCarga`, `Vacio`, `Datos`), `Texto.tsx` (negrita, listas, KaTeX), `Respuesta.tsx`, `Solucion.tsx`, `Tutor.tsx`, `graficos.tsx`, `evolucion.tsx`, `competencias.tsx` (nombres y frases sencillas en `TEMAS`), `sesion.tsx`, `tiempo.tsx`, `Marco.tsx`.
-- `paginas/docente/comunes.tsx`: filtros, paginador, tabla, etiquetas y listas del personal.
+- `comun/`: reutilizar antes de crear. `bloques.tsx` (`Encabezado`, `Portada`, `Panel`, `Indicador`, `Barra`, `Campo`, `Selector`, `useConfirmar`), `Editor.tsx` (formulario en ventana), `estados.tsx` (`Cargando`, `ErrorCarga`, `Vacio`, `Datos`), `Texto.tsx` (negrita, listas, KaTeX), `Respuesta.tsx`, `Solucion.tsx`, `Tutor.tsx`, `RevisarFoto.tsx`, `graficos.tsx`, `evolucion.tsx`, `competencias.tsx` (nombres y frases sencillas en `TEMAS`), `sesion.tsx`, `tiempo.tsx`, `Marco.tsx` (menú, pestañas del teléfono y «Más»; `saludo` = cabecera del Inicio), `Tejido.tsx` + `telares.ts` (`Banda` de la ruta y `Tejido` por competencia).
+- `paginas/docente/comunes.tsx`: filtros, paginador, tabla, etiquetas, `Prioridad` y listas del personal. El mapa de dominio del panel usa los colores `--nivel-2…4` y los umbrales que envía la API.
 - `visuales/`: dibuja en SVG el JSON `visual` de preguntas y lecciones (`Visual.tsx` elige según `tipo`).
 - `laboratorio/`: 20 simuladores, uno por desempeño. `catalogo.ts` los lista, `cN*.tsx` los define con `simulador({...})` y 3 retos, `MarcoSimulador.tsx` los ejecuta.
-- `components/ui/`: shadcn. Colores y temas en `index.css` (`--c1`…`--c4`, `exito`, `aviso`, `peligro`).
+- `components/ui/`: shadcn. Colores y temas en `index.css` (`--c1`…`--c4`, `exito`, `aviso`, `peligro`, `maiz`, `petroleo`, `cochinilla`, `portada`).
+- **Estilo**: fuente Archivo (títulos anchos), esquinas rectas y sin sombras (`--radius: 0`; círculos solo con significado propio, como bolas y monedas), enlaces siempre subrayados. Botones y campos miden `--control` (44 px; 48 px para el estudiante, según `data-rol` del marco). Una franja de borde a borde usa la utilidad `sangre`, que compensa `--margen`. El foco visible es una regla global de `index.css`: no poner `outline-none` en controles. Sobre un color de competencia o serie, el texto es `text-card`, no blanco. Los PDF y Excel repiten la paleta en `analitica/pdf.py` y `nucleo/excel.py`.
 
 ## Reglas de negocio
 
@@ -82,6 +83,7 @@ Los números son valores iniciales, editables en Parámetros. Detalle en `docs/a
 - **Avance de un tema** = 30 % lección + 70 % dominio respecto de Logrado.
 - **Errores**: repasos a 1, 3, 7, 14 y 30 días con un ejercicio equivalente; se superan con 2 aciertos en días distintos.
 - **Postest** exige pretest; **retención**, 15 días después del postest. Cuenta el primer intento. Nota de 0 a 20.
+- **Foto del procedimiento**: solo con IA configurada (`usuario.tutor_ia`); señala el error sin dar el resultado si el ejercicio está abierto. La foto no se guarda; la respuesta queda en `MensajeTutor`. No afecta dominio ni XP.
 - **XP**: una vez por `clave`, máximo 250 al día en prácticas; no afecta notas. Sin clasificaciones entre estudiantes.
 
 ## Reglas que no se deben romper
@@ -117,8 +119,11 @@ Las 15 fases del plan están completas, más la práctica guiada paso a paso. Re
 
 - Validación pedagógica por docentes (preguntas, lecciones, pretest y postest).
 - Mostrar al docente lo que el estudiante hace en cada paso guiado (ya se guarda en `EjercicioPractica.pasos`).
+- «Diseñar mi manto»: está en el diseño nuevo, pero aún no existe ni se tiene su pantalla.
+- «Formar grupos de apoyo» (docente): está en el diseño nuevo, pero no existe ni se tiene su pantalla.
 - C2.3 y C4.3 no tienen ejercicios por pasos.
-- Sin probar: tutor con IA real, carga con muchos usuarios y dispositivos físicos.
+- Mostrar al docente las revisiones de fotos.
+- Sin probar: tutor y lectura de fotos con IA real, carga con muchos usuarios y dispositivos físicos.
 
 ## Documentos por tema
 

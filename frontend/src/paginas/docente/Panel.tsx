@@ -1,79 +1,211 @@
-import { BellRing, Clock, FileDown, FileSpreadsheet, HeartHandshake, TrendingUp, UsersRound } from 'lucide-react'
+import { FileDown, FileSpreadsheet, SlidersHorizontal, TrendingUp, X } from 'lucide-react'
+import { useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
 
 import { Button } from '@/components/ui/button'
 import { Encabezado, Indicador, Panel } from '@/comun/bloques'
-import { CodigoDesempeno, COMPETENCIAS } from '@/comun/competencias'
+import { CodigoDesempeno, COMPETENCIAS, Nivel, competenciaDe } from '@/comun/competencias'
 import { Datos, Girando, Vacio } from '@/comun/estados'
-import { CeldaCalor, Columnas, Grafico, RadarCompetencias, SERIES, Semanal } from '@/comun/graficos'
+import { Columnas, Grafico, RadarCompetencias, SERIES, Semanal } from '@/comun/graficos'
+import { useUsuario } from '@/comun/sesion'
 import { descargar } from '@/lib/api'
 import { useAccion, useDatos } from '@/lib/datos'
-import { NIVELES, conSigno, fecha, minutos, num, porc } from '@/lib/formato'
+import { NIVELES, conSigno, fecha, minutos, num, plural, porc } from '@/lib/formato'
+import type { Nivel as TipoNivel } from '@/lib/tipos'
 import type { DatosPanel } from '@/lib/tiposPersonal'
-import { BarraFiltros, Solicitudes, Tabla, useFiltros } from './comunes'
+import { cn } from '@/lib/utils'
+import { NuevaActividad } from './Actividades'
+import { BarraFiltros, FiltrosPrincipales, Prioridad, Solicitudes, Tabla, useFiltros, useSecciones } from './comunes'
 
 const corto = (c: keyof typeof COMPETENCIAS) => COMPETENCIAS[c].nombre.split(' ')[0]
+type Filtros = ReturnType<typeof useFiltros>
+type AlertaPanel = DatosPanel['alertas'][number]
 
-function MapaCalor({ d, elegir }: { d: DatosPanel; elegir: (codigo: string) => void }) {
+function Dato({ etiqueta, valor, detalle, a, destaca }: { etiqueta: string; valor: ReactNode; detalle: string; a?: string; destaca?: boolean }) {
+  const clase = cn('block px-4.5 py-4', destaca ? 'bg-maiz text-[#10262b]' : 'bg-card')
+  const cuerpo = (
+    <>
+      <span className="block text-[0.95rem] leading-5 font-semibold">{etiqueta}</span>
+      <span className="mt-1 mb-0.5 block font-heading text-2xl font-extrabold tracking-tight [font-stretch:125%]">{valor}</span>
+      <span className={cn('block text-sm', !destaca && 'text-muted-foreground')}>{detalle}</span>
+    </>
+  )
+  return a
+    ? <Link to={a} className={cn(clase, 'hover:underline')}>{cuerpo}</Link>
+    : <div className={clase}>{cuerpo}</div>
+}
+
+function AlertasPendientes({ d, enlace }: { d: DatosPanel; enlace: string }) {
+  const [asignar, setAsignar] = useState<AlertaPanel | null>(null)
   return (
-    <Panel titulo="Dominio de los desempeños" descripcion="Porcentaje por estudiante. Elige un código para filtrar o un nombre para abrir su ficha." className="mt-6">
-      <div className="max-h-[34rem] overflow-auto" tabIndex={0} role="region" aria-label="Mapa de calor de desempeños">
-        <table className="border-separate border-spacing-0.5 text-sm">
-          <thead className="sticky top-0 z-10 bg-card">
-            <tr>
-              <th scope="col" className="sticky left-0 z-10 bg-card px-2 py-2 text-left font-medium">Estudiante</th>
-              {d.desempenos.map((x) => <th key={x.codigo} scope="col" className="p-0"><button type="button" title={x.nombre} onClick={() => elegir(x.codigo)} className="w-full rounded px-1 py-2 font-heading text-xs font-medium hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50">{x.codigo}</button></th>)}
-            </tr>
-          </thead>
-          <tbody>
-            <tr><th scope="row" className="sticky left-0 bg-card px-2 text-left font-medium">Promedio</th>{d.desempenos.map((x) => <CeldaCalor key={x.codigo} valor={x.actual} className="font-semibold" etiqueta={`Promedio en ${x.codigo}: ${porc(x.actual)}`} />)}</tr>
-            {d.estudiantes.map((e) => (
-              <tr key={e.id}>
-                <th scope="row" className="sticky left-0 max-w-44 truncate bg-card px-2 text-left font-normal"><Link to={`/estudiantes/${e.id}`} className="hover:underline">{e.nombre}</Link></th>
-                {d.desempenos.map((x) => <CeldaCalor key={x.codigo} valor={e.dominio[x.codigo]} etiqueta={`${e.nombre}, ${x.codigo}: ${porc(e.dominio[x.codigo])}`} />)}
-              </tr>
+    <Panel titulo="Alertas pendientes" accion={<Link to={enlace} className="font-bold underline underline-offset-4">Ver todas las alertas</Link>} className="sm:p-6">
+      {d.alertas.length
+        ? (
+          <ul>
+            {d.alertas.map((a) => (
+              <li key={a.id} className="flex flex-wrap items-center gap-x-5 gap-y-3 border-t py-3.5">
+                <div className="min-w-0 flex-[1_1_18rem]">
+                  <p className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+                    <Prioridad valor={a.prioridad} texto={a.prioridad_texto} />
+                    <Link to={`/estudiantes/${a.estudiante}`} className="font-bold underline underline-offset-2">{a.nombre}</Link>
+                    {(a.desempeno ?? a.competencia) && <CodigoDesempeno codigo={(a.desempeno ?? a.competencia)!} />}
+                  </p>
+                  <p className="mt-1.5 text-[0.95rem]"><strong>Por qué:</strong> {a.motivo}</p>
+                  <p className="mt-0.5 text-[0.95rem]"><strong>Qué hacer:</strong> {a.recomendacion}</p>
+                </div>
+                {/* Refuerzo solo cuando el problema es de un tema; asignar otra actividad no ayuda a quien no entra o ya tiene una vencida. */}
+                {a.tipo !== 'asignacion' && (a.desempeno ?? a.competencia)
+                  ? <Button className="h-11 px-4" onClick={() => setAsignar(a)} aria-label={`Asignar refuerzo a ${a.nombre}`}>Asignar refuerzo</Button>
+                  : <Button className="h-11 px-4" variant="outline" asChild><Link to={`/estudiantes/${a.estudiante}`} aria-label={`Ver ficha de ${a.nombre}`}>Ver ficha</Link></Button>}
+              </li>
             ))}
-          </tbody>
-        </table>
-      </div>
-      <p className="mt-3 flex items-center gap-2 text-sm text-muted-foreground">
-        0 % <span className="h-2.5 w-32 rounded-full" style={{ background: 'linear-gradient(90deg, rgb(var(--calor) / 0.08), rgb(var(--calor) / 0.9))' }} aria-hidden /> 100 % · El punto indica que aún no hay datos.
-      </p>
+          </ul>
+        )
+        : <p className="border-t pt-4 text-muted-foreground">No hay alertas pendientes en este grupo.</p>}
+      {asignar && <NuevaActividad estudiante={{ id: asignar.estudiante, nombre: asignar.nombre }} inicial={{ tipo: 'recuperacion', desempeno: asignar.desempeno }} alCerrar={() => setAsignar(null)} />}
     </Panel>
   )
 }
 
-function Contenido({ d, f }: { d: DatosPanel; f: ReturnType<typeof useFiltros> }) {
+function PorNivel({ d }: { d: DatosPanel }) {
+  const total = d.indicadores.estudiantes
+  const filas = [...(Object.keys(NIVELES) as TipoNivel[]), ...(d.niveles.sin_datos ? ['sin_datos' as const] : [])]
+  return (
+    <Panel titulo="Estudiantes por nivel" descripcion="Según su dominio promedio" className="sm:p-6">
+      <dl>
+        {filas.map((n) => (
+          <div key={n} className="grid min-h-9.5 grid-cols-[8rem_minmax(0,1fr)_1.75rem] items-center gap-3">
+            <dt>{n === 'sin_datos' ? <span className="text-sm text-muted-foreground">Sin datos</span> : <Nivel nivel={n} className="w-full" />}</dt>
+            <dd className="col-start-3 row-start-1 text-right text-lg font-bold tabular-nums">{d.niveles[n]}</dd>
+            <dd className="col-start-2 row-start-1 h-4.5 bg-muted" aria-hidden><div className="h-full bg-c1" style={{ width: `${(100 * d.niveles[n]) / total}%` }} /></dd>
+          </div>
+        ))}
+      </dl>
+    </Panel>
+  )
+}
+
+function MasDificiles({ d, apoyo }: { d: DatosPanel; apoyo: string }) {
+  const temas = d.desempenos.filter((x) => x.actual !== null).sort((a, b) => a.actual! - b.actual!).slice(0, 5)
+  return (
+    <Panel titulo="Temas con más dificultad" descripcion="Dominio promedio del grupo" className="flex-1 sm:p-6">
+      {temas.length
+        ? (
+          <ol className="mb-4">
+            {temas.map((x) => (
+              <li key={x.codigo} className="flex min-h-11 items-center justify-between gap-3 border-t text-[0.95rem]">
+                <span className="flex gap-2.5"><CodigoDesempeno codigo={x.codigo} />{x.nombre}</span><strong className="whitespace-nowrap tabular-nums">{porc(x.actual)}</strong>
+              </li>
+            ))}
+          </ol>
+        )
+        : <p className="mb-4 text-muted-foreground">Aún no hay datos.</p>}
+      <Button variant="outline" className="h-11 w-full" asChild><Link to={apoyo}>Ver quiénes necesitan apoyo</Link></Button>
+    </Panel>
+  )
+}
+
+const TONO_NIVEL: Record<TipoNivel, string> = {
+  inicial: 'bg-maiz text-[#10262b] font-extrabold underline underline-offset-3',
+  en_proceso: 'bg-[var(--nivel-2)]',
+  logrado: 'bg-[var(--nivel-3)]',
+  destacado: 'bg-[var(--nivel-4)] text-[var(--nivel-4-texto)]',
+}
+const VISIBLES = 12
+
+function Mapa({ d, elegir }: { d: DatosPanel; elegir: (codigo: string) => void }) {
+  const [todos, setTodos] = useState(false)
+  const u = d.umbrales
+  const nivelDe = (v: number): TipoNivel => (v < u.en_proceso ? 'inicial' : v < u.logrado ? 'en_proceso' : v < u.destacado ? 'logrado' : 'destacado')
+  const iniciales = (e: DatosPanel['estudiantes'][number]) => d.desempenos.filter((x) => (e.dominio[x.codigo] ?? 100) < u.en_proceso).length
+  const orden = d.estudiantes.map((e) => ({ e, n: iniciales(e) })).sort((a, b) => b.n - a.n).map((x) => x.e)
+  const leyenda: [TipoNivel, number, number][] = [['inicial', 0, u.en_proceso - 1], ['en_proceso', u.en_proceso, u.logrado - 1], ['logrado', u.logrado, u.destacado - 1], ['destacado', u.destacado, 100]]
+  const celda = (de: string, codigo: string, v: number | null | undefined) => {
+    const texto = `${de}, ${codigo}: ${typeof v === 'number' ? `${porc(v)}, ${NIVELES[nivelDe(v)]}` : 'sin datos'}`
+    return <td key={codigo} title={texto} aria-label={texto} className={cn('h-10 min-w-10 border-r-2 border-b-2 border-card text-center font-medium tabular-nums', typeof v === 'number' ? TONO_NIVEL[nivelDe(v)] : 'text-muted-foreground')}>{typeof v === 'number' ? Math.round(v) : '·'}</td>
+  }
+  return (
+    <Panel titulo="Dominio por estudiante y desempeño" descripcion="En porcentaje. Primero, quienes tienen más temas en nivel inicial. Elige un código para filtrar por ese desempeño." className="mt-5 sm:p-6">
+      <ul className="mb-4 flex flex-wrap gap-x-4 gap-y-2 text-sm" aria-label="Qué significa cada color">
+        {leyenda.map(([n, de, a]) => <li key={n} className="flex items-center gap-2"><span className={cn('grid h-6 min-w-7.5 place-items-center font-medium', TONO_NIVEL[n])} aria-hidden>{Math.round((de + a) / 2)}</span>{NIVELES[n]} ({num(de, 0)} a {num(a, 0)} %)</li>)}
+        <li className="flex items-center gap-2"><span aria-hidden>·</span>Sin datos</li>
+      </ul>
+      <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Mapa de dominio por estudiante y desempeño">
+        <table className="w-full border-separate border-spacing-0 text-[0.95rem]">
+          <thead>
+            <tr>
+              <th scope="col" className="sticky left-0 z-10 bg-card pr-3 pb-2 text-left align-bottom">Estudiante</th>
+              {d.desempenos.map((x) => {
+                const { icono: Icono, color } = COMPETENCIAS[competenciaDe(x.codigo)]
+                return (
+                  <th key={x.codigo} scope="col" className="p-0 pb-1">
+                    <button type="button" title={x.nombre} onClick={() => elegir(x.codigo)} className="grid w-full justify-items-center gap-0.5 py-1 text-[0.8rem] font-bold hover:underline" style={{ color }}>
+                      <Icono className="size-3.5" strokeWidth={2.6} aria-hidden />{x.codigo}
+                    </button>
+                  </th>
+                )
+              })}
+            </tr>
+          </thead>
+          <tbody>
+            {(todos ? orden : orden.slice(0, VISIBLES)).map((e) => (
+              <tr key={e.id}>
+                <th scope="row" className="sticky left-0 z-10 max-w-32 truncate bg-card pr-3 text-left font-medium sm:max-w-56"><Link to={`/estudiantes/${e.id}`} className="underline underline-offset-2">{e.nombre}</Link></th>
+                {d.desempenos.map((x) => celda(e.nombre, x.codigo, e.dominio[x.codigo]))}
+              </tr>
+            ))}
+          </tbody>
+          <tfoot>
+            <tr><th scope="row" className="sticky left-0 z-10 bg-card pr-3 text-left font-extrabold whitespace-nowrap">Todo el grupo</th>{d.desempenos.map((x) => celda('Todo el grupo', x.codigo, x.actual))}</tr>
+          </tfoot>
+        </table>
+      </div>
+      {orden.length > VISIBLES && <Button variant="outline" className="mt-4 h-11 px-4" aria-expanded={todos} onClick={() => setTodos(!todos)}>{todos ? `Ver solo ${VISIBLES}` : `Ver los ${orden.length} estudiantes`}</Button>}
+    </Panel>
+  )
+}
+
+function Contenido({ d, f }: { d: DatosPanel; f: Filtros }) {
   const i = d.indicadores
   const radar = d.radar.map((r) => ({ nombre: corto(r.codigo), pre: r.pre, actual: r.actual, pos: r.pos }))
   const tablaRadar = { columnas: ['Competencia', 'Pretest', 'Dominio actual', 'Postest'], filas: d.radar.map((r) => [COMPETENCIAS[r.codigo].nombre, porc(r.pre), porc(r.actual), porc(r.pos)]) }
   const tablaSemanas = { columnas: ['Semana', 'Estudiantes activos', 'Ejercicios', 'Aciertos', 'Minutos'], filas: d.semanas.map((s) => [fecha(s.semana), s.estudiantes, s.ejercicios, porc(s.porcentaje), num(s.minutos, 0)]) }
   const secciones = d.secciones.map((s) => ({ nombre: s.seccion, pre: s.pre, actual: s.dominio, pos: s.pos, minutos: s.minutos }))
-  const niveles = [...Object.entries(NIVELES), ['sin_datos', 'Sin datos']].map(([c, nombre]) => ({ nombre, n: d.niveles[c as 'inicial'] }))
   if (!i.estudiantes) return <Vacio titulo="No hay estudiantes con estos filtros">Cambia o quita los filtros para ver resultados.</Vacio>
+  const { seccion } = f.valores
+  const apoyo = `/estudiantes?apoyo=1${seccion ? `&seccion=${seccion}` : ''}`
+  const alertas = `/alertas?estado=pendiente${seccion ? `&seccion=${seccion}` : ''}`
   return (
     <>
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Indicador etiqueta="Estudiantes" icono={<UsersRound />} valor={i.estudiantes} detalle={`${i.activos} activos · ${i.inactivos} inactivos`} />
+      <section aria-label="Indicadores del grupo" className="grid grid-cols-2 gap-0.5 md:grid-cols-3 xl:grid-cols-6">
+        <Dato etiqueta="Necesitan apoyo" valor={i.necesitan_apoyo} detalle="Ver quiénes son" a={apoyo} destaca={i.necesitan_apoyo > 0} />
+        <Dato etiqueta="Alertas pendientes" valor={i.alertas} detalle={`${i.alertas_altas} de prioridad alta`} a={alertas} destaca={i.alertas > 0} />
+        <Dato etiqueta="Dominio promedio" valor={porc(i.dominio)} detalle={`${plural(i.estudiantes, 'estudiante')}, ${plural(d.desempenos.length, 'desempeño')}`} />
+        <Dato etiqueta="Estudiantes activos" valor={`${i.activos} de ${i.estudiantes}`} detalle={i.inactivos ? `${i.inactivos} sin ingresar en ${d.dias_sin_ingresar} días` : `en los últimos ${d.dias_sin_ingresar} días`} />
+        <Dato etiqueta="Actividades hechas" valor={porc(i.actividades_completadas)} detalle={`${i.asignadas_completas} de ${i.asignadas} asignadas`} />
+        <Dato etiqueta="Tiempo promedio" valor={minutos(i.minutos_promedio)} detalle="por estudiante" />
+      </section>
+
+      <div className="mt-5 grid items-stretch gap-5 xl:grid-cols-[minmax(0,1.65fr)_minmax(0,1fr)]">
+        <AlertasPendientes d={d} enlace={alertas} />
+        <div className="flex min-w-0 flex-col gap-5"><PorNivel d={d} /><MasDificiles d={d} apoyo={apoyo} /></div>
+      </div>
+
+      <Mapa d={d} elegir={(codigo) => f.poner({ desempeno: f.valores.desempeno === codigo ? '' : codigo })} />
+
+      <h2 className="mt-10 text-xl font-extrabold">Exámenes y evolución</h2>
+      <div className="mt-4 grid gap-0.5 sm:grid-cols-3">
         <Indicador etiqueta="Promedio del pretest" valor={num(i.pretest, 2)} detalle={`${i.rindieron_pretest} rindieron`} />
         <Indicador etiqueta="Promedio del postest" valor={num(i.postest, 2)} detalle={`${i.rindieron_postest} rindieron`} />
         <Indicador etiqueta="Mejora promedio" icono={<TrendingUp />} valor={i.mejora === null ? '—' : `${conSigno(i.mejora, 2)} puntos`} detalle={`${i.con_ambos} con ambos exámenes`} />
-        <Indicador etiqueta="Actividades completadas" valor={porc(i.actividades_completadas)} detalle={`${i.asignadas_completas} de ${i.asignadas} asignadas`} />
-        <Indicador etiqueta="Tiempo promedio" icono={<Clock />} valor={minutos(i.minutos_promedio)} detalle="por estudiante" />
-        <Link to={`/estudiantes?apoyo=1${f.valores.seccion ? `&seccion=${f.valores.seccion}` : ''}`} className="rounded-xl outline-none focus-visible:ring-3 focus-visible:ring-ring/50"><Indicador etiqueta="Necesitan apoyo" icono={<HeartHandshake />} valor={i.necesitan_apoyo} detalle="Ver quiénes son" className="h-full hover:border-ring" /></Link>
-        <Link to="/alertas" className="rounded-xl outline-none focus-visible:ring-3 focus-visible:ring-ring/50"><Indicador etiqueta="Alertas pendientes" icono={<BellRing />} valor={i.alertas} detalle={i.competencia_dificil ? `Mayor dificultad: ${COMPETENCIAS[i.competencia_dificil.codigo].nombre}` : undefined} className="h-full hover:border-ring" /></Link>
       </div>
-
-      <div className="mt-6 grid gap-6 xl:grid-cols-2">
+      <div className="mt-5 grid gap-5 xl:grid-cols-2 xl:[&>:last-child:nth-child(odd)]:col-span-2">
         <Grafico titulo="Pretest y postest por competencia" descripcion="Promedio de acierto" tabla={tablaRadar}><Columnas datos={radar} series={[SERIES.pre, SERIES.pos]} /></Grafico>
         <Grafico titulo="Perfil de competencias" descripcion="Inicio, dominio actual y examen final" tabla={tablaRadar}>
           {radar.length > 2 ? <RadarCompetencias datos={radar} series={[SERIES.pre, SERIES.actual, SERIES.pos]} /> : <Columnas datos={radar} series={[SERIES.pre, SERIES.actual, SERIES.pos]} />}
         </Grafico>
         <Grafico titulo="Aciertos por semana" descripcion="Correctos al primer intento" tabla={tablaSemanas} vacio={!d.semanas.some((s) => s.ejercicios)}><Semanal datos={d.semanas as never} campo="porcentaje" nombre="Aciertos" unidad="%" maximo={100} /></Grafico>
         <Grafico titulo="Tiempo de estudio por semana" descripcion="Minutos activos de todo el grupo" tabla={tablaSemanas} vacio={!d.semanas.some((s) => s.minutos)}><Semanal datos={d.semanas as never} campo="minutos" nombre="Tiempo" unidad="min" /></Grafico>
-        <Grafico titulo="Distribución por nivel" descripcion="Según el dominio promedio de cada estudiante" tabla={{ columnas: ['Nivel', 'Estudiantes'], filas: niveles.map((n) => [n.nombre, n.n]) }}>
-          <Columnas datos={niveles} series={[{ clave: 'n', nombre: 'Estudiantes', color: 'var(--serie-pos)' }]} maximo="auto" unidad="" />
-        </Grafico>
         <Grafico
           titulo="Respuestas correctas en práctica" descripcion="Al primer intento, por competencia" vacio={!d.respuestas.length}
           tabla={{ columnas: ['Competencia', 'Ejercicios', 'Correctas'], filas: d.respuestas.map((r) => [COMPETENCIAS[r.codigo].nombre, num(r.ejercicios, 0), porc(r.porcentaje)]) }}
@@ -91,9 +223,7 @@ function Contenido({ d, f }: { d: DatosPanel; f: ReturnType<typeof useFiltros> }
         </Grafico>
       </div>
 
-      <MapaCalor d={d} elegir={(codigo) => f.poner({ desempeno: f.valores.desempeno === codigo ? '' : codigo })} />
-
-      <Panel titulo="Avance por desempeño" descripcion="Promedio del grupo en cada momento" className="mt-6">
+      <Panel titulo="Avance por desempeño" descripcion="Promedio del grupo en cada momento" className="mt-5">
         <Tabla etiqueta="Avance por desempeño" columnas={['Desempeño', 'Pretest', 'Dominio actual', 'Postest', 'Diferencia']}>
           {d.desempenos.map((x) => (
             <tr key={x.codigo}>
@@ -108,25 +238,35 @@ function Contenido({ d, f }: { d: DatosPanel; f: ReturnType<typeof useFiltros> }
   )
 }
 
+/** Filtros que no están en la cabecera. */
+const OTROS = ['desempeno', 'nivel', 'institucion', 'periodo', 'grado', 'estudiante', 'grupo', 'desde', 'hasta']
+
 export default function PanelDocente() {
   const f = useFiltros()
+  const usuario = useUsuario()
   const consulta = useDatos<DatosPanel>(`/panel${f.query}`, { conservar: true })
   const bajar = useAccion((formato: string) => descargar(`/reportes/grupal/${formato}${f.query}`))
+  const seccion = useSecciones().find((s) => String(s.id) === f.valores.seccion)
+  const puestos = OTROS.filter((c) => f.valores[c]).length
+  const [mas, setMas] = useState(puestos > 0)
   return (
     <>
       <Encabezado
         titulo="Panel de seguimiento"
         acciones={(
-          <>
+          <div className="flex flex-wrap items-end gap-2.5">
+            <FiltrosPrincipales f={f} />
+            <Button variant="outline" aria-expanded={mas} onClick={() => setMas(!mas)}><SlidersHorizontal /> {mas ? 'Menos filtros' : 'Más filtros'}{!mas && puestos > 0 && ` (${puestos})`}</Button>
+            {!mas && f.activos > 0 && <Button variant="ghost" onClick={f.limpiar}><X /> Quitar filtros</Button>}
             <Button variant="outline" disabled={bajar.isPending} onClick={() => bajar.mutate('pdf')}>{bajar.isPending ? <Girando /> : <FileDown />} Reporte PDF</Button>
             <Button variant="outline" disabled={bajar.isPending} onClick={() => bajar.mutate('xlsx')}><FileSpreadsheet /> Excel</Button>
-          </>
+          </div>
         )}
       >
-        Los reportes descargados respetan los filtros elegidos.
+        {[seccion?.texto ?? 'Todas las secciones', usuario.institucion_nombre].filter(Boolean).join(', ')}
       </Encabezado>
       <Solicitudes />
-      <BarraFiltros f={f} estudiantes={consulta.data?.estudiantes} />
+      {mas && <BarraFiltros f={f} estudiantes={consulta.data?.estudiantes} sinPrincipales />}
       <div className={consulta.isPlaceholderData ? 'opacity-60 transition-opacity' : undefined} aria-busy={consulta.isFetching}>
         <Datos consulta={consulta} filas={4}>{(d) => <Contenido d={d} f={f} />}</Datos>
       </div>

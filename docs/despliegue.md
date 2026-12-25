@@ -70,3 +70,5 @@ En Windows, crea las mismas en el Programador de tareas. Sin `generar_alertas` n
 ## Tutor con IA (opcional)
 
 Define `TUTOR_PROVEEDOR` y `TUTOR_API_KEY` y reinicia con `docker compose up -d`. Se envían el tema, el nivel y la consulta después de quitar nombre, usuario, correo y números largos. Esa limpieza reduce el riesgo, pero no puede reconocer todo lo que alguien escriba. Si el proveedor falla, responde el tutor por reglas. Tiene costo según el proveedor.
+
+La IA también permite que el estudiante envíe una **foto de su procedimiento**. El modelo elegido debe aceptar imágenes. La foto se reduce, pierde sus metadatos (ubicación, equipo) y se envía junto con el ejercicio; MathPro no la guarda, solo la respuesta. No se puede borrar automáticamente un nombre o un rostro que aparezca en la imagen: inclúyelo en la información a las familias. No hay un tope de fotos por estudiante; fija un límite de gasto en el proveedor.

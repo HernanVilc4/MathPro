@@ -14,7 +14,7 @@ export function Respuestas({ respuestas }: { respuestas: RespuestaDetalle[] }) {
       {respuestas.map((r) => (
         <li key={r.orden}>
           <details className="group rounded-lg border">
-            <summary className="flex cursor-pointer items-start gap-3 p-3 outline-none focus-visible:ring-3 focus-visible:ring-ring/50">
+            <summary className="flex cursor-pointer items-start gap-3 p-3">
               {r.es_correcta ? <Check className="mt-0.5 size-5 shrink-0 text-exito" aria-label="Correcta" /> : r.es_correcta === false ? <X className="mt-0.5 size-5 shrink-0 text-destructive" aria-label="Incorrecta" /> : <CircleSlash className="mt-0.5 size-5 shrink-0 text-muted-foreground" aria-label="Omitida" />}
               <span className="min-w-0 flex-1"><span className="font-heading text-sm text-muted-foreground">{r.orden}. </span><Texto linea className="line-clamp-2 group-open:line-clamp-none">{r.enunciado}</Texto></span>
               <CodigoDesempeno codigo={r.desempeno} />

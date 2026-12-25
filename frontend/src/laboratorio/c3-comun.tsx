@@ -16,7 +16,7 @@ export function Campo({ etiqueta, valor, alCambiar }: { etiqueta: string; valor:
   return (
     <div className="grid gap-1.5">
       <label htmlFor={id} className="text-sm">{etiqueta}</label>
-      <Input id={id} value={valor} onChange={(e) => alCambiar(e.target.value)} inputMode="text" autoComplete="off" maxLength={12} className="h-10 max-w-44" />
+      <Input id={id} value={valor} onChange={(e) => alCambiar(e.target.value)} inputMode="text" autoComplete="off" maxLength={12} className="max-w-44" />
     </div>
   )
 }
@@ -73,7 +73,7 @@ export function Lienzo({ ancho, alto, kx = 30, ky = 30, rejillaY = 1, paso = 1, 
       {children(px, py)}
       {puntos.map(([x, y], i) => (
         <g
-          key={i} tabIndex={0} className="group cursor-grab outline-none active:cursor-grabbing" style={{ touchAction: 'none' }}
+          key={i} tabIndex={0} className="group cursor-grab active:cursor-grabbing" style={{ touchAction: 'none' }}
           {...(soloY
             ? { role: 'slider', 'aria-valuemin': 0, 'aria-valuemax': alto, 'aria-valuenow': y, 'aria-orientation': 'vertical' as const, 'aria-label': nombres[i] }
             : { role: 'button', 'aria-roledescription': 'punto movible', 'aria-label': `Vértice ${nombres[i]} en (${x}, ${y}). Muévelo con las flechas.` })}

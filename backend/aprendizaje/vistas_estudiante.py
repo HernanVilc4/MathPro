@@ -1,5 +1,4 @@
 """API del estudiante. Cada consulta parte de `request.user.estudiante`: no recibe el id de otra persona."""
-from django.db.models import Sum
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from rest_framework.exceptions import PermissionDenied, ValidationError
@@ -100,22 +99,15 @@ def inicio(request):
         "intento_en_curso": en_curso and {"id": en_curso.pk, "titulo": en_curso.aplicacion.evaluacion.titulo},
         "evaluaciones_pendientes": [{"id": a.pk, "titulo": a.evaluacion.titulo, "tipo": a.evaluacion.tipo} for a in evaluaciones],
         **gamificacion.estado_xp(estudiante), "racha": gamificacion.racha(estudiante),
+        "dias_semana": gamificacion.dias_semana(estudiante),
+        "ruta": [{"codigo": c, "estado": e} for c, e in estudiante.ruta.values_list("desempeno__codigo", "estado")],
         "minutos_hoy": round(tiempo.segundos_hoy(estudiante) / 60), "meta_diaria": p["meta_diaria_min"],
-        "minutos_total": round((estudiante.sesiones.aggregate(t=Sum("segundos"))["t"] or 0) / 60),
-        "completadas": estudiante.practicas.filter(fin__isnull=False).count() + estudiante.lecciones.filter(completada__isnull=False).count(),
-        "pendientes": len(asignaciones) + len(repasos) + len(evaluaciones),
-        "progreso": round(sum(f["avance"] for f in filas) / len(filas), 1) if filas else 0,
         "competencias": por_competencia(filas),
         "siguiente": None if diagnostico else _siguiente(estudiante),
         "recomendacion": _recomendacion(recomendacion),
         "repasos": [{"desempeno": _desempeno(r["desempeno"]), "cantidad": r["cantidad"]} for r in repasos],
         "asignaciones": asignaciones,
         "misiones": gamificacion.misiones(estudiante),
-        "logros": [
-            {"codigo": g.insignia_id, "nombre": g.insignia.nombre, "icono": g.insignia.icono, "fecha": g.fecha}
-            for g in estudiante.logros.select_related("insignia")[:4]
-        ],
-        "evolucion": evolucion(estudiante, 8),
     })
 
 

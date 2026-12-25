@@ -1,4 +1,4 @@
-import type { AsignacionMia, AvatarDatos, Desempeno, Mision, Repaso, ResumenCompetencia, Semana } from '@/lib/tipos'
+import type { AsignacionMia, AvatarDatos, Desempeno, Mision, Repaso, ResumenCompetencia } from '@/lib/tipos'
 
 export interface Inicio {
   nombre: string
@@ -12,20 +12,17 @@ export interface Inicio {
   xp_nivel: number
   xp_meta: number
   racha: number
+  /** De lunes a domingo: si estudió ese día. */
+  dias_semana: boolean[]
+  ruta: { codigo: string; estado: PasoRuta['estado'] }[]
   minutos_hoy: number
   meta_diaria: number
-  minutos_total: number
-  completadas: number
-  pendientes: number
-  progreso: number
   competencias: ResumenCompetencia[]
   siguiente: { tipo: 'leccion' | 'practica'; id: number | null; desempeno: Desempeno; texto: string } | null
   recomendacion: { accion: string; mensaje: string; motivo: string; desempeno: Desempeno } | null
   repasos: Repaso[]
   asignaciones: AsignacionMia[]
   misiones: Mision[]
-  logros: { codigo: string; nombre: string; icono: string; fecha: string }[]
-  evolucion: Semana[]
 }
 
 export interface PasoRuta {

@@ -8,7 +8,7 @@ import { Campo, Encabezado, Panel } from '@/comun/bloques'
 import { Datos, Girando } from '@/comun/estados'
 import { useUsuario } from '@/comun/sesion'
 import { api } from '@/lib/api'
-import { useAccion, useDatos } from '@/lib/datos'
+import { cliente, useAccion, useDatos } from '@/lib/datos'
 
 type Valor = number | boolean | (number | string)[]
 interface Parametro { clave: string; grupo: string; descripcion: string; defecto: Valor; valor: Valor }
@@ -25,8 +25,13 @@ function deTexto(texto: string, defecto: Valor): unknown {
 function Formulario({ filas }: { filas: Parametro[] }) {
   const general = useUsuario().institucion === null
   const [cambios, setCambios] = useState<Record<string, string | boolean>>({})
-  const guardar = useAccion(() => api.patch('/parametros', Object.fromEntries(Object.entries(cambios).map(([c, v]) => [c, typeof v === 'boolean' ? v : deTexto(v, filas.find((f) => f.clave === c)!.defecto)]))), {
-    exito: 'Parámetros guardados', refresca: ['/'], silenciarValidacion: true, alTerminar: () => setCambios({}),
+  const guardar = useAccion(() => api.patch<Parametro[]>('/parametros', Object.fromEntries(Object.entries(cambios).map(([c, v]) => [c, typeof v === 'boolean' ? v : deTexto(v, filas.find((f) => f.clave === c)!.defecto)]))), {
+    exito: 'Parámetros guardados', refresca: ['/'], silenciarValidacion: true,
+    alTerminar: (filas) => {
+      // Sin esto, el formulario muestra el valor anterior hasta que llega la recarga.
+      cliente.setQueryData(['/parametros'], filas)
+      setCambios({})
+    },
   })
   const error = guardar.error?.campos ?? {}
   const poner = (c: string, v: string | boolean) => setCambios({ ...cambios, [c]: v })
@@ -60,7 +65,7 @@ function Formulario({ filas }: { filas: Parametro[] }) {
         ))}
       </fieldset>
       {general && (
-        <div className="sticky bottom-20 mt-6 flex items-center gap-3 rounded-xl border bg-card p-3 shadow-md lg:bottom-4">
+        <div className="sticky bottom-24 mt-6 flex items-center gap-3 border-2 border-foreground bg-card p-3 lg:bottom-4">
           <p className="flex-1 text-sm text-muted-foreground" role="status">{pendientes ? `${pendientes} sin guardar` : 'Todo guardado'}</p>
           <Button type="button" variant="outline" disabled={!pendientes} onClick={() => setCambios({})}>Descartar</Button>
           <Button type="submit" disabled={!pendientes || guardar.isPending}>{guardar.isPending ? <Girando /> : <Save />} Guardar</Button>

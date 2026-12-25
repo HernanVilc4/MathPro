@@ -10,8 +10,8 @@ También se simplificó el lenguaje de las pantallas del estudiante: «tema» en
 
 | Prueba | Resultado |
 |---|---|
-| Backend (Pytest con PostgreSQL) | 169 aprobadas |
-| Frontend (Vitest) | 64 aprobadas; TypeScript y ESLint sin errores |
+| Backend (Pytest con PostgreSQL) | 172 aprobadas |
+| Frontend (Vitest) | 66 aprobadas; TypeScript y ESLint sin errores |
 | Extremo a extremo (Playwright, escritorio y Pixel 7) | 37 aprobadas; 2 omitidas porque cada una aplica a un solo dispositivo |
 | Extremo a extremo en Firefox y WebKit (motor de Safari), escritorio | Firefox: todas aprobadas. WebKit: todas menos «navegar solo con el teclado», porque Safari no lleva a los enlaces con Tab salvo que se active en sus ajustes o se use Option+Tab |
 | Accesibilidad (axe, WCAG 2 A/AA) | Sin incumplimientos en los tres roles, claro y oscuro |
@@ -24,7 +24,7 @@ También se simplificó el lenguaje de las pantallas del estudiante: «tema» en
 
 - **Contenido**: preguntas y lecciones están pendientes de revisión docente; pretest y postest no son un instrumento validado ([detalle](docs/aclaraciones-pedagogicas.md)).
 - **Videos**: no se incluye ninguno. Los registra el docente. El tiempo de reproducción de YouTube o Vimeo no cuenta como tiempo activo si no hay otra interacción.
-- **Tutor con IA**: integrado y probado con un proveedor simulado, no con uno real.
+- **Tutor con IA**: integrado y probado con un proveedor simulado, no con uno real. La revisión de fotos del procedimiento depende de él: falta medir qué tan bien lee la letra de los estudiantes. El docente no ve estas revisiones.
 - **Preguntas propias**: admiten tabla, barras y líneas, no imágenes subidas.
 - **Simuladores**: las funciones cuadrática y de valor absoluto se muestran como puntos enteros; monedas y dados llegan a 2 000 lanzamientos; no hay modelo de área para factorizar.
 - **Recuperación de acceso**: la atiende el docente o la administración; no hay correo.

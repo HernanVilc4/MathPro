@@ -12,7 +12,7 @@ import { useAccion, useDatos } from '@/lib/datos'
 import { fecha, plural } from '@/lib/formato'
 import type { Pagina } from '@/lib/tipos'
 import { opcionesDe, type Alerta } from '@/lib/tiposPersonal'
-import { Etiqueta, FiltroLista, Paginador, useFiltros, useSecciones } from './comunes'
+import { FiltroLista, Paginador, Prioridad, useFiltros, useSecciones } from './comunes'
 
 const ESTADOS = { pendiente: 'Pendiente', revisada: 'Revisada', seguimiento: 'En seguimiento', resuelta: 'Resuelta' }
 const TIPOS = {
@@ -49,7 +49,7 @@ export default function Alertas() {
                     <Panel className="grid gap-4 sm:grid-cols-[1fr_auto] sm:items-start">
                       <div>
                         <p className="flex flex-wrap items-center gap-2 text-sm">
-                          <Etiqueta tono={a.prioridad === 1 ? 'peligro' : a.prioridad === 2 ? 'aviso' : 'neutro'}>Prioridad {a.prioridad_texto.toLowerCase()}</Etiqueta>
+                          <Prioridad valor={a.prioridad} texto={a.prioridad_texto} />
                           <span className="font-medium">{a.tipo_texto}</span>
                           {a.desempeno ? <CodigoDesempeno codigo={a.desempeno} /> : a.competencia && COMPETENCIAS[a.competencia].nombre}
                           <span className="text-muted-foreground">{fecha(a.fecha)} · {a.estado_texto}</span>

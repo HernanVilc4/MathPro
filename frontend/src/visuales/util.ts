@@ -1,7 +1,7 @@
 export const TONOS: Record<string, string> = {
   roja: '#dc2626', azul: '#2563eb', verde: '#16a34a', amarilla: '#facc15', morada: '#9333ea', naranja: '#ea580c', blanca: '#f8fafc', negra: '#1f2937',
 }
-export const tonoDe = (nombre: string) => TONOS[nombre] ?? TONOS[`${nombre.slice(0, -1)}a`] ?? '#4f46e5'
+export const tonoDe = (nombre: string) => TONOS[nombre] ?? TONOS[`${nombre.slice(0, -1)}a`] ?? 'var(--c1)'
 export const textoSobre = (nombre: string) => (['amarilla', 'amarillo', 'blanca', 'blanco'].includes(nombre) ? '#1f2937' : '#ffffff')
 
 export const punto = (cx: number, cy: number, r: number, grados: number) => {

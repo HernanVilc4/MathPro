@@ -20,13 +20,13 @@ from contenidos.numeros import num
 from .consultas import promedio
 from .estadistica import analizar, comparar_grupos
 
-INDIGO, TURQUESA, TINTA, SUAVE, LINEA = (colors.HexColor(c) for c in ("#4338CA", "#0D9488", "#1E1B4B", "#EEF2FF", "#C7D2FE"))
+PETROLEO, PRE, POS, TINTA, SUAVE, LINEA = (colors.HexColor(c) for c in ("#07424D", "#AD4E06", "#3F6B1F", "#10262B", "#E6EDEC", "#B7C6C6"))
 CORTO = {c: corto for c, _, corto in COMPETENCIAS}
 BASE = ParagraphStyle("base", fontName="Helvetica", fontSize=9, leading=12.5, textColor=TINTA)
 CELDA = ParagraphStyle("celda", BASE, fontSize=8, leading=10)
 CABECERA = ParagraphStyle("cabecera", CELDA, fontName="Helvetica-Bold", textColor=colors.white)
 TITULO = ParagraphStyle("titulo", BASE, fontName="Helvetica-Bold", fontSize=17, leading=21)
-SUBTITULO = ParagraphStyle("subtitulo", BASE, fontName="Helvetica-Bold", fontSize=11.5, leading=15, spaceBefore=12, spaceAfter=5, textColor=INDIGO)
+SUBTITULO = ParagraphStyle("subtitulo", BASE, fontName="Helvetica-Bold", fontSize=11.5, leading=15, spaceBefore=12, spaceAfter=5, textColor=PETROLEO)
 CIFRA = ParagraphStyle("cifra", BASE, fontName="Helvetica-Bold", fontSize=15, leading=18, alignment=TA_CENTER)
 PIE_CIFRA = ParagraphStyle("pie", BASE, fontSize=7.5, leading=9, alignment=TA_CENTER)
 
@@ -43,7 +43,7 @@ def _tabla(encabezado, filas, anchos, extra=()):
     datos += [[Paragraph(escape(str(c)), CELDA) for c in fila] for fila in filas]
     tabla = Table(datos, colWidths=anchos, repeatRows=1)
     tabla.setStyle(TableStyle([
-        ("BACKGROUND", (0, 0), (-1, 0), INDIGO), ("ROWBACKGROUNDS", (0, 1), (-1, -1), [colors.white, SUAVE]),
+        ("BACKGROUND", (0, 0), (-1, 0), PETROLEO), ("ROWBACKGROUNDS", (0, 1), (-1, -1), [colors.white, SUAVE]),
         ("LINEBELOW", (0, 0), (-1, -1), 0.4, LINEA), ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
         ("TOPPADDING", (0, 0), (-1, -1), 3), ("BOTTOMPADDING", (0, 0), (-1, -1), 3), *extra,
     ]))
@@ -74,13 +74,13 @@ def _barras(etiquetas, series, ancho, titulo):
     g.barSpacing, g.groupSpacing = 1, 12
     g.barLabels.nudge = 6
     g.barLabelFormat = lambda v: "" if v is None else f"{v:.0f}"
-    for i, color in enumerate((TURQUESA, INDIGO)[: len(series)]):
+    for i, color in enumerate((PRE, POS)[: len(series)]):
         g.bars[i].fillColor, g.bars[i].strokeColor = color, None
     dibujo.add(g)
     leyenda = Legend()
     leyenda.x, leyenda.y, leyenda.fontSize, leyenda.alignment = ancho - 150, 168, 8, "right"
     leyenda.fontName, leyenda.columnMaximum, leyenda.dx, leyenda.dy, leyenda.deltax = "Helvetica", 1, 7, 7, 70
-    leyenda.colorNamePairs = [(c, n) for c, (n, _) in zip((TURQUESA, INDIGO), series)]
+    leyenda.colorNamePairs = [(c, n) for c, (n, _) in zip((PRE, POS), series)]
     dibujo.add(leyenda)
     return dibujo
 
@@ -89,7 +89,7 @@ def _pie(aviso):
     def dibujar(lienzo, doc):
         lienzo.saveState()
         lienzo.setFont("Helvetica", 7.5)
-        lienzo.setFillColor(colors.HexColor("#64748B"))
+        lienzo.setFillColor(colors.HexColor("#465A5F"))
         lienzo.drawString(doc.leftMargin, 1 * cm, f"MathPro · Generado el {timezone.localtime():%d/%m/%Y %H:%M} · {aviso}")
         lienzo.drawRightString(doc.pagesize[0] - doc.rightMargin, 1 * cm, f"Página {doc.page}")
         lienzo.restoreState()

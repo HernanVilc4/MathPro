@@ -31,10 +31,22 @@ def anthropic(sistema, mensajes):
     return "".join(b.text for b in respuesta.content if b.type == "text")
 
 
+def _para_openai(contenido):
+    """Los mensajes se arman con el formato de Anthropic; aquí las imágenes pasan al de OpenAI."""
+    if isinstance(contenido, str):
+        return contenido
+    return [
+        {"type": "image_url", "image_url": {"url": f"data:{b['source']['media_type']};base64,{b['source']['data']}"}}
+        if b["type"] == "image" else b
+        for b in contenido
+    ]
+
+
 def openai(sistema, mensajes):
     """Cualquier servidor con la API de chat de OpenAI, incluidos los que se ejecutan en la red del colegio."""
     if not settings.TUTOR_URL.startswith(("https://", "http://")) or not settings.TUTOR_MODELO:
         raise ProveedorNoDisponible("Faltan TUTOR_URL o TUTOR_MODELO")
+    mensajes = [{**m, "content": _para_openai(m["content"])} for m in mensajes]
     cuerpo = {"model": settings.TUTOR_MODELO, "messages": [{"role": "system", "content": sistema}, *mensajes]}
     solicitud = urllib.request.Request(
         settings.TUTOR_URL.rstrip("/") + "/chat/completions", json.dumps(cuerpo).encode(),
