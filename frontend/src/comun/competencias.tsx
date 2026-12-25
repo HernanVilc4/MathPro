@@ -41,7 +41,7 @@ export const competenciaDe = (codigo: string) => codigo.slice(0, 2) as CodigoC
 export function IconoCompetencia({ codigo, className }: { codigo: CodigoC; className?: string }) {
   const { icono: Icono, color } = COMPETENCIAS[codigo]
   return (
-    <span className={cn('grid size-10 shrink-0 place-items-center rounded-lg text-card', className)} style={{ background: color }} aria-hidden>
+    <span className={cn('grid size-10 shrink-0 place-items-center text-card', className)} style={{ background: color }} aria-hidden>
       <Icono className="size-1/2" strokeWidth={2.4} />
     </span>
   )
@@ -84,7 +84,7 @@ export function Nivel({ nivel, className }: { nivel: Nivel | null | undefined; c
   if (!nivel) return <span className={cn('text-sm text-muted-foreground', className)}>Sin datos</span>
   const n = ORDEN.indexOf(nivel)
   return (
-    <span className={cn('inline-flex items-center gap-1.5 border border-current px-2 py-0.5 text-xs font-semibold whitespace-nowrap', ESTILO_NIVEL[nivel], className)}>
+    <span className={cn('inline-flex items-center gap-1.5 border border-current px-2 py-0.5 text-[0.85rem] font-bold whitespace-nowrap', ESTILO_NIVEL[nivel], className)}>
       <svg viewBox="0 0 16 16" className="size-3.5" aria-hidden>
         {ORDEN.map((_, i) => <rect key={i} x="1" y={12.5 - i * 4} width="14" height={i <= n ? 2.5 : 0.8} fill="currentColor" />)}
       </svg>

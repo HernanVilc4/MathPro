@@ -1,17 +1,20 @@
-import { FileSpreadsheet, FileText, Sigma } from 'lucide-react'
-import { useState } from 'react'
+import { Download } from 'lucide-react'
+import { useState, type ReactNode } from 'react'
 
 import { Button } from '@/components/ui/button'
-import { Campo, Encabezado, Indicador, Panel, Selector } from '@/comun/bloques'
+import { Input } from '@/components/ui/input'
+import { Campo, Encabezado, Panel, Selector } from '@/comun/bloques'
 import { CodigoDesempeno, COMPETENCIAS } from '@/comun/competencias'
 import { Datos, Vacio } from '@/comun/estados'
 import { Columnas, Dispersion, Grafico, SERIES, TablaSimple } from '@/comun/graficos'
+import { useUsuario } from '@/comun/sesion'
 import { Opciones } from '@/laboratorio/controles'
 import { descargar } from '@/lib/api'
 import { useAccion, useDatos } from '@/lib/datos'
 import { GRUPOS, conSigno, num, porc } from '@/lib/formato'
 import type { CodigoC } from '@/lib/tipos'
-import { BarraFiltros, Tabla, useFiltros } from './comunes'
+import { opcionesDe } from '@/lib/tiposPersonal'
+import { BotonesFiltros, FiltroCompetencia, FiltroDesempeno, FiltroLista, FiltroNivel, FiltroSeccion, Tabla, useFiltros, useGrados, useInstituciones, usePeriodos } from './comunes'
 
 interface Estadisticos { n: number; media: number | null; mediana: number | null; moda: number[]; desviacion: number | null; varianza: number | null; minimo: number | null; maximo: number | null }
 interface Analisis {
@@ -40,21 +43,52 @@ const EJES: Record<string, string> = {
 }
 const COLOR_GRUPO: Record<string, string> = { experimental: 'var(--serie-pos)', control: 'var(--serie-actual)', sin_asignar: 'var(--serie-pre)' }
 
+const SECUNDARIOS = ['institucion', 'competencia', 'desempeno', 'nivel', 'grado', 'desde', 'hasta']
+
+/** Los mismos filtros del panel, pero con el grupo y el periodo a la vista: aquí son los que más se usan. */
+function Filtros({ f }: { f: ReturnType<typeof useFiltros> }) {
+  const general = useUsuario().institucion === null
+  const instituciones = useInstituciones()
+  const [mas, setMas] = useState(() => SECUNDARIOS.some((c) => f.valores[c]))
+  const deInstitucion = (filas: { id: number; nombre: string; institucion: number }[]) => filas.filter((x) => !f.valores.institucion || String(x.institucion) === f.valores.institucion).map((x) => ({ valor: x.id, texto: x.nombre }))
+  const periodos = deInstitucion(usePeriodos())
+  const grados = deInstitucion(useGrados())
+  return (
+    <Panel className="mb-5 grid gap-4" aria-label="Filtros">
+      <div className="flex flex-wrap items-end gap-3">
+        <FiltroLista f={f} clave="grupo" etiqueta="Grupo" opciones={opcionesDe(GRUPOS)} />
+        <FiltroSeccion f={f} />
+        <FiltroLista f={f} clave="periodo" etiqueta="Periodo" todos="Actual" opciones={periodos} />
+        <BotonesFiltros f={f} mas={mas} setMas={setMas} />
+      </div>
+      {mas && (
+        <div className="flex flex-wrap items-end gap-3 border-t pt-4">
+          {general && <FiltroLista f={f} clave="institucion" etiqueta="Institución" todos="Todas" opciones={instituciones.map((i) => ({ valor: i.id, texto: i.nombre }))} />}
+          <FiltroCompetencia f={f} /><FiltroDesempeno f={f} /><FiltroNivel f={f} />
+          <FiltroLista f={f} clave="grado" etiqueta="Grado" opciones={grados} />
+          {(['desde', 'hasta'] as const).map((c) => (
+            <Campo key={c} etiqueta={c === 'desde' ? 'Desde' : 'Hasta'} className="w-full sm:w-44">{(p) => <Input {...p} type="date" value={f.valores[c] ?? ''} onChange={(e) => f.poner({ [c]: e.target.value })} />}</Campo>
+          ))}
+        </div>
+      )}
+    </Panel>
+  )
+}
+
+/** Tabla de cifras: se comparan mejor alineadas a la derecha. */
+function Cifras(p: { etiqueta: string; columnas: string[]; children: ReactNode }) {
+  return <div className="[&_:is(td,th+th)]:text-right"><Tabla {...p} /></div>
+}
+
 function Descriptivos({ d }: { d: DatosInvestigacion }) {
   const [grupo, setGrupo] = useState('todos')
   const a: Analisis = d.grupos.find((g) => g.grupo === grupo) ?? d
   const frecuencias = a.frecuencias.pre_nota.map((f, i) => ({ nombre: f.intervalo, pre: f.frecuencia, pos: a.frecuencias.pos_nota[i].frecuencia }))
   return (
-    <div className="grid gap-6">
+    <div className="grid gap-5">
       {d.grupos.length > 1 && <Opciones etiqueta="Grupo analizado" valor={grupo} alCambiar={setGrupo} opciones={[{ valor: 'todos', texto: 'Todos' }, ...d.grupos.map((g) => ({ valor: g.grupo, texto: `${g.nombre} (${g.total})` }))]} />}
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Indicador etiqueta="Datos completos" valor={`${a.completos} de ${a.total}`} detalle={`${a.incompletos} sin alguno de los exámenes`} />
-        <Indicador etiqueta="Media inicial y final" valor={`${num(a.pareados.pre_nota.media, 2)} → ${num(a.pareados.pos_nota.media, 2)}`} detalle="mismas personas" />
-        <Indicador etiqueta="Mejoraron" valor={porc(a.mejora.porcentaje_mejoraron)} detalle={`${a.mejora.mejoraron} subieron · ${a.mejora.igual} igual · ${a.mejora.bajaron} bajaron`} />
-        <Indicador etiqueta="Incremento relativo medio" valor={a.mejora.incremento_relativo === null ? '—' : `${conSigno(a.mejora.incremento_relativo)} %`} detalle="respecto de la nota inicial" />
-      </div>
       <Panel titulo="Estadística descriptiva">
-        <Tabla etiqueta="Estadística descriptiva" columnas={['Variable', 'n', 'Media', 'Mediana', 'Moda', 'Desviación', 'Varianza', 'Mínimo', 'Máximo']}>
+        <Cifras etiqueta="Estadística descriptiva" columnas={['Variable', 'n', 'Media', 'Mediana', 'Moda', 'Desviación', 'Varianza', 'Mínimo', 'Máximo']}>
           {Object.entries(a.descriptivos).map(([c, e]) => (
             <tr key={c}>
               <th scope="row" className="text-left font-normal">{VARIABLES[c]}</th>
@@ -63,7 +97,7 @@ function Descriptivos({ d }: { d: DatosInvestigacion }) {
               {[e.desviacion, e.varianza, e.minimo, e.maximo].map((v, i) => <td key={i} className="tabular-nums">{num(v, 2)}</td>)}
             </tr>
           ))}
-        </Tabla>
+        </Cifras>
       </Panel>
       <Grafico
         titulo="Distribución de notas" descripcion="Cantidad de estudiantes por intervalo de nota"
@@ -85,7 +119,7 @@ function Correlaciones({ d }: { d: DatosInvestigacion }) {
   const puntos = d.puntos.filter((p) => p[x] !== null && p[y] !== null)
   return (
     <>
-      <Panel titulo="Matriz de correlaciones" descripcion="Coeficiente r de Pearson. Índigo: crecen juntas; ámbar: una sube cuando la otra baja. Una correlación no demuestra causa.">
+      <Panel titulo="Matriz de correlaciones" descripcion="Coeficiente r de Pearson. Verde: crecen juntas; naranja: una sube cuando la otra baja. Una correlación no demuestra causa.">
         <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Matriz de correlaciones">
           <table className="border-separate border-spacing-0.5 text-sm">
             <thead><tr><th />{variables.map((v) => <th key={v.clave} scope="col" className="max-w-24 px-1 py-2 text-xs font-medium">{v.nombre}</th>)}</tr></thead>
@@ -96,7 +130,7 @@ function Correlaciones({ d }: { d: DatosInvestigacion }) {
                   {valores[i].map((c, j) => (
                     <td
                       key={j} title={`${v.nombre} y ${variables[j].nombre}: n = ${c.n}`} className="h-9 min-w-16 text-center tabular-nums"
-                      style={c.r === null ? undefined : { background: `color-mix(in srgb, ${c.r < 0 ? 'var(--serie-actual)' : 'var(--serie-pos)'} ${Math.round(Math.abs(c.r) * 45)}%, var(--card))` }}
+                      style={c.r === null ? undefined : { background: `color-mix(in srgb, ${c.r < 0 ? 'var(--serie-pre)' : 'var(--serie-pos)'} ${Math.round(Math.abs(c.r) * 45)}%, var(--card))` }}
                     >
                       {c.r === null ? '—' : num(c.r, 2)}
                     </td>
@@ -120,38 +154,79 @@ function Correlaciones({ d }: { d: DatosInvestigacion }) {
   )
 }
 
-function Contenido({ d }: { d: DatosInvestigacion }) {
-  if (!d.total) return <Vacio titulo="No hay estudiantes con estos filtros" />
-  const grupos = d.grupos.map((g) => ({ nombre: g.nombre, pre: g.pareados.pre_nota.media, pos: g.pareados.pos_nota.media }))
+function Cifra({ valor, etiqueta, detalle }: { valor: string; etiqueta: string; detalle: string }) {
   return (
-    <div className="grid gap-6">
-      <Descriptivos d={d} />
-      <div className="grid gap-6 xl:grid-cols-2">
-        <Grafico
-          titulo="Entrada y salida por grupo" descripcion="Nota media, de 0 a 20, de quienes rindieron ambos exámenes"
-          tabla={{ columnas: ['Grupo', 'n', 'Pretest', 'Postest', 'Desv. pre', 'Desv. post'], filas: d.grupos.map((g) => [g.nombre, g.completos, num(g.pareados.pre_nota.media, 2), num(g.pareados.pos_nota.media, 2), num(g.pareados.pre_nota.desviacion, 2), num(g.pareados.pos_nota.desviacion, 2)]) }}
-        >
-          <Columnas datos={grupos} series={[SERIES.pre, SERIES.pos]} maximo={20} unidad="puntos" />
-        </Grafico>
-        <Grafico
-          titulo="Mejora por competencia" descripcion="Porcentaje medio de acierto en cada examen"
-          tabla={{ columnas: ['Competencia', 'n', 'Pretest', 'Postest', 'Diferencia (p. p.)'], filas: d.competencias.map((c) => [COMPETENCIAS[c.codigo as CodigoC].nombre, c.n, porc(c.pre, 1), porc(c.pos, 1), conSigno(c.diferencia)]) }}
-        >
-          <Columnas datos={d.competencias.map((c) => ({ nombre: COMPETENCIAS[c.codigo as CodigoC].nombre.split(' ')[0], pre: c.pre, pos: c.pos }))} series={[SERIES.pre, SERIES.pos]} />
-        </Grafico>
-      </div>
+    <li className="bg-card px-5 py-4">
+      <p className="text-[1.65rem] leading-9 font-extrabold tracking-tight [font-stretch:125%]">{valor}</p>
+      <p className="text-[0.95rem] font-semibold">{etiqueta}</p>
+      <p className="text-sm text-muted-foreground">{detalle}</p>
+    </li>
+  )
+}
+
+/** Del pretest al postest en una sola línea de 0 a 100 %. Los valores van siempre escritos. */
+function Tramo({ pre, pos }: { pre: number | null; pos: number | null }) {
+  const marca = (v: number | null, color: string) => v !== null && <rect x={`${v}%`} y="3" width="11" height="18" transform="translate(-5.5)" fill={color} />
+  return (
+    <svg className="h-6 w-full overflow-visible" aria-hidden>
+      <line x1="0" x2="100%" y1="12" y2="12" stroke="var(--border)" strokeWidth="2" />
+      {pre !== null && pos !== null && <line x1={`${pre}%`} x2={`${pos}%`} y1="12" y2="12" stroke={SERIES.pos.color} strokeWidth="6" />}
+      {marca(pre, SERIES.pre.color)}{marca(pos, SERIES.pos.color)}
+    </svg>
+  )
+}
+
+function Contenido({ d }: { d: DatosInvestigacion }) {
+  if (!d.total) return <Panel><Vacio titulo="No hay estudiantes con estos filtros" /></Panel>
+  const { mejora, pareados: { pre_nota: pre, pos_nota: pos } } = d
+  return (
+    <div className="grid gap-5">
+      <ul className="grid gap-0.5 sm:grid-cols-2 xl:grid-cols-4">
+        <Cifra valor={num(d.completos, 0)} etiqueta="con ambos exámenes" detalle={`de ${d.total}; ${d.incompletos} sin alguno de los dos`} />
+        <Cifra valor={d.completos ? `${num(pre.media)} a ${num(pos.media)}` : '—'} etiqueta="media inicial y final, de 20" detalle="de las mismas personas" />
+        <Cifra valor={d.completos ? `${mejora.mejoraron} de ${d.completos}` : '—'} etiqueta="mejoraron" detalle={d.completos ? `${porc(mejora.porcentaje_mejoraron)}; ${mejora.igual} igual y ${mejora.bajaron} con menos nota` : 'aún nadie rindió ambos exámenes'} />
+        <Cifra valor={d.completos ? `${conSigno(d.descriptivos.dif_nota?.media)} puntos` : '—'} etiqueta="mejora media" detalle={mejora.incremento_relativo === null ? 'sin incremento relativo' : `${conSigno(mejora.incremento_relativo)} % respecto de la nota inicial`} />
+      </ul>
+      <Panel
+        titulo="Mejora por competencia" descripcion="Porcentaje medio de acierto, del pretest al postest"
+        accion={<ul className="flex gap-4 text-sm">{[SERIES.pre, SERIES.pos].map((s) => <li key={s.clave} className="flex items-center gap-2"><span className="h-4 w-2.5" style={{ background: s.color }} aria-hidden />{s.nombre}</li>)}</ul>}
+      >
+        <ul>
+          {d.competencias.map((c) => (
+            <li key={c.codigo} className="grid min-h-14 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 border-t py-2 last:pb-0 lg:grid-cols-[11.5rem_minmax(0,1fr)_16rem]">
+              <span className="font-semibold">{COMPETENCIAS[c.codigo as CodigoC].nombre}</span>
+              <div className="px-1.5 max-lg:order-last max-lg:col-span-full"><Tramo pre={c.pre} pos={c.pos} /></div>
+              <span className="tabular-nums max-lg:text-right">{c.n ? <>{porc(c.pre)} a <strong>{porc(c.pos)}</strong><span className="text-sm text-muted-foreground max-lg:block lg:ml-3">{conSigno(c.diferencia)} p. p., n = {c.n}</span></> : <span className="text-muted-foreground">Sin datos</span>}</span>
+            </li>
+          ))}
+        </ul>
+      </Panel>
+      <Panel titulo="Entrada y salida por grupo" descripcion="Nota media, de 0 a 20, de quienes rindieron ambos exámenes">
+        <Cifras etiqueta="Entrada y salida por grupo" columnas={['Grupo', 'n', 'Pretest', 'Postest', 'Diferencia', 'Desv. pre', 'Desv. post', 'Mejoraron', 'Incremento relativo']}>
+          {d.grupos.map((g) => (
+            <tr key={g.grupo}>
+              <th scope="row" className="text-left font-semibold">{g.nombre}</th>
+              {[g.completos, num(g.pareados.pre_nota.media, 2), num(g.pareados.pos_nota.media, 2), conSigno(g.descriptivos.dif_nota?.media, 2), num(g.pareados.pre_nota.desviacion, 2), num(g.pareados.pos_nota.desviacion, 2), g.completos ? `${g.mejora.mejoraron} de ${g.completos}` : '—', g.mejora.incremento_relativo === null ? '—' : `${conSigno(g.mejora.incremento_relativo)} %`].map((v, i) => <td key={i} className="whitespace-nowrap tabular-nums">{v}</td>)}
+            </tr>
+          ))}
+        </Cifras>
+        <div className="mt-4 bg-muted p-4">
+          <h3 className="font-sans font-bold [font-stretch:100%]">Cómo leer estos datos</h3>
+          <ul className="mt-1.5 grid list-disc gap-1 pl-5">{d.notas.map((n) => <li key={n}>{n}</li>)}</ul>
+        </div>
+      </Panel>
       <Panel titulo="Mejora por desempeño">
-        <Tabla etiqueta="Mejora por desempeño" columnas={['Desempeño', 'n', 'Pretest', 'Desv.', 'Postest', 'Desv.', 'Diferencia (p. p.)']}>
+        <Cifras etiqueta="Mejora por desempeño" columnas={['Desempeño', 'n', 'Pretest', 'Desv.', 'Postest', 'Desv.', 'Diferencia (p. p.)']}>
           {d.desempenos.map((f) => (
             <tr key={f.codigo}>
               <th scope="row" className="text-left"><CodigoDesempeno codigo={f.codigo} /></th>
-              <td>{f.n}</td><td className="tabular-nums">{porc(f.pre, 1)}</td><td className="tabular-nums">{num(f.desviacion_pre)}</td><td className="tabular-nums">{porc(f.pos, 1)}</td><td className="tabular-nums">{num(f.desviacion_pos)}</td><td className="tabular-nums">{conSigno(f.diferencia)}</td>
+              <td className="tabular-nums">{f.n}</td><td className="tabular-nums">{porc(f.pre, 1)}</td><td className="tabular-nums">{num(f.desviacion_pre)}</td><td className="tabular-nums">{porc(f.pos, 1)}</td><td className="tabular-nums">{num(f.desviacion_pos)}</td><td className="tabular-nums">{conSigno(f.diferencia)}</td>
             </tr>
           ))}
-        </Tabla>
+        </Cifras>
       </Panel>
+      <Descriptivos d={d} />
       <Correlaciones d={d} />
-      <Panel titulo="Cómo leer estos datos"><ul className="grid list-disc gap-1.5 pl-5 text-sm">{d.notas.map((n) => <li key={n}>{n}</li>)}</ul></Panel>
     </div>
   )
 }
@@ -168,17 +243,17 @@ export default function Investigacion() {
         titulo="Investigación"
         acciones={(
           <>
-            <Button disabled={bajar.isPending} onClick={() => bajar.mutate('xlsx')}><FileSpreadsheet /> Excel</Button>
-            <Button variant="outline" disabled={bajar.isPending} onClick={() => bajar.mutate('csv')}><FileText /> CSV</Button>
-            <Button variant="outline" disabled={bajar.isPending} onClick={() => bajar.mutate('spss')}><Sigma /> SPSS</Button>
+            <Button disabled={bajar.isPending} onClick={() => bajar.mutate('xlsx')}><Download /> Excel</Button>
+            <Button variant="outline" disabled={bajar.isPending} onClick={() => bajar.mutate('csv')}><Download /> CSV</Button>
+            <Button variant="outline" disabled={bajar.isPending} onClick={() => bajar.mutate('spss')}><Download /> SPSS</Button>
           </>
         )}
       >
-        Análisis y exportación con códigos anónimos, un estudiante por fila. El CSV se abre directamente en Python y R.
+        Compara el pretest y el postest con datos anónimos. Cada fila exportada es un estudiante; el CSV se abre directamente en Python y R.
       </Encabezado>
-      <BarraFiltros f={f} />
+      <Filtros f={f} />
       <Datos consulta={consulta} filas={4}>{(d) => <Contenido d={d} />}</Datos>
-      <Panel titulo="Diccionario de datos" descripcion="Significado de cada columna de la exportación" className="mt-6" accion={<Button size="sm" variant="outline" aria-expanded={verDiccionario} onClick={() => setVerDiccionario(!verDiccionario)}>{verDiccionario ? 'Ocultar' : 'Mostrar'}</Button>}>
+      <Panel titulo="Diccionario de datos" descripcion="Significado de cada columna de la exportación" className="mt-5" accion={<Button variant="outline" aria-expanded={verDiccionario} onClick={() => setVerDiccionario(!verDiccionario)}>{verDiccionario ? 'Ocultar' : 'Mostrar'}</Button>}>
         {verDiccionario && <Datos consulta={diccionario} filas={1}>{(filas) => <TablaSimple columnas={['Variable', 'Descripción', 'Tipo', 'Valores']} filas={filas.map((x) => [<code key="v">{x.variable}</code>, x.descripcion, x.tipo, x.valores])} />}</Datos>}
       </Panel>
     </>

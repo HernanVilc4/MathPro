@@ -1,16 +1,15 @@
-import { Bookmark, ChevronLeft, ChevronRight, CloudOff, CloudUpload, Cloudy, Send, Timer } from 'lucide-react'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { ArrowRight, Check, CloudOff, CloudUpload, Timer } from 'lucide-react'
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link, useParams } from 'react-router'
 
 import { Button } from '@/components/ui/button'
 import { Enunciado, Respuesta, respondida, type Valor } from '@/comun/Respuesta'
-import { Isotipo } from '@/comun/Logo'
 import { TiempoActivo } from '@/comun/tiempo'
-import { Barra, Panel, useConfirmar } from '@/comun/bloques'
+import { Barra, useConfirmar } from '@/comun/bloques'
 import { CargaInicial, ErrorCarga, Girando } from '@/comun/estados'
 import { ErrorApi, api } from '@/lib/api'
 import { cliente, refrescar, useAccion, useDatos } from '@/lib/datos'
-import { plural, reloj } from '@/lib/formato'
+import { minutos, plural, reloj } from '@/lib/formato'
 import type { PreguntaPublica, Resultado } from '@/lib/tipos'
 import { cn } from '@/lib/utils'
 import { VerResultado } from './Resultado'
@@ -95,17 +94,17 @@ function Reloj({ limite, alTerminar }: { limite: number; alTerminar: () => void 
   }, [limite, alTerminar])
   const poco = quedan < 300
   return (
-    <span className={cn('flex items-center gap-1.5 px-3 py-1.5 font-heading text-sm font-medium tabular-nums', poco ? 'bg-aviso-suave text-aviso' : 'bg-muted')}>
-      <Timer className="size-4" aria-hidden /><span className="sr-only">Tiempo restante:</span>{reloj(quedan)}
+    <p className={cn('flex shrink-0 items-center gap-1.5 tabular-nums lg:order-1 lg:text-lg', poco && 'bg-aviso-suave px-2.5 font-semibold text-aviso')}>
+      {poco && <Timer className="size-4.5" aria-hidden />}Quedan <strong>{poco ? reloj(quedan) : minutos(Math.ceil(quedan / 60))}</strong>
       <span className="sr-only" role="status">{poco ? 'Quedan menos de cinco minutos' : ''}</span>
-    </span>
+    </p>
   )
 }
 
 const GUARDADO = {
-  guardado: { icono: Cloudy, texto: 'Guardado' },
-  guardando: { icono: CloudUpload, texto: 'Guardando…' },
-  sin_conexion: { icono: CloudOff, texto: 'Sin conexión: se guardará al volver' },
+  guardado: { icono: Check, texto: 'Guardado', tono: 'text-exito' },
+  guardando: { icono: CloudUpload, texto: 'Guardando…', tono: 'text-muted-foreground' },
+  sin_conexion: { icono: CloudOff, texto: 'Sin conexión: se guardará al volver', tono: 'text-aviso' },
 }
 
 function Examen({ intento, recargar }: { intento: EnCurso; recargar: () => void }) {
@@ -149,45 +148,47 @@ function Examen({ intento, recargar }: { intento: EnCurso; recargar: () => void 
     ),
     aceptar: 'Entregar', alAceptar: () => entregar(),
   })
-  const { icono: Nube, texto: textoNube } = GUARDADO[estado]
+  const { icono: Nube, texto: textoNube, tono } = GUARDADO[estado]
   const noEsNumero = !p.alternativas.length && actual.valor.trim() !== '' && !/\d/.test(actual.valor)
 
+  const contestada = respondida(actual)
+  const donde = `Pregunta ${indice + 1} de ${total}`
+
   return (
-    <div className="min-h-dvh pb-24">
-      <header className="sticky top-0 z-20 border-b bg-background/95 backdrop-blur">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-3 px-4 py-3">
-          <Isotipo className="size-8" />
-          <p className="min-w-0 flex-1 truncate font-heading font-medium">{intento.titulo}</p>
-          <span className={cn('flex items-center gap-1.5 text-sm text-muted-foreground', estado === 'sin_conexion' && 'text-aviso')} role="status"><Nube className="size-4" aria-hidden /><span className={cn(estado !== 'sin_conexion' && 'sr-only sm:not-sr-only')}>{textoNube}</span></span>
-          <Reloj limite={limite} alTerminar={vencer} />
-          <Button onClick={pedirEntrega} disabled={entrega.isPending}>{entrega.isPending ? <Girando /> : <Send />} Entregar</Button>
-        </div>
-        <Barra valor={(100 * hechas) / total} etiqueta={`Respondiste ${hechas} de ${total}`} className="h-1 rounded-none" />
+    <div data-rol="estudiante" className="[--control:3rem]">
+      <header className="sticky top-0 z-20 flex flex-wrap items-center justify-between gap-x-5 gap-y-2 bg-background px-5 pt-4 pb-3 lg:min-h-20 lg:gap-x-8 lg:px-10 lg:py-4">
+        <p className="min-w-0 flex-1 font-bold break-words max-lg:line-clamp-2 lg:max-w-[38%] lg:flex-none lg:font-heading lg:text-xl lg:font-extrabold lg:[font-stretch:125%]">{intento.titulo}</p>
+        <Reloj limite={limite} alTerminar={vencer} />
+        <Barra valor={(100 * (indice + 1)) / total} color="var(--foreground)" etiqueta={donde} className="h-3.5 w-full lg:hidden" />
+        <p aria-hidden className="text-[0.95rem] lg:hidden">{donde}</p>
+        <p role="status" className={cn('flex items-center gap-1.5 text-[0.95rem] font-semibold lg:text-base', tono)}><Nube className="size-4.5 shrink-0" strokeWidth={2.8} aria-hidden />{textoNube}</p>
+        <Button variant="outline" onClick={pedirEntrega} disabled={entrega.isPending} className="order-1 px-5 text-base max-lg:hidden">{entrega.isPending && <Girando />} Entregar</Button>
       </header>
-      <main id="contenido" className="mx-auto grid max-w-6xl items-start gap-6 px-4 py-6 lg:grid-cols-[minmax(0,1fr)_17rem]">
-        <Panel className="p-5 sm:p-7">
-          <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-            <h1 ref={titulo} tabIndex={-1} className="text-lg font-medium">Pregunta {indice + 1} de {total}</h1>
-            <Button variant={actual.marcada ? 'secondary' : 'outline'} size="sm" aria-pressed={actual.marcada} onClick={() => poner({ marcada: !actual.marcada })}><Bookmark className={cn(actual.marcada && 'fill-current')} /> {actual.marcada ? 'Marcada para revisar' : 'Marcar para revisar'}</Button>
+      <main id="contenido" className="grid lg:min-h-[calc(100dvh-5rem)] lg:grid-cols-2 xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1.3fr)_minmax(0,23rem)]">
+        <section className="min-w-0 bg-portada px-5 pt-5.5 pb-6.5 text-portada-texto lg:row-span-2 lg:p-11 xl:row-span-1 xl:px-12">
+          <h1 ref={titulo} tabIndex={-1} className="mb-3 w-fit text-[1.05rem] font-bold [font-stretch:100%] max-lg:sr-only">{donde}</h1>
+          <Enunciado pregunta={p} />
+        </section>
+        <section aria-label="Tu respuesta" className="grid min-w-0 content-start gap-3 p-5 lg:px-11 lg:py-10">
+          <div key={p.id}>
+            <Respuesta pregunta={p} valor={actual} alCambiar={(v) => poner(v, p.alternativas.length ? 0 : 700)} />
+            {noEsNumero && <p className="mt-2 font-semibold text-aviso">Escribe un número para que tu respuesta pueda calificarse.</p>}
           </div>
-          <div key={p.id} className="grid gap-6">
-            <Enunciado pregunta={p} />
-            <div>
-              <Respuesta pregunta={p} valor={actual} alCambiar={(v) => poner(v, p.alternativas.length ? 0 : 700)} />
-              {noEsNumero && <p className="mt-2 text-sm text-aviso">Escribe un número para que tu respuesta pueda calificarse.</p>}
-              {respondida(actual) && <Button variant="link" size="sm" className="mt-2 px-0" onClick={() => poner({ alternativa: null, valor: '' })}>Borrar respuesta</Button>}
-            </div>
-          </div>
-          <div className="mt-8 flex justify-between gap-3 border-t pt-5">
-            <Button variant="outline" disabled={indice === 0} onClick={() => ir(indice - 1)}><ChevronLeft /> Anterior</Button>
+          {contestada
+            ? <Button variant="link" className="w-fit px-0 text-base text-foreground max-lg:mx-auto" onClick={() => poner({ alternativa: null, valor: '' })}>Borrar respuesta</Button>
+            : indice < total - 1 && <Button variant="link" className="w-fit px-0 text-base text-foreground max-lg:mx-auto lg:hidden" onClick={() => ir(indice + 1)}>No la sé todavía</Button>}
+          <div className="grid grid-cols-[1fr_1.5fr] gap-2.5 max-lg:*:h-15 lg:mt-2 lg:flex lg:flex-wrap lg:*:h-13">
+            <Button variant="outline" aria-pressed={actual.marcada} className="px-5 text-[1.05rem] max-lg:col-span-2 max-lg:h-12! aria-pressed:bg-foreground aria-pressed:text-background" onClick={() => poner({ marcada: !actual.marcada })}>{actual.marcada ? 'Marcada para revisar' : 'Marcar para revisar'}</Button>
+            <Button variant="outline" disabled={indice === 0} className="px-5 text-[1.05rem] lg:-order-1" onClick={() => ir(indice - 1)}>Anterior</Button>
             {indice < total - 1
-              ? <Button onClick={() => ir(indice + 1)}>Siguiente <ChevronRight /></Button>
-              : <Button onClick={pedirEntrega} disabled={entrega.isPending}><Send /> Entregar</Button>}
+              ? <Button className="justify-between px-5 text-[1.05rem] lg:w-full" onClick={() => ir(indice + 1)}>Siguiente <ArrowRight className="size-6" /></Button>
+              : <Button className="justify-between px-5 text-[1.05rem] lg:w-full" onClick={pedirEntrega} disabled={entrega.isPending}>Entregar {entrega.isPending ? <Girando /> : <ArrowRight className="size-6" />}</Button>}
           </div>
-        </Panel>
-        <nav aria-label="Preguntas" className="rounded-xl border bg-card p-4 lg:sticky lg:top-20">
-          <p className="mb-3 text-sm text-muted-foreground">{hechas} respondidas · {marcadas} marcadas</p>
-          <ol className="grid grid-cols-8 gap-1.5 lg:grid-cols-5">
+        </section>
+        <nav aria-label="Preguntas" className="min-w-0 content-start border-t-3 border-foreground px-5 pt-5 pb-10 lg:border-t-0 lg:px-11 xl:py-10 xl:pr-10 xl:pl-0">
+          <p className="text-[1.1rem] font-bold">{hechas} de {total} respondidas</p>
+          <p className="mt-1 text-[0.95rem] leading-snug text-muted-foreground">El asterisco indica una pregunta marcada para revisar{marcadas > 0 && `: tienes ${marcadas}`}.</p>
+          <ol className="mt-3.5 grid grid-cols-6 gap-1.5 sm:grid-cols-10 lg:grid-cols-5">
             {intento.preguntas.map((x, i) => {
               const r = respuestas[x.id]
               return (
@@ -195,14 +196,15 @@ function Examen({ intento, recargar }: { intento: EnCurso; recargar: () => void 
                   <button
                     type="button" onClick={() => ir(i)} aria-current={i === indice ? 'true' : undefined}
                     aria-label={`Pregunta ${i + 1}, ${respondida(r) ? 'respondida' : 'sin responder'}${r.marcada ? ', marcada' : ''}`}
-                    className={cn('relative grid h-9 w-full place-items-center rounded-md border font-heading text-sm ', respondida(r) && 'border-transparent bg-primary text-primary-foreground', i === indice && 'ring-2 ring-primary ring-offset-2 ring-offset-card')}
+                    className={cn('h-11 w-full border-2 border-input text-[0.95rem] font-bold', respondida(r) && 'bg-ring text-card', i === indice && 'border-foreground bg-maiz text-[#10262b]')}
                   >
-                    {i + 1}{r.marcada && <span className="absolute -top-1 -right-1 size-3 border-2 border-card bg-aviso" />}
+                    {i + 1}{r.marcada && '*'}
                   </button>
                 </li>
               )
             })}
           </ol>
+          <Button variant="outline" onClick={pedirEntrega} disabled={entrega.isPending} className="mt-5 w-full text-base lg:hidden">{entrega.isPending && <Girando />} Entregar</Button>
           <div className="mt-4 hidden lg:block"><TiempoActivo contexto="evaluacion" inicial={cliente.getQueryData<{ minutos_hoy: number }>(['/mi/inicio'])?.minutos_hoy ?? 0} /></div>
         </nav>
       </main>
@@ -211,22 +213,20 @@ function Examen({ intento, recargar }: { intento: EnCurso; recargar: () => void 
   )
 }
 
-export default function Rendir() {
+/** `enMarco`: dibuja con el menú todo lo que no es un examen en curso. */
+export default function Rendir({ enMarco }: { enMarco: (pagina: ReactNode) => ReactNode }) {
   const { id } = useParams()
   const ruta = `/mi/intentos/${id}`
   const { data, error, refetch } = useDatos<Estado>(ruta, { efimera: true })
   const recargar = useCallback(() => void cliente.invalidateQueries({ queryKey: [ruta] }), [ruta])
-  if (error) return <ErrorCarga error={error} reintentar={refetch} className="min-h-dvh" />
+  if (error) return enMarco(<ErrorCarga error={error} reintentar={refetch} />)
   if (!data) return <CargaInicial />
   if (data.en_curso) return <Examen key={data.id} intento={data} recargar={recargar} />
-  return (
-    <main className="mx-auto max-w-5xl px-4 py-8">
-      <VerResultado r={data} />
-      <div className="mt-6 flex flex-wrap gap-3">
-        {data.tipo === 'pretest' && <Button asChild size="lg"><Link to="/ruta">Ver mi ruta personalizada</Link></Button>}
-        {(data.tipo === 'postest' || data.tipo === 'retencion') && <Button asChild size="lg"><Link to="/progreso">Ver mi evolución</Link></Button>}
-        <Button asChild size="lg" variant="outline"><Link to="/">Ir al inicio</Link></Button>
-      </div>
-    </main>
+  return enMarco(
+        <VerResultado r={data}>
+          {data.tipo === 'pretest' && <Button asChild size="lg"><Link to="/ruta">Ir a mi ruta <ArrowRight /></Link></Button>}
+          {(data.tipo === 'postest' || data.tipo === 'retencion') && <Button asChild size="lg"><Link to="/progreso">Ver mi evolución <ArrowRight /></Link></Button>}
+          <Button asChild size="lg" variant="outline"><Link to="/">Ir al inicio</Link></Button>
+        </VerResultado>,
   )
 }

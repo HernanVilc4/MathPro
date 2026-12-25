@@ -65,10 +65,11 @@ Patrón: `models.py` → `servicios.py` (lógica) → `vistas.py` (HTTP) → rut
 
 - `App.tsx`: proveedores y elección del espacio según el rol. Las rutas y el menú están en `paginas/estudiante/Espacio.tsx` y `paginas/docente/Espacio.tsx` (este también sirve al administrador, con `paginas/admin/`).
 - `lib/`: `api.ts` (`api.get/post/…`, `ErrorApi`, `descargar`, `consulta`), `datos.ts` (`useDatos(url)`: la clave de caché es la URL; `useAccion` con `refresca: ['/prefijo']`), `formato.ts`, `tipos.ts` (estudiante y comunes), `tiposPersonal.ts`.
-- `comun/`: reutilizar antes de crear. `bloques.tsx` (`Encabezado`, `Portada`, `Panel`, `Indicador`, `Barra`, `Campo`, `Selector`, `useConfirmar`), `Editor.tsx` (formulario en ventana), `estados.tsx` (`Cargando`, `ErrorCarga`, `Vacio`, `Datos`), `Texto.tsx` (negrita, listas, KaTeX), `Respuesta.tsx`, `Solucion.tsx`, `Tutor.tsx`, `RevisarFoto.tsx`, `graficos.tsx`, `evolucion.tsx`, `competencias.tsx` (nombres y frases sencillas en `TEMAS`), `sesion.tsx`, `tiempo.tsx`, `Marco.tsx` (menú, pestañas del teléfono y «Más»; `saludo` = cabecera del Inicio), `Tejido.tsx` + `telares.ts` (`Banda` de la ruta y `Tejido` por competencia).
-- `paginas/docente/comunes.tsx`: filtros, paginador, tabla, etiquetas, `Prioridad` y listas del personal. El mapa de dominio del panel usa los colores `--nivel-2…4` y los umbrales que envía la API.
+- `comun/`: reutilizar antes de crear. `bloques.tsx` (`Encabezado`, `Portada`, `Panel`, `Indicador`, `Barra`, `Campo`, `Selector`, `useConfirmar`), `Editor.tsx` (formulario en ventana), `estados.tsx` (`Cargando`, `ErrorCarga`, `Vacio`, `Datos`), `Texto.tsx` (negrita, listas, KaTeX), `Respuesta.tsx`, `Solucion.tsx`, `Tutor.tsx`, `RevisarFoto.tsx`, `graficos.tsx`, `evolucion.tsx`, `competencias.tsx` (nombres y frases sencillas en `TEMAS`), `sesion.tsx`, `tiempo.tsx`, `Marco.tsx` (menú, pestañas del teléfono y «Más»; `saludo` = cabecera del Inicio; `solo` = sin menú, para resolver una práctica), `Tejido.tsx` + `telares.ts` (`Banda` de la ruta y `Tejido` por competencia), `Semana.tsx` (días de estudio).
+- `paginas/estudiante/Rendir.tsx` dibuja el examen en curso a pantalla completa; su resultado va dentro del `Marco` (`enMarco`).
+- `paginas/docente/comunes.tsx`: filtros (`FiltroSeccion`, `FiltroCompetencia`, `BarraFiltros`…), paginador, tabla, etiquetas, `Prioridad` y listas del personal. `AccionAlerta` (`Alertas.tsx`) la comparten Panel, Alertas y Ficha. El mapa de dominio del panel usa los colores `--nivel-2…4` y los umbrales que envía la API.
 - `visuales/`: dibuja en SVG el JSON `visual` de preguntas y lecciones (`Visual.tsx` elige según `tipo`).
-- `laboratorio/`: 20 simuladores, uno por desempeño. `catalogo.ts` los lista, `cN*.tsx` los define con `simulador({...})` y 3 retos, `MarcoSimulador.tsx` los ejecuta.
+- `laboratorio/`: 20 simuladores, uno por desempeño. `catalogo.ts` los lista, `cN*.tsx` los define con `simulador({...})` y 3 retos, `MarcoSimulador.tsx` los ejecuta y `Mesa` separa la figura de los controles.
 - `components/ui/`: shadcn. Colores y temas en `index.css` (`--c1`…`--c4`, `exito`, `aviso`, `peligro`, `maiz`, `petroleo`, `cochinilla`, `portada`).
 - **Estilo**: fuente Archivo (títulos anchos), esquinas rectas y sin sombras (`--radius: 0`; círculos solo con significado propio, como bolas y monedas), enlaces siempre subrayados. Botones y campos miden `--control` (44 px; 48 px para el estudiante, según `data-rol` del marco). Una franja de borde a borde usa la utilidad `sangre`, que compensa `--margen`. El foco visible es una regla global de `index.css`: no poner `outline-none` en controles. Sobre un color de competencia o serie, el texto es `text-card`, no blanco. Los PDF y Excel repiten la paleta en `analitica/pdf.py` y `nucleo/excel.py`.
 
@@ -112,6 +113,7 @@ Los números son valores iniciales, editables en Parámetros. Detalle en `docs/a
 - `TEMAS` (frontend) repite `nombre_corto` del catálogo; una prueba del backend comprueba que coincidan.
 - Pytest usa `--reuse-db`: tras cambiar modelos o contenido, ejecutar una vez con `--create-db`.
 - `POSTGRES_PASSWORD` solo se aplica al crear la base.
+- Correr la suite e2e completa contra Vite (:5173) lo tumba a veces, y entonces fallan todas a la vez: usar las imágenes de Docker (:8080).
 
 ## Estado y pendientes
 
@@ -119,8 +121,7 @@ Las 15 fases del plan están completas, más la práctica guiada paso a paso. Re
 
 - Validación pedagógica por docentes (preguntas, lecciones, pretest y postest).
 - Mostrar al docente lo que el estudiante hace en cada paso guiado (ya se guarda en `EjercicioPractica.pasos`).
-- «Diseñar mi manto»: está en el diseño nuevo, pero aún no existe ni se tiene su pantalla.
-- «Formar grupos de apoyo» (docente): está en el diseño nuevo, pero no existe ni se tiene su pantalla.
+- Rediseño «Telar»: aplicado a todas las pantallas existentes, en la rama `rediseno-telar`. Las pantallas nuevas del diseño (Bienvenida, Manto, Grupos, etc.) y lo demás por hacer están en «Pendiente» de `PROGRESO.md`.
 - C2.3 y C4.3 no tienen ejercicios por pasos.
 - Mostrar al docente las revisiones de fotos.
 - Sin probar: tutor y lectura de fotos con IA real, carga con muchos usuarios y dispositivos físicos.

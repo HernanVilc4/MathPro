@@ -1,4 +1,4 @@
-import { FileDown, FileUp, KeyRound, Pencil, Search, ShieldOff, UserPlus } from 'lucide-react'
+import { Download, Search, ShieldOff } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router'
 
@@ -30,7 +30,7 @@ function ResultadoImportacion({ r, alCerrar }: { r: Importacion; alCerrar: () =>
       <p>{plural(r.creados.length, 'cuenta creada', 'cuentas creadas')}{r.errores.length > 0 && ` y ${plural(r.errores.length, 'fila con error', 'filas con error')}`}.</p>
       {r.creados.length > 0 && <TablaSimple columnas={['Código', 'Nombre', 'Clave temporal']} filas={r.creados.map((c) => [c.codigo, c.nombre, <code key="c" className="select-all">{c.clave_temporal}</code>])} />}
       {r.errores.length > 0 && <TablaSimple columnas={['Fila', 'Código', 'Problema']} filas={r.errores.map((e) => [e.fila, e.codigo, e.error])} />}
-      <div className="flex justify-end gap-2"><Button variant="outline" onClick={() => window.print()}>Imprimir</Button><Button onClick={alCerrar}>Listo</Button></div>
+      <div className="flex flex-wrap justify-end gap-2.5"><Button variant="outline" onClick={() => window.print()}>Imprimir</Button><Button onClick={alCerrar}>Listo</Button></div>
     </Ventana>
   )
 }
@@ -71,58 +71,64 @@ export default function Usuarios() {
         titulo="Usuarios"
         acciones={(
           <>
-            <Button variant="outline" onClick={() => bajar.mutate('/usuarios/plantilla')}><FileDown /> Plantilla</Button>
-            <Button variant="outline" onClick={() => setImportar(true)}><FileUp /> Importar</Button>
-            <Button variant="outline" onClick={() => bajar.mutate(`/usuarios/exportar${f.query}`)}><FileDown /> Exportar</Button>
-            <Button onClick={() => setEditar('nuevo')}><UserPlus /> Crear usuario</Button>
+            <Button variant="outline" onClick={() => bajar.mutate('/usuarios/plantilla')}><Download /> Plantilla</Button>
+            <Button variant="outline" onClick={() => setImportar(true)}>Importar</Button>
+            <Button variant="outline" onClick={() => bajar.mutate(`/usuarios/exportar${f.query}`)}><Download /> Exportar</Button>
+            <Button onClick={() => setEditar('nuevo')}>Crear usuario</Button>
           </>
         )}
-      />
+      >
+        Crea cuentas, importa una sección completa o restablece una clave.
+      </Encabezado>
       <Solicitudes />
-      <Panel className="mb-6 flex flex-wrap items-end gap-3 p-4">
-        <FiltroLista f={f} clave="rol" etiqueta="Rol" opciones={opcionesDe(ROLES)} />
-        {yo.institucion === null && <FiltroLista f={f} clave="institucion" etiqueta="Institución" todos="Todas" opciones={instituciones.map((i) => ({ valor: i.id, texto: i.nombre }))} />}
-        <FiltroLista f={f} clave="seccion" etiqueta="Sección" todos="Todas" opciones={opcionesSeccion(f.valores.institucion)} />
-        <form className="flex min-w-56 flex-1 items-end gap-2" onSubmit={(e) => { e.preventDefault(); f.poner({ buscar: texto.trim() }) }}>
-          <Campo etiqueta="Buscar" className="flex-1">{(p) => <Input {...p} type="search" placeholder="Nombre o código" value={texto} onChange={(e) => setTexto(e.target.value)} />}</Campo>
-          <Button type="submit" variant="outline" size="icon" aria-label="Buscar"><Search /></Button>
-        </form>
+      <Panel>
+        <div className="mb-5 flex flex-wrap items-end gap-3">
+          <FiltroLista f={f} clave="rol" etiqueta="Rol" opciones={opcionesDe(ROLES)} />
+          {yo.institucion === null && <FiltroLista f={f} clave="institucion" etiqueta="Institución" todos="Todas" opciones={instituciones.map((i) => ({ valor: i.id, texto: i.nombre }))} />}
+          <FiltroLista f={f} clave="seccion" etiqueta="Sección" todos="Todas" opciones={opcionesSeccion(f.valores.institucion)} />
+          <form className="flex min-w-56 flex-[3] items-end gap-2" onSubmit={(e) => { e.preventDefault(); f.poner({ buscar: texto.trim() }) }}>
+            <Campo etiqueta="Buscar" className="flex-1">{(p) => <Input {...p} type="search" placeholder="Nombre o código" value={texto} onChange={(e) => setTexto(e.target.value)} />}</Campo>
+            <Button type="submit" variant="outline" size="icon" aria-label="Buscar"><Search /></Button>
+          </form>
+        </div>
+        <Datos consulta={consulta}>
+          {({ results, count }) => results.length
+            ? (
+              <>
+                <Tabla etiqueta="Usuarios" columnas={['Nombre', 'Rol', 'Sección', 'Último ingreso', 'Situación', '']}>
+                  {results.map((u) => (
+                    <tr key={u.id}>
+                      <th scope="row" className="min-w-52 text-left font-bold">{u.estudiante ? <Link to={`/estudiantes/${u.estudiante}`} className="underline underline-offset-4 hover:decoration-2">{u.nombre}</Link> : u.nombre}<span className="block text-sm font-normal text-muted-foreground">{u.username}{yo.institucion === null && u.institucion_nombre && ` · ${u.institucion_nombre}`}</span></th>
+                      <td>{ROLES[u.rol]}</td>
+                      <td>{u.seccion_texto ?? '—'}</td>
+                      <td className="whitespace-nowrap">{hace(u.last_login)}</td>
+                      <td><span className="flex flex-wrap gap-1">{u.is_active ? <Etiqueta tono="exito">Activa</Etiqueta> : <Etiqueta>Inactiva</Etiqueta>}{u.rol === 'estudiante' && !u.autorizacion_familiar && <Etiqueta tono="aviso">Sin autorización</Etiqueta>}</span></td>
+                      <td>
+                        <span className="flex gap-2">
+                          <Button size="sm" variant="outline" aria-label={`Editar a ${u.nombre}`} onClick={() => setEditar(u)}>Editar</Button>
+                          <Button size="sm" variant="outline" aria-label={`Nueva clave. Restablecer la clave de ${u.nombre}`} onClick={() => restablecer(u.id, u.nombre)}>Nueva clave</Button>
+                          {u.rol === 'estudiante' && (
+                            <Button
+                              size="icon" variant="ghost" aria-label={`Anonimizar a ${u.nombre}`} title="Retirar datos personales"
+                              onClick={() => confirmar({ titulo: 'Retirar datos personales', texto: `Se borrarán el nombre, el usuario, las observaciones y los mensajes de ${u.nombre}. Sus resultados quedarán con un código anónimo. No se puede deshacer.`, aceptar: 'Retirar datos', peligro: true, alAceptar: () => anonimizar.mutate(u.id) })}
+                            >
+                              <ShieldOff />
+                            </Button>
+                          )}
+                        </span>
+                      </td>
+                    </tr>
+                  ))}
+                </Tabla>
+                <div className="mt-4 flex flex-wrap items-center justify-between gap-3 [&>nav]:mt-0">
+                  <p role="status">{results.length} de {plural(count, 'cuenta')}</p>
+                  <Paginador f={f} total={count} tamano={TAMANO} />
+                </div>
+              </>
+            )
+            : <Vacio titulo="No hay usuarios con estos filtros" />}
+        </Datos>
       </Panel>
-      <Datos consulta={consulta}>
-        {({ results, count }) => results.length
-          ? (
-            <Panel>
-              <p className="mb-2 text-sm text-muted-foreground" role="status">{plural(count, 'cuenta')}</p>
-              <Tabla etiqueta="Usuarios" columnas={['Nombre', 'Rol', 'Sección', 'Último ingreso', 'Situación', '']}>
-                {results.map((u) => (
-                  <tr key={u.id}>
-                    <th scope="row" className="text-left font-normal">{u.estudiante ? <Link to={`/estudiantes/${u.estudiante}`} className="font-medium hover:underline">{u.nombre}</Link> : <span className="font-medium">{u.nombre}</span>}<span className="block text-muted-foreground">{u.username}{yo.institucion === null && u.institucion_nombre && ` · ${u.institucion_nombre}`}</span></th>
-                    <td>{ROLES[u.rol]}</td>
-                    <td>{u.seccion_texto ?? '—'}</td>
-                    <td className="whitespace-nowrap">{hace(u.last_login)}</td>
-                    <td><span className="flex flex-wrap gap-1">{u.is_active ? <Etiqueta tono="exito">Activa</Etiqueta> : <Etiqueta>Inactiva</Etiqueta>}{u.rol === 'estudiante' && !u.autorizacion_familiar && <Etiqueta tono="aviso">Sin autorización</Etiqueta>}</span></td>
-                    <td>
-                      <span className="flex justify-end gap-1">
-                        <Button size="icon-sm" variant="ghost" aria-label={`Editar a ${u.nombre}`} title="Editar" onClick={() => setEditar(u)}><Pencil /></Button>
-                        <Button size="icon-sm" variant="ghost" aria-label={`Restablecer la clave de ${u.nombre}`} title="Restablecer clave" onClick={() => restablecer(u.id, u.nombre)}><KeyRound /></Button>
-                        {u.rol === 'estudiante' && (
-                          <Button
-                            size="icon-sm" variant="ghost" aria-label={`Anonimizar a ${u.nombre}`} title="Retirar datos personales"
-                            onClick={() => confirmar({ titulo: 'Retirar datos personales', texto: `Se borrarán el nombre, el usuario, las observaciones y los mensajes de ${u.nombre}. Sus resultados quedarán con un código anónimo. No se puede deshacer.`, aceptar: 'Retirar datos', peligro: true, alAceptar: () => anonimizar.mutate(u.id) })}
-                          >
-                            <ShieldOff />
-                          </Button>
-                        )}
-                      </span>
-                    </td>
-                  </tr>
-                ))}
-              </Tabla>
-              <Paginador f={f} total={count} tamano={TAMANO} />
-            </Panel>
-          )
-          : <Vacio titulo="No hay usuarios con estos filtros" />}
-      </Datos>
       {editar && (
         <Editor<Cuenta & { clave_temporal?: string }>
           titulo={nuevo ? 'Crear usuario' : `Editar a ${cuenta!.nombre}`} descripcion={nuevo ? 'Recibirás una clave temporal para entregarla en persona.' : undefined}

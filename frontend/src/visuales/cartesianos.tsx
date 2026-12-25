@@ -23,7 +23,7 @@ function Marco({ x, series, ejeX, ejeY, titulo, centrado, children }: De<'lineas
       {titulo && <text x={ancho / 2} y="12" textAnchor="middle" fontWeight="600" fontSize="11.5">{titulo}</text>}
       {series.length > 1 && series.map((s, i) => (
         <g key={s.nombre} transform={`translate(${margen + i * 110} 28)`}>
-          <rect width="12" height="4" y="-5" rx="2" fill={COLORES[i % 3]} />
+          <rect width="12" height="4" y="-5" fill={COLORES[i % 3]} />
           <text x="16">{s.nombre}</text>
         </g>
       ))}
@@ -49,7 +49,7 @@ export function Lineas(v: De<'lineas'>) {
       {(px, py) => v.series.map((s, i) => (
         <g key={s.nombre} stroke={COLORES[i % 3]} fill={COLORES[i % 3]}>
           <polyline points={s.valores.map((y, j) => `${px(j)},${py(y)}`).join(' ')} fill="none" strokeWidth="2" strokeLinejoin="round" />
-          {s.valores.map((y, j) => <circle key={j} cx={px(j)} cy={py(y)} r="4" stroke="var(--card)" strokeWidth="1.5" />)}
+          {s.valores.map((y, j) => <circle key={j} cx={px(j)} cy={py(y)} r="4" stroke="var(--halo)" strokeWidth="1.5" />)}
         </g>
       ))}
     </Marco>
@@ -90,7 +90,7 @@ export function Recta({ min, max, divisiones, puntos }: De<'recta'>) {
       })}
       {puntos.map((p, i) => (
         <g key={i}>
-          <circle cx={px(p.x)} cy="42" r="5.5" fill="var(--primary)" stroke="var(--card)" strokeWidth="2" />
+          <circle cx={px(p.x)} cy="42" r="5.5" fill="var(--primary)" stroke="var(--halo)" strokeWidth="2" />
           {p.etiqueta && <text x={centro(p)} y="24" textAnchor="middle" fontWeight="600">{p.etiqueta}</text>}
         </g>
       ))}
@@ -127,12 +127,12 @@ export function Plano({ rango: [x0, x1, y0, y1], rectas = [], puntos = [] }: De<
         // La etiqueta va donde la recta sale del cuadro, hacia adentro.
         const x = r.m === 0 ? x1 : Math.min(x1, Math.max(((r.m > 0 ? y1 : y0) - r.b) / r.m, x0))
         const y = r.m * x + r.b
-        return <text key={i} x={px(x) - 8} y={Math.min(Math.max(py(y) + (r.m > 0 ? 14 : -8) * 1, 24), alto + 8)} textAnchor="end" fontWeight="600" stroke="var(--card)" strokeWidth="3" paintOrder="stroke">{r.etiqueta}</text>
+        return <text key={i} x={px(x) - 8} y={Math.min(Math.max(py(y) + (r.m > 0 ? 14 : -8) * 1, 24), alto + 8)} textAnchor="end" fontWeight="600" stroke="var(--halo)" strokeWidth="3" paintOrder="stroke">{r.etiqueta}</text>
       })}
       {puntos.map((p, i) => (
         <g key={i}>
-          <circle cx={px(p.x)} cy={py(p.y)} r="4.5" fill="var(--primary)" stroke="var(--card)" strokeWidth="1.8" />
-          {p.etiqueta && <text x={px(p.x) + 7} y={py(p.y) - 7} fontWeight="600" fontSize="11" stroke="var(--card)" strokeWidth="3" paintOrder="stroke">{p.etiqueta}</text>}
+          <circle cx={px(p.x)} cy={py(p.y)} r="4.5" fill="var(--primary)" stroke="var(--halo)" strokeWidth="1.8" />
+          {p.etiqueta && <text x={px(p.x) + 7} y={py(p.y) - 7} fontWeight="600" fontSize="11" stroke="var(--halo)" strokeWidth="3" paintOrder="stroke">{p.etiqueta}</text>}
         </g>
       ))}
     </svg>

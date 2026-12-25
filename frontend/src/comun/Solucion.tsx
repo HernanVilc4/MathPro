@@ -4,18 +4,18 @@ import { Texto } from './Texto'
 
 export function Solucion({ solucion }: { solucion: DatosSolucion }) {
   return (
-    <div className="grid gap-4 rounded-lg bg-muted p-4">
+    <div className="grid gap-5 bg-muted p-4 text-foreground sm:p-5">
       <div>
-        <p className="text-sm font-medium text-muted-foreground">Respuesta correcta</p>
-        {solucion.respuesta.texto && <Texto className="text-lg font-medium">{solucion.respuesta.texto}</Texto>}
+        <p className="font-bold">Respuesta correcta</p>
+        {solucion.respuesta.texto && <Texto className="mt-1 text-2xl font-extrabold">{solucion.respuesta.texto}</Texto>}
         {solucion.respuesta.visual && <Visual datos={solucion.respuesta.visual} className="mt-2 justify-items-start" />}
       </div>
       <div>
-        <p className="mb-2 text-sm font-medium text-muted-foreground">Procedimiento</p>
-        <ol className="grid gap-2">
+        <p className="mb-2 font-bold">Procedimiento</p>
+        <ol className="grid">
           {solucion.procedimiento.map((p, i) => (
-            <li key={i} className="flex gap-3">
-              <span className="grid size-6 shrink-0 place-items-center bg-card font-heading text-xs font-medium">{i + 1}</span>
+            <li key={i} className="flex gap-3 border-t py-2.5">
+              <strong className="w-5 shrink-0 leading-relaxed tabular-nums">{i + 1}</strong>
               <Texto className="min-w-0 flex-1">{p}</Texto>
             </li>
           ))}
@@ -23,7 +23,7 @@ export function Solucion({ solucion }: { solucion: DatosSolucion }) {
       </div>
       {solucion.explicacion && (
         <div>
-          <p className="mb-1 text-sm font-medium text-muted-foreground">Por qué funciona</p>
+          <p className="mb-1 font-bold">Por qué funciona</p>
           <Texto>{solucion.explicacion}</Texto>
         </div>
       )}

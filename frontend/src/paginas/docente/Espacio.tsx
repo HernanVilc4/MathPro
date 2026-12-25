@@ -7,7 +7,9 @@ import { Navigate, Route, Routes } from 'react-router'
 import { Marco, type Enlace } from '@/comun/Marco'
 import { Encabezado, Panel } from '@/comun/bloques'
 import { useUsuario } from '@/comun/sesion'
-import { useDatos } from '@/lib/datos'
+import { api } from '@/lib/api'
+import { cliente, useDatos } from '@/lib/datos'
+import type { Usuario } from '@/lib/tipos'
 import { FormularioClave } from '../CambiarClave'
 
 const PanelDocente = lazy(() => import('./Panel'))
@@ -30,11 +32,27 @@ const Desempenos = lazy(() => import('../admin/Desempenos'))
 const Parametros = lazy(() => import('../admin/Parametros'))
 const Auditoria = lazy(() => import('../admin/Auditoria'))
 
+const APARIENCIA: Record<Usuario['tema'], string> = { claro: 'Claro', oscuro: 'Oscuro', sistema: 'Como el equipo' }
+
 function Cuenta() {
+  const usuario = useUsuario()
+  // El proveedor de la sesión aplica el tema en cuanto cambia el usuario guardado.
+  const elegir = (tema: Usuario['tema']) => {
+    cliente.setQueryData<{ usuario: Usuario }>(['/auth/yo'], (d) => d && { usuario: { ...d.usuario, tema } })
+    api.patch('/auth/preferencias', { tema }).catch(() => {})
+  }
   return (
     <>
-      <Encabezado titulo="Mi cuenta" />
-      <Panel titulo="Cambiar contraseña" className="max-w-md"><FormularioClave /></Panel>
+      <Encabezado titulo="Mi cuenta">{[usuario.nombre, usuario.institucion_nombre].filter(Boolean).join(', ')}</Encabezado>
+      <div className="grid max-w-240 items-start gap-5 lg:grid-cols-[minmax(0,1.24fr)_minmax(0,1fr)]">
+        <Panel titulo="Cambiar contraseña"><FormularioClave /></Panel>
+        <Panel titulo="Apariencia">
+          <fieldset>
+            <legend className="mb-1">Cómo ver MathPro</legend>
+            {(Object.keys(APARIENCIA) as Usuario['tema'][]).map((t) => <label key={t} className="flex min-h-12 cursor-pointer items-center gap-3"><input type="radio" name="tema" className="size-5.5 accent-ring" checked={usuario.tema === t} onChange={() => elegir(t)} />{APARIENCIA[t]}</label>)}
+          </fieldset>
+        </Panel>
+      </div>
     </>
   )
 }

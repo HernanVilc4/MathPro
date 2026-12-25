@@ -1,4 +1,4 @@
-import { FileDown, FileSpreadsheet, SlidersHorizontal, TrendingUp, X } from 'lucide-react'
+import { FileDown, FileSpreadsheet, TrendingUp, X } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
 
@@ -14,55 +14,55 @@ import { NIVELES, conSigno, fecha, minutos, num, plural, porc } from '@/lib/form
 import type { Nivel as TipoNivel } from '@/lib/tipos'
 import type { DatosPanel } from '@/lib/tiposPersonal'
 import { cn } from '@/lib/utils'
-import { NuevaActividad } from './Actividades'
-import { BarraFiltros, FiltrosPrincipales, Prioridad, Solicitudes, Tabla, useFiltros, useSecciones } from './comunes'
+import { AccionAlerta } from './Alertas'
+import { AVANZADOS, BarraFiltros, FiltroCompetencia, FiltroSeccion, Prioridad, Solicitudes, TONO_NIVEL, Tabla, temasIniciales, useFiltros, useSecciones } from './comunes'
 
 const corto = (c: keyof typeof COMPETENCIAS) => COMPETENCIAS[c].nombre.split(' ')[0]
 type Filtros = ReturnType<typeof useFiltros>
-type AlertaPanel = DatosPanel['alertas'][number]
 
+/** `a`: lo urgente. En el teléfono su número va primero y en grande, como en una portada. */
 function Dato({ etiqueta, valor, detalle, a, destaca }: { etiqueta: string; valor: ReactNode; detalle: string; a?: string; destaca?: boolean }) {
-  const clase = cn('block px-4.5 py-4', destaca ? 'bg-maiz text-[#10262b]' : 'bg-card')
+  const clase = cn('block px-5 py-4 lg:px-4.5', destaca ? 'bg-maiz text-[#10262b]' : 'bg-card', a && 'max-lg:flex max-lg:flex-col hover:underline')
   const cuerpo = (
     <>
-      <span className="block text-[0.95rem] leading-5 font-semibold">{etiqueta}</span>
-      <span className="mt-1 mb-0.5 block font-heading text-2xl font-extrabold tracking-tight [font-stretch:125%]">{valor}</span>
+      <span className={cn('block text-[0.95rem] leading-5 font-semibold', a && 'max-lg:text-base max-lg:leading-5.5')}>{etiqueta}</span>
+      <span className={cn('mt-1 mb-0.5 block font-heading text-2xl font-extrabold tracking-tight [font-stretch:125%]', a && 'max-lg:order-first max-lg:mt-0 max-lg:text-[2.5rem] max-lg:leading-11 max-lg:font-black')}>{valor}</span>
       <span className={cn('block text-sm', !destaca && 'text-muted-foreground')}>{detalle}</span>
     </>
   )
-  return a
-    ? <Link to={a} className={cn(clase, 'hover:underline')}>{cuerpo}</Link>
-    : <div className={clase}>{cuerpo}</div>
+  return a ? <Link to={a} className={clase}>{cuerpo}</Link> : <div className={clase}>{cuerpo}</div>
 }
 
+/** En el teléfono, lo urgente va sin caja y con el título de una lista por hacer. */
+const SIN_CAJA = 'sm:p-6 max-sm:bg-transparent max-sm:p-0 max-sm:[&_h2]:text-[1.45rem]'
+
 function AlertasPendientes({ d, enlace }: { d: DatosPanel; enlace: string }) {
-  const [asignar, setAsignar] = useState<AlertaPanel | null>(null)
   return (
-    <Panel titulo="Alertas pendientes" accion={<Link to={enlace} className="font-bold underline underline-offset-4">Ver todas las alertas</Link>} className="sm:p-6">
+    <Panel
+      className={SIN_CAJA}
+      titulo={<><span className="sm:hidden">Atiende primero</span><span className="max-sm:hidden">Alertas pendientes</span></>}
+      accion={<Link to={enlace} className="flex min-h-11 items-center font-bold underline underline-offset-4 sm:-my-2">Ver todas las alertas</Link>}
+    >
       {d.alertas.length
         ? (
           <ul>
             {d.alertas.map((a) => (
-              <li key={a.id} className="flex flex-wrap items-center gap-x-5 gap-y-3 border-t py-3.5">
+              <li key={a.id} className="flex flex-wrap items-center gap-x-5 gap-y-3 border-t py-3.5 max-sm:border-t-3 max-sm:border-foreground max-sm:pb-4.5">
                 <div className="min-w-0 flex-[1_1_18rem]">
                   <p className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
                     <Prioridad valor={a.prioridad} texto={a.prioridad_texto} />
-                    <Link to={`/estudiantes/${a.estudiante}`} className="font-bold underline underline-offset-2">{a.nombre}</Link>
+                    <Link to={`/estudiantes/${a.estudiante}`} className="font-bold underline underline-offset-2 max-sm:text-lg">{a.nombre}</Link>
                     {(a.desempeno ?? a.competencia) && <CodigoDesempeno codigo={(a.desempeno ?? a.competencia)!} />}
                   </p>
-                  <p className="mt-1.5 text-[0.95rem]"><strong>Por qué:</strong> {a.motivo}</p>
-                  <p className="mt-0.5 text-[0.95rem]"><strong>Qué hacer:</strong> {a.recomendacion}</p>
+                  <p className="mt-1.5 text-[0.95rem] max-sm:text-base"><strong>Por qué:</strong> {a.motivo}</p>
+                  <p className="mt-0.5 text-[0.95rem] max-sm:text-base"><strong>Qué hacer:</strong> {a.recomendacion}</p>
                 </div>
-                {/* Refuerzo solo cuando el problema es de un tema; asignar otra actividad no ayuda a quien no entra o ya tiene una vencida. */}
-                {a.tipo !== 'asignacion' && (a.desempeno ?? a.competencia)
-                  ? <Button className="h-11 px-4" onClick={() => setAsignar(a)} aria-label={`Asignar refuerzo a ${a.nombre}`}>Asignar refuerzo</Button>
-                  : <Button className="h-11 px-4" variant="outline" asChild><Link to={`/estudiantes/${a.estudiante}`} aria-label={`Ver ficha de ${a.nombre}`}>Ver ficha</Link></Button>}
+                <AccionAlerta a={a} className="max-sm:h-12 max-sm:w-full" />
               </li>
             ))}
           </ul>
         )
         : <p className="border-t pt-4 text-muted-foreground">No hay alertas pendientes en este grupo.</p>}
-      {asignar && <NuevaActividad estudiante={{ id: asignar.estudiante, nombre: asignar.nombre }} inicial={{ tipo: 'recuperacion', desempeno: asignar.desempeno }} alCerrar={() => setAsignar(null)} />}
     </Panel>
   )
 }
@@ -71,7 +71,7 @@ function PorNivel({ d }: { d: DatosPanel }) {
   const total = d.indicadores.estudiantes
   const filas = [...(Object.keys(NIVELES) as TipoNivel[]), ...(d.niveles.sin_datos ? ['sin_datos' as const] : [])]
   return (
-    <Panel titulo="Estudiantes por nivel" descripcion="Según su dominio promedio" className="sm:p-6">
+    <Panel titulo="Estudiantes por nivel" descripcion="Según su dominio promedio" className="max-sm:order-1">
       <dl>
         {filas.map((n) => (
           <div key={n} className="grid min-h-9.5 grid-cols-[8rem_minmax(0,1fr)_1.75rem] items-center gap-3">
@@ -88,37 +88,30 @@ function PorNivel({ d }: { d: DatosPanel }) {
 function MasDificiles({ d, apoyo }: { d: DatosPanel; apoyo: string }) {
   const temas = d.desempenos.filter((x) => x.actual !== null).sort((a, b) => a.actual! - b.actual!).slice(0, 5)
   return (
-    <Panel titulo="Temas con más dificultad" descripcion="Dominio promedio del grupo" className="flex-1 sm:p-6">
+    <Panel titulo="Temas con más dificultad" descripcion="Dominio promedio del grupo" className={cn(SIN_CAJA, 'flex-1 max-sm:my-3')}>
       {temas.length
         ? (
           <ol className="mb-4">
             {temas.map((x) => (
-              <li key={x.codigo} className="flex min-h-11 items-center justify-between gap-3 border-t text-[0.95rem]">
+              <li key={x.codigo} className="flex min-h-11 max-sm:min-h-12 max-sm:text-base items-center justify-between gap-3 border-t text-[0.95rem]">
                 <span className="flex gap-2.5"><CodigoDesempeno codigo={x.codigo} />{x.nombre}</span><strong className="whitespace-nowrap tabular-nums">{porc(x.actual)}</strong>
               </li>
             ))}
           </ol>
         )
         : <p className="mb-4 text-muted-foreground">Aún no hay datos.</p>}
-      <Button variant="outline" className="h-11 w-full" asChild><Link to={apoyo}>Ver quiénes necesitan apoyo</Link></Button>
+      <Button variant="outline" className="w-full max-sm:h-13" asChild><Link to={apoyo}>Ver quiénes necesitan apoyo</Link></Button>
     </Panel>
   )
 }
 
-const TONO_NIVEL: Record<TipoNivel, string> = {
-  inicial: 'bg-maiz text-[#10262b] font-extrabold underline underline-offset-3',
-  en_proceso: 'bg-[var(--nivel-2)]',
-  logrado: 'bg-[var(--nivel-3)]',
-  destacado: 'bg-[var(--nivel-4)] text-[var(--nivel-4-texto)]',
-}
 const VISIBLES = 12
 
 function Mapa({ d, elegir }: { d: DatosPanel; elegir: (codigo: string) => void }) {
   const [todos, setTodos] = useState(false)
   const u = d.umbrales
   const nivelDe = (v: number): TipoNivel => (v < u.en_proceso ? 'inicial' : v < u.logrado ? 'en_proceso' : v < u.destacado ? 'logrado' : 'destacado')
-  const iniciales = (e: DatosPanel['estudiantes'][number]) => d.desempenos.filter((x) => (e.dominio[x.codigo] ?? 100) < u.en_proceso).length
-  const orden = d.estudiantes.map((e) => ({ e, n: iniciales(e) })).sort((a, b) => b.n - a.n).map((x) => x.e)
+  const orden = d.estudiantes.map((e) => ({ e, n: temasIniciales(e.dominio, u.en_proceso) })).sort((a, b) => b.n - a.n).map((x) => x.e)
   const leyenda: [TipoNivel, number, number][] = [['inicial', 0, u.en_proceso - 1], ['en_proceso', u.en_proceso, u.logrado - 1], ['logrado', u.logrado, u.destacado - 1], ['destacado', u.destacado, 100]]
   const celda = (de: string, codigo: string, v: number | null | undefined) => {
     const texto = `${de}, ${codigo}: ${typeof v === 'number' ? `${porc(v)}, ${NIVELES[nivelDe(v)]}` : 'sin datos'}`
@@ -150,7 +143,7 @@ function Mapa({ d, elegir }: { d: DatosPanel; elegir: (codigo: string) => void }
           <tbody>
             {(todos ? orden : orden.slice(0, VISIBLES)).map((e) => (
               <tr key={e.id}>
-                <th scope="row" className="sticky left-0 z-10 max-w-32 truncate bg-card pr-3 text-left font-medium sm:max-w-56"><Link to={`/estudiantes/${e.id}`} className="underline underline-offset-2">{e.nombre}</Link></th>
+                <th scope="row" className="sticky left-0 z-10 max-w-32 truncate bg-card pr-3 text-left font-medium sm:max-w-56"><Link to={`/estudiantes/${e.id}`} className="underline underline-offset-2 after:absolute after:inset-0">{e.nombre}</Link></th>
                 {d.desempenos.map((x) => celda(e.nombre, x.codigo, e.dominio[x.codigo]))}
               </tr>
             ))}
@@ -177,7 +170,7 @@ function Contenido({ d, f }: { d: DatosPanel; f: Filtros }) {
   const alertas = `/alertas?estado=pendiente${seccion ? `&seccion=${seccion}` : ''}`
   return (
     <>
-      <section aria-label="Indicadores del grupo" className="grid grid-cols-2 gap-0.5 md:grid-cols-3 xl:grid-cols-6">
+      <section aria-label="Indicadores del grupo" className="grid grid-cols-2 gap-0.5 max-lg:-mx-(--margen) max-lg:[header+div_&]:-mt-6 lg:grid-cols-3 xl:grid-cols-6">
         <Dato etiqueta="Necesitan apoyo" valor={i.necesitan_apoyo} detalle="Ver quiénes son" a={apoyo} destaca={i.necesitan_apoyo > 0} />
         <Dato etiqueta="Alertas pendientes" valor={i.alertas} detalle={`${i.alertas_altas} de prioridad alta`} a={alertas} destaca={i.alertas > 0} />
         <Dato etiqueta="Dominio promedio" valor={porc(i.dominio)} detalle={`${plural(i.estudiantes, 'estudiante')}, ${plural(d.desempenos.length, 'desempeño')}`} />
@@ -186,7 +179,7 @@ function Contenido({ d, f }: { d: DatosPanel; f: Filtros }) {
         <Dato etiqueta="Tiempo promedio" valor={minutos(i.minutos_promedio)} detalle="por estudiante" />
       </section>
 
-      <div className="mt-5 grid items-stretch gap-5 xl:grid-cols-[minmax(0,1.65fr)_minmax(0,1fr)]">
+      <div className="mt-5 grid max-sm:mt-6.5 items-stretch gap-5 xl:grid-cols-[minmax(0,1.65fr)_minmax(0,1fr)]">
         <AlertasPendientes d={d} enlace={alertas} />
         <div className="flex min-w-0 flex-col gap-5"><PorNivel d={d} /><MasDificiles d={d} apoyo={apoyo} /></div>
       </div>
@@ -239,7 +232,15 @@ function Contenido({ d, f }: { d: DatosPanel; f: Filtros }) {
 }
 
 /** Filtros que no están en la cabecera. */
-const OTROS = ['desempeno', 'nivel', 'institucion', 'periodo', 'grado', 'estudiante', 'grupo', 'desde', 'hasta']
+const OTROS = ['desempeno', 'nivel', ...AVANZADOS]
+
+/** En el teléfono, los controles siguen dentro de la franja petróleo del título: así lo urgente queda pegado a la cabecera. */
+const FRANJA = cn(
+  'flex flex-wrap items-end gap-2.5 lg:justify-end lg:[&>div]:w-36',
+  'max-lg:-mx-(--margen) max-lg:-mt-4 max-lg:shrink-0 max-lg:basis-[calc(100%+2*var(--margen))] max-lg:bg-petroleo max-lg:px-(--margen) max-lg:pb-5 max-lg:text-white',
+  'max-lg:[&_button]:border-white max-lg:[&_button]:text-white max-lg:[&_button:hover]:bg-white/15 max-lg:[&_button[aria-expanded=true]]:bg-white/15 max-lg:[&_select]:text-foreground',
+  'max-sm:grid max-sm:grid-cols-6 max-sm:[&>*]:col-span-3 max-sm:[&>button]:col-span-2 max-sm:[&>button]:gap-1 max-sm:[&>button]:px-1 max-sm:[&>button]:text-sm max-sm:[&>button_svg]:hidden',
+)
 
 export default function PanelDocente() {
   const f = useFiltros()
@@ -249,24 +250,26 @@ export default function PanelDocente() {
   const seccion = useSecciones().find((s) => String(s.id) === f.valores.seccion)
   const puestos = OTROS.filter((c) => f.valores[c]).length
   const [mas, setMas] = useState(puestos > 0)
+  const i = consulta.data?.indicadores
   return (
     <>
       <Encabezado
         titulo="Panel de seguimiento"
         acciones={(
-          <div className="flex flex-wrap items-end gap-2.5">
-            <FiltrosPrincipales f={f} />
-            <Button variant="outline" aria-expanded={mas} onClick={() => setMas(!mas)}><SlidersHorizontal /> {mas ? 'Menos filtros' : 'Más filtros'}{!mas && puestos > 0 && ` (${puestos})`}</Button>
-            {!mas && f.activos > 0 && <Button variant="ghost" onClick={f.limpiar}><X /> Quitar filtros</Button>}
+          <div className={FRANJA}>
+            <FiltroSeccion f={f} /><FiltroCompetencia f={f} />
+            <Button variant="outline" aria-expanded={mas} onClick={() => setMas(!mas)}>{mas ? 'Menos filtros' : 'Más filtros'}{!mas && puestos > 0 && ` (${puestos})`}</Button>
+            {!mas && f.activos > 0 && <Button variant="ghost" className="max-lg:order-last" onClick={f.limpiar}><X /> Quitar filtros</Button>}
             <Button variant="outline" disabled={bajar.isPending} onClick={() => bajar.mutate('pdf')}>{bajar.isPending ? <Girando /> : <FileDown />} Reporte PDF</Button>
             <Button variant="outline" disabled={bajar.isPending} onClick={() => bajar.mutate('xlsx')}><FileSpreadsheet /> Excel</Button>
           </div>
         )}
       >
         {[seccion?.texto ?? 'Todas las secciones', usuario.institucion_nombre].filter(Boolean).join(', ')}
+        {i && <span className="block lg:hidden">{plural(i.estudiantes, 'estudiante')}, {plural(i.activos, 'activo')} en los últimos {consulta.data!.dias_sin_ingresar} días</span>}
       </Encabezado>
       <Solicitudes />
-      {mas && <BarraFiltros f={f} estudiantes={consulta.data?.estudiantes} sinPrincipales />}
+      {mas && <BarraFiltros f={f} estudiantes={consulta.data?.estudiantes} />}
       <div className={consulta.isPlaceholderData ? 'opacity-60 transition-opacity' : undefined} aria-busy={consulta.isFetching}>
         <Datos consulta={consulta} filas={4}>{(d) => <Contenido d={d} f={f} />}</Datos>
       </div>

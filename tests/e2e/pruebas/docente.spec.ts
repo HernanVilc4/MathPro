@@ -73,17 +73,17 @@ test('crea una pregunta con tabla, la edita y arma una evaluación', async ({ pa
   await page.getByLabel('Datos').fill('Día\tKilos\nLunes')
   await expect(page.getByText(/misma cantidad de columnas/)).toBeVisible()
   await page.getByLabel('Datos').fill('Día\tKilos\nLunes\t12\nMartes\t18')
-  for (const [i, t] of ['30 kg', '6 kg', '12 kg', '18 kg'].entries()) await page.getByLabel(`Texto de la alternativa ${i + 1}`).fill(t)
-  await page.getByLabel('Procedimiento paso a paso 1').fill('Suma las dos filas: 12 + 18 = 30.')
+  for (const [i, t] of ['30 kg', '6 kg', '12 kg', '18 kg'].entries()) await page.getByLabel(`Alternativa ${'ABCD'[i]}`, { exact: true }).fill(t)
+  await page.getByLabel('Procedimiento, un paso por línea').fill('Suma las dos filas: 12 + 18 = 30.')
   await page.getByLabel('Explicación: por qué funciona').fill('El total reúne todas las cantidades de la tabla.')
-  await page.getByLabel('Pistas, de la más general a la más concreta 1').fill('Busca la columna de kilos.')
+  await page.getByLabel('Pistas, de la más general a la más concreta').fill('Busca la columna de kilos.')
   await page.getByRole('button', { name: 'Crear pregunta' }).click()
   await expect(page).toHaveURL(/preguntas\/\d+$/)
   const id = /(\d+)$/.exec(page.url())![1]
   await expect(page.getByRole('main').locator('.katex').first()).toBeVisible()
 
   await page.getByRole('button', { name: 'Editar' }).click()
-  await page.getByLabel('Texto de la alternativa 2').fill('5 kg')
+  await page.getByLabel('Alternativa B', { exact: true }).fill('5 kg')
   await page.getByRole('button', { name: 'Guardar versión nueva' }).click()
   await expect(page.getByText(/Versión 2/)).toBeVisible()
   await expect(page.getByRole('main').getByText('Aprobada', { exact: true })).toBeVisible() // la creó un docente
@@ -95,7 +95,7 @@ test('crea una pregunta con tabla, la edita y arma una evaluación', async ({ pa
   await page.getByRole('button', { name: 'Agregar', exact: true }).click()
   await page.getByLabel('Buscar en el enunciado').fill('')
   await page.getByRole('button', { name: 'Agregar', exact: true }).first().click()
-  await page.getByRole('button', { name: 'Guardar', exact: true }).click()
+  await page.getByRole('button', { name: 'Guardar evaluación' }).click()
   await expect(page.getByRole('heading', { level: 1, name: `Control ${marca}` })).toBeVisible()
   await expect(page.getByRole('link', { name: 'Abrir en el banco' }).first()).toHaveAttribute('href', `/preguntas/${id}`)
 
@@ -105,7 +105,7 @@ test('crea una pregunta con tabla, la edita y arma una evaluación', async ({ pa
   await elegir(ventana.getByLabel('Evaluación'), `Control ${marca}`)
   await elegir(ventana.getByLabel('Sección'), SECCION)
   await ventana.getByRole('button', { name: 'Guardar' }).click()
-  const fila = page.getByRole('row').filter({ hasText: `Control ${marca}` })
+  const fila = page.getByRole('region', { name: 'Evaluaciones programadas' }).getByRole('row').filter({ hasText: `Control ${marca}` })
   await expect(fila).toContainText(/0 de \d+/)
   await fila.getByRole('link', { name: 'Resultados' }).click()
   await expect(page.getByText('Sin rendir').first()).toBeVisible()
@@ -113,7 +113,7 @@ test('crea una pregunta con tabla, la edita y arma una evaluación', async ({ pa
 
 test('una pregunta común solo se observa o se copia', async ({ page }) => {
   await page.goto('/preguntas?desempeno=C1.1')
-  await page.getByRole('link', { name: 'Revisar y editar' }).first().click()
+  await page.getByRole('link', { name: /^Abrir la pregunta/ }).first().click()
   await expect(page.getByRole('button', { name: 'Editar' })).toHaveCount(0)
   await page.getByRole('button', { name: 'Observar' }).click()
   await page.getByRole('dialog').getByRole('button', { name: 'Guardar' }).click()
@@ -127,14 +127,13 @@ test('una pregunta común solo se observa o se copia', async ({ page }) => {
 
 test('asigna una actividad, la elimina y da seguimiento a una alerta', async ({ page }) => {
   await page.goto('/actividades')
-  await page.getByRole('button', { name: 'Asignar actividad' }).click()
-  const ventana = page.getByRole('dialog')
-  await elegir(ventana.getByLabel('Sección'), SECCION)
-  await ventana.getByLabel('Actividad', { exact: true }).selectOption({ index: 1 })
-  await elegir(ventana.getByLabel('Desempeño'), 'C3.2')
-  await ventana.getByLabel('Instrucciones').fill(marca)
-  await ventana.getByLabel('Fecha límite').fill('2099-12-31T18:00')
-  await ventana.getByRole('button', { name: /Guardar|Asignar/ }).click()
+  const formulario = page.getByRole('main').locator('form')
+  await elegir(formulario.getByLabel('Para'), SECCION)
+  await formulario.getByLabel('Actividad', { exact: true }).selectOption({ index: 1 })
+  await elegir(formulario.getByLabel('Desempeño'), 'C3.2')
+  await formulario.getByLabel('Instrucciones').fill(marca)
+  await formulario.getByLabel('Fecha límite').fill('2099-12-31T18:00')
+  await formulario.getByRole('button', { name: /^Asignar a \d+ estudiantes$/ }).click()
   const actividad = page.getByRole('listitem').filter({ hasText: marca }).first()
   await expect(actividad).toContainText(/0 de \d+/)
   await actividad.getByRole('button', { name: 'Eliminar' }).click()
@@ -150,7 +149,7 @@ test('asigna una actividad, la elimina y da seguimiento a una alerta', async ({ 
 test('revisa las respuestas de un examen rendido', async ({ page }) => {
   await page.goto('/evaluaciones')
   await page.getByRole('row').filter({ hasText: 'Examen diagnóstico' }).first().getByRole('link', { name: 'Resultados' }).click()
-  await page.getByRole('link', { name: 'Revisar respuestas' }).first().click()
+  await page.getByRole('link', { name: /^Ver respuestas de / }).first().click()
   await expect(page.getByText('Respuestas y procedimiento')).toBeVisible()
 })
 

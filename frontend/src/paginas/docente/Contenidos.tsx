@@ -1,17 +1,17 @@
-import { CheckCheck, ExternalLink, FilePlus2, MessageSquareWarning, Pencil, Trash2 } from 'lucide-react'
+import { ExternalLink, Pencil, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router'
 
 import { Button } from '@/components/ui/button'
 import { Editor, type CampoDef } from '@/comun/Editor'
-import { Encabezado, Panel, useConfirmar } from '@/comun/bloques'
+import { Campo, Encabezado, Panel, Selector, useConfirmar } from '@/comun/bloques'
 import { CODIGOS, CodigoDesempeno, COMPETENCIAS, competenciaDe } from '@/comun/competencias'
 import { Datos, Vacio } from '@/comun/estados'
 import { useUsuario } from '@/comun/sesion'
 import { api } from '@/lib/api'
 import { useAccion, useDatos } from '@/lib/datos'
 import { opcionesDe, type EstadoRevision } from '@/lib/tiposPersonal'
-import { Etiqueta, Revision, useOpcionesDesempeno } from './comunes'
+import { Etiqueta, Revision, useFiltros, useOpcionesDesempeno } from './comunes'
 
 export interface LeccionFila { id: number; desempeno: string; titulo: string; es_alternativa: boolean; publicada: boolean; estado_revision: EstadoRevision }
 interface Recurso {
@@ -21,11 +21,12 @@ interface Recurso {
 const TIPOS = { video_enlace: 'Video por enlace', video_archivo: 'Video alojado', documento: 'Documento PDF', enlace: 'Enlace educativo' }
 const esEnlace = (t: unknown) => t === 'video_enlace' || t === 'enlace'
 
-function Recursos() {
+type EnEdicion = Recurso | 'nuevo' | null
+
+function Recursos({ editar, setEditar }: { editar: EnEdicion; setEditar: (r: EnEdicion) => void }) {
   const usuario = useUsuario()
   const consulta = useDatos<Recurso[]>('/recursos')
   const desempenos = useOpcionesDesempeno()
-  const [editar, setEditar] = useState<Recurso | 'nuevo' | null>(null)
   const [observar, setObservar] = useState<Recurso | null>(null)
   const { confirmar, dialogo } = useConfirmar()
   const refresca = ['/recursos']
@@ -42,27 +43,24 @@ function Recursos() {
     ...(nuevo ? [{ clave: 'archivo', etiqueta: 'Archivo', tipo: 'archivo' as const, acepta: '.pdf,.mp4,.webm', ayuda: 'PDF, MP4 o WebM.', si: (v: Record<string, unknown>) => Boolean(v.tipo) && !esEnlace(v.tipo) }] : []),
   ]
   return (
-    <Panel
-      titulo="Videos y materiales" descripcion="Agrega solo recursos propios o autorizados. Los estudiantes ven los que están aprobados."
-      accion={usuario.institucion !== null && <Button onClick={() => setEditar('nuevo')}><FilePlus2 /> Agregar material</Button>}
-    >
+    <Panel titulo="Videos y materiales" descripcion="Solo recursos propios o autorizados. Los estudiantes ven los que están aprobados.">
       <Datos consulta={consulta} filas={1}>
         {(filas) => filas.length
           ? (
-            <ul className="grid gap-3 md:grid-cols-2">
+            <ul>
               {filas.map((r) => (
-                <li key={r.id} className="grid content-between gap-3 rounded-lg border p-4">
-                  <div>
-                    <p className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground"><CodigoDesempeno codigo={r.desempeno} />{TIPOS[r.tipo as keyof typeof TIPOS]}<Revision estado={r.estado_revision} /></p>
-                    <h3 className="mt-2 font-medium">{r.titulo}</h3>
-                    {r.descripcion && <p className="text-sm text-muted-foreground">{r.descripcion}</p>}
-                    <p className="mt-1 text-xs text-muted-foreground">{r.fuente && `Fuente: ${r.fuente} · `}{r.creado_por_nombre}</p>
-                    {r.nota_revision && <p className="mt-2 rounded-lg bg-muted p-2 text-sm">{r.nota_revision}</p>}
+                <li key={r.id} className="grid gap-3 border-t py-4 last:pb-0">
+                  <div className="min-w-0 break-words">
+                    <h3 className="font-sans text-[1.05rem] leading-6 font-bold [font-stretch:100%]">{r.titulo}</h3>
+                    <p className="mt-1 mb-2 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[0.95rem] text-muted-foreground"><CodigoDesempeno codigo={r.desempeno} />{TIPOS[r.tipo as keyof typeof TIPOS]}<Revision estado={r.estado_revision} /></p>
+                    {r.descripcion && <p className="text-[0.95rem]">{r.descripcion}</p>}
+                    <p className="mt-1 text-sm text-muted-foreground">{r.fuente && `Fuente: ${r.fuente} · `}{r.creado_por_nombre}</p>
+                    {r.nota_revision && <p className="mt-2 bg-muted p-3 text-[0.95rem]">{r.nota_revision}</p>}
                   </div>
-                  <div className="flex flex-wrap gap-1.5">
+                  <div className="flex flex-wrap gap-1">
                     <Button asChild size="sm" variant="outline"><a href={r.tiene_archivo ? `/api/recursos/${r.id}/archivo` : r.url} target="_blank" rel="noreferrer noopener"><ExternalLink /> Abrir</a></Button>
-                    {r.estado_revision !== 'aprobado' && <Button size="sm" variant="outline" onClick={() => aprobar.mutate(r.id)}><CheckCheck /> Aprobar</Button>}
-                    <Button size="sm" variant="ghost" onClick={() => setObservar(r)}><MessageSquareWarning /> Observar</Button>
+                    {r.estado_revision !== 'aprobado' && <Button size="sm" variant="outline" onClick={() => aprobar.mutate(r.id)}>Aprobar</Button>}
+                    <Button size="sm" variant="ghost" className="px-2" onClick={() => setObservar(r)}>Observar</Button>
                     <Button size="icon-sm" variant="ghost" aria-label={`Editar ${r.titulo}`} onClick={() => setEditar(r)}><Pencil /></Button>
                     <Button size="icon-sm" variant="ghost" aria-label={`Eliminar ${r.titulo}`} onClick={() => confirmar({ titulo: 'Eliminar material', texto: `«${r.titulo}» dejará de estar disponible en la lección.`, aceptar: 'Eliminar', peligro: true, alAceptar: () => borrar.mutate(r.id) })}><Trash2 /></Button>
                   </div>
@@ -85,32 +83,42 @@ function Recursos() {
 }
 
 export default function Contenidos() {
+  const usuario = useUsuario()
+  const f = useFiltros()
   const lecciones = useDatos<LeccionFila[]>('/lecciones')
+  const [editar, setEditar] = useState<EnEdicion>(null)
+  const competencia = f.valores.competencia ?? 'C1'
   return (
     <>
-      <Encabezado titulo="Lecciones y materiales">Revisa cada lección antes de usarla en clase: el contenido inicial todavía no tiene validación docente.</Encabezado>
-      <Panel titulo="Lecciones" className="mb-6">
-        <Datos consulta={lecciones} filas={2}>
-          {(filas) => (
-            <div className="grid gap-6 lg:grid-cols-2">
-              {CODIGOS.map((c) => (
-                <section key={c} aria-label={COMPETENCIAS[c].nombre}>
-                  <h3 className="mb-2 font-medium">{COMPETENCIAS[c].completo}</h3>
-                  <ul className="grid divide-y">
-                    {filas.filter((l) => competenciaDe(l.desempeno) === c).map((l) => (
-                      <li key={l.id} className="flex flex-wrap items-center gap-2 py-2 text-sm">
-                        <CodigoDesempeno codigo={l.desempeno} /><Link to={`/contenidos/${l.id}`} className="min-w-40 flex-1 font-medium hover:underline">{l.titulo}{l.es_alternativa && <span className="font-normal text-muted-foreground"> (alternativa)</span>}</Link>
-                        {!l.publicada && <Etiqueta>No publicada</Etiqueta>}<Revision estado={l.estado_revision} />
-                      </li>
-                    ))}
-                  </ul>
-                </section>
-              ))}
-            </div>
-          )}
-        </Datos>
-      </Panel>
-      <Recursos />
+      <Encabezado titulo="Lecciones y materiales" acciones={usuario.institucion !== null && <Button onClick={() => setEditar('nuevo')}>Agregar material</Button>}>
+        Revisa cada lección antes de usarla: el contenido inicial todavía no tiene validación docente.
+      </Encabezado>
+      <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
+        <Panel aria-label="Lecciones">
+          <Datos consulta={lecciones} filas={2}>
+            {(filas) => (
+              <>
+                <div className="mb-3.5 flex flex-wrap items-end justify-between gap-3">
+                  <h2 className="text-xl leading-7 font-extrabold tracking-tight">Lecciones: {filas.filter((l) => l.estado_revision === 'aprobado').length} de {filas.length} aprobadas</h2>
+                  <Campo etiqueta="Competencia" className="min-w-52 max-sm:w-full">
+                    {(p) => <Selector {...p} value={competencia} onChange={(e) => f.poner({ competencia: e.target.value })}>{CODIGOS.map((c) => <option key={c} value={c}>{c} {COMPETENCIAS[c].nombre}</option>)}<option value="todas">Todas</option></Selector>}
+                  </Campo>
+                </div>
+                <ul>
+                  {filas.filter((l) => competencia === 'todas' || competenciaDe(l.desempeno) === competencia).map((l) => (
+                    <li key={l.id} className="flex flex-wrap items-center gap-x-5 gap-y-2.5 border-t py-3.5">
+                      <div className="min-w-0 flex-[1_1_20rem] max-sm:basis-full"><p className="flex items-center gap-3"><CodigoDesempeno codigo={l.desempeno} />{l.es_alternativa && <span className="text-sm text-muted-foreground">Alternativa</span>}</p><p className="text-[1.05rem] leading-6 font-bold">{l.titulo}</p></div>
+                      {!l.publicada && <Etiqueta>No publicada</Etiqueta>}<Revision estado={l.estado_revision} />
+                      <Button asChild variant="outline" className="max-sm:ml-auto"><Link to={`/contenidos/${l.id}`} aria-label={`Revisar «${l.titulo}»`}>Revisar</Link></Button>
+                    </li>
+                  ))}
+                </ul>
+              </>
+            )}
+          </Datos>
+        </Panel>
+        <Recursos editar={editar} setEditar={setEditar} />
+      </div>
     </>
   )
 }

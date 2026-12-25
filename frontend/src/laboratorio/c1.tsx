@@ -7,7 +7,7 @@ import { cn } from '@/lib/utils'
 import { Recta } from '@/visuales/cartesianos'
 import { Fraccion, Tabla } from '@/visuales/objetos'
 import { Campo, OCULTA, Resultado, vale } from './c1-campo'
-import { Dato, Deslizador, Mesa, Opciones } from './controles'
+import { Cuenta, Dato, Datos, Deslizador, Mesa, Nota, Opciones } from './controles'
 import { simulador, type PropsVista } from './tipos'
 
 const mcd = (a: number, b: number): number => (b ? mcd(b, a % b) : a)
@@ -25,22 +25,27 @@ interface Fracciones { numA: number; denA: number; numB: number; denB: number; r
 function Pintar({ nombre, n, d, alCambiar }: { nombre: string; n: number; d: number; alCambiar: (n: number, d: number) => void }) {
   return (
     <div className="grid w-full gap-2">
-      <p className="flex items-center gap-2 font-medium">Fracción {nombre}: <Texto linea className="text-lg">{tex(n, d)}</Texto></p>
-      <div className="flex h-14 overflow-hidden rounded-lg border-2 border-foreground/60" role="group" aria-label={`Partes de la fracción ${nombre}`}>
+      <p className="flex items-center gap-2 text-lg font-bold">Fracción {nombre}: <Texto linea className="text-2xl">{tex(n, d)}</Texto></p>
+      <div className="flex h-16 border-2 border-portada-texto" role="group" aria-label={`Partes de la fracción ${nombre}`}>
         {Array.from({ length: d }, (_, i) => (
           <button
             key={i} type="button" aria-pressed={i < n} aria-label={`Parte ${i + 1} de ${d}`}
             onClick={() => alCambiar(i < n ? i : i + 1, d)}
-            className={cn('grid flex-1 place-items-center border-foreground/60 text-xs not-last:border-r focus-visible:inset-ring-3 focus-visible:inset-ring-ring', i < n ? 'bg-(--serie-pos) text-card' : 'bg-card hover:bg-accent')}
+            className={cn('grid flex-1 place-items-center border-portada-texto text-xs not-last:border-r-2 focus-visible:z-1 focus-visible:-outline-offset-3 focus-visible:outline-foreground', i < n ? 'bg-(--serie-pos) text-card focus-visible:outline-card' : 'bg-card hover:bg-muted')}
           >
             {i < n ? '●' : ''}
           </button>
         ))}
       </div>
-      <div className="grid gap-x-5 sm:grid-cols-2">
-        <Deslizador etiqueta={`Dividir ${nombre} en partes`} valor={d} min={1} max={12} alCambiar={(v) => alCambiar(Math.min(n, v), v)} />
-        <Deslizador etiqueta={`Pintar partes de ${nombre}`} valor={n} min={0} max={d} alCambiar={(v) => alCambiar(v, d)} />
-      </div>
+    </div>
+  )
+}
+
+function Partir({ nombre, n, d, alCambiar }: { nombre: string; n: number; d: number; alCambiar: (n: number, d: number) => void }) {
+  return (
+    <div className="grid gap-x-5 sm:grid-cols-2">
+      <Deslizador etiqueta={`Dividir ${nombre} en partes`} valor={d} min={1} max={12} alCambiar={(v) => alCambiar(Math.min(n, v), v)} />
+      <Deslizador etiqueta={`Pintar partes de ${nombre}`} valor={n} min={0} max={d} alCambiar={(v) => alCambiar(v, d)} />
     </div>
   )
 }
@@ -48,29 +53,34 @@ function Pintar({ nombre, n, d, alCambiar }: { nombre: string; n: number; d: num
 function VistaFracciones({ estado: e, cambiar }: PropsVista<Fracciones>) {
   const [a, b] = [e.numA * e.denB, e.numB * e.denA]
   const signo = a === b ? '=' : a > b ? '>' : '<'
+  const ponerA = (numA: number, denA: number) => cambiar({ numA, denA, visto: false })
+  const ponerB = (numB: number, denB: number) => cambiar({ numB, denB, visto: false })
   return (
     <Mesa dibujo={
-      <div className="grid w-full gap-5 p-1">
-        <Pintar nombre="A" n={e.numA} d={e.denA} alCambiar={(numA, denA) => cambiar({ numA, denA, visto: false })} />
-        <Pintar nombre="B" n={e.numB} d={e.denB} alCambiar={(numB, denB) => cambiar({ numB, denB, visto: false })} />
+      <div className="grid w-full gap-5">
+        <Pintar nombre="A" n={e.numA} d={e.denA} alCambiar={ponerA} />
+        <Pintar nombre="B" n={e.numB} d={e.denB} alCambiar={ponerB} />
         <div className="grid grid-cols-2 gap-4" role="img" aria-label={`A: ${e.numA} de ${e.denA} partes. B: ${e.numB} de ${e.denB} partes.`}>
           <Fraccion num={e.numA} den={e.denA} forma="circulo" />
           <Fraccion num={e.numB} den={e.denB} forma="circulo" />
         </div>
       </div>
-    }>
-      <Campo etiqueta="Tu cálculo (por ejemplo, la diferencia entre los porcentajes)" valor={e.respuesta} ejemplo="12.5" alCambiar={(respuesta) => cambiar({ respuesta })} />
+    } resultado={
       <Resultado visto={e.visto} alCambiar={(visto) => cambiar({ visto })}>
-        <Dato etiqueta="Comparación de A con B"><Texto linea>{`${tex(e.numA, e.denA)} $${signo}$ ${tex(e.numB, e.denB)}`}</Texto></Dato>
-        <div className="grid grid-cols-2 gap-2">
+        <Dato principal etiqueta="Comparación de A con B"><Texto linea>{`${tex(e.numA, e.denA)} $${signo}$ ${tex(e.numB, e.denB)}`}</Texto></Dato>
+        <Datos>
           <Dato etiqueta="A en porcentaje">{porc((100 * e.numA) / e.denA, 2)}</Dato>
           <Dato etiqueta="B en porcentaje">{porc((100 * e.numB) / e.denB, 2)}</Dato>
-        </div>
-        <p className="text-sm">
+        </Datos>
+        <Nota>
           {signo === '=' ? 'Son equivalentes: pintan la misma porción aunque tengan distinto número de partes.' : `La fracción ${signo === '>' ? 'A' : 'B'} es mayor.`}{' '}
           A simplificada: <Texto linea>{tex(...simple(e.numA, e.denA))}</Texto>; B simplificada: <Texto linea>{tex(...simple(e.numB, e.denB))}</Texto>.
-        </p>
+        </Nota>
       </Resultado>
+    }>
+      <Partir nombre="A" n={e.numA} d={e.denA} alCambiar={ponerA} />
+      <Partir nombre="B" n={e.numB} d={e.denB} alCambiar={ponerB} />
+      <Campo etiqueta="Tu cálculo (por ejemplo, la diferencia entre los porcentajes)" valor={e.respuesta} ejemplo="12.5" alCambiar={(respuesta) => cambiar({ respuesta })} />
     </Mesa>
   )
 }
@@ -123,38 +133,57 @@ function pasosDePrecio(e: Descuentos) {
 }
 const precioFinal = (e: Descuentos) => pasosDePrecio(e).at(-1)!.valor
 
+/** El precio de lista son 100 hilos: los llenos se pagan. */
+function Hilos({ llenos }: { llenos: number }) {
+  return (
+    <svg viewBox="-0.5 -0.5 200 60" role="img" aria-label="Tejido de 100 hilos: los llenos son lo que pagas y los vacíos, lo que te ahorras" className="w-full">
+      {Array.from({ length: 100 }, (_, i) => {
+        const [x, y] = [(i % 20) * 10, Math.floor(i / 20) * 12]
+        return (
+          <g key={i}>
+            <rect x={x} y={y} width={9 * Math.min(1, Math.max(0, llenos - i))} height="11" fill="var(--primary)" />
+            {i + 1 > llenos && <rect x={x + 0.4} y={y + 0.4} width="8.2" height="10.2" fill="none" stroke="currentColor" strokeWidth="0.8" />}
+          </g>
+        )
+      })}
+    </svg>
+  )
+}
+
 function VistaDescuentos({ estado: e, cambiar }: PropsVista<Descuentos>) {
   const poner = (c: Partial<Descuentos>) => cambiar({ ...c, visto: false })
   const pasos = pasosDePrecio(e)
-  const maximo = Math.max(...pasos.map((p) => p.valor))
+  const queda = ((100 - e.desc1) * (100 - e.desc2)) / 100
   return (
     <Mesa dibujo={
-      <ol className="grid w-full gap-4 p-2">
-        {pasos.map((p, i) => (
-          <li key={i} className="grid gap-1">
-            <p className="flex justify-between gap-3 text-sm">
+      <div className="grid w-full gap-3">
+        <Hilos llenos={queda} />
+        <Nota>{e.visto ? `Quedan ${num(queda, 2)} de 100 hilos: pagas el ${porc(queda, 2)}${e.igv === 'si' ? ' del precio de lista, más el IGV' : ''}.` : 'Los hilos vacíos son lo que te ahorras.'}</Nota>
+        <ol className="grid divide-y border-y">
+          {pasos.map((p, i) => (
+            <li key={i} className="flex justify-between gap-3 py-2">
               <span>{p.nombre}</span>
-              <span className="font-heading font-medium tabular-nums">{i === 0 || e.visto ? dinero(p.valor) : 'S/ ?'}</span>
-            </p>
-            <div className="h-6 rounded-md bg-muted" aria-hidden>
-              <div className="h-full rounded-md bg-c1 transition-[width]" style={{ width: `${(100 * p.valor) / maximo}%` }} />
-            </div>
-          </li>
-        ))}
-      </ol>
+              <span className="font-bold tabular-nums">{i === 0 || e.visto ? dinero(p.valor) : 'S/ ?'}</span>
+            </li>
+          ))}
+        </ol>
+      </div>
+    } resultado={
+      <Resultado visto={e.visto} alCambiar={(visto) => cambiar({ visto })}>
+        <Datos>
+          <Dato principal etiqueta="Pagas">{dinero(precioFinal(e))}</Dato>
+          {e.igv === 'no' && <Dato etiqueta="Ahorras">{dinero(e.precio - precioFinal(e))}</Dato>}
+          <Dato etiqueta="Descuento único equivalente">{porc(100 - queda, 2)}</Dato>
+        </Datos>
+        {e.desc1 > 0 && e.desc2 > 0 && <Nota>Los descuentos seguidos no se suman: el segundo se calcula sobre un precio ya rebajado.</Nota>}
+      </Resultado>
     }>
       <Deslizador etiqueta="Precio de lista" valor={e.precio} min={10} max={500} paso={10} mostrar={dinero(e.precio)} alCambiar={(precio) => poner({ precio })} />
       <Deslizador etiqueta="Primer descuento" valor={e.desc1} min={0} max={70} paso={5} unidad="%" alCambiar={(desc1) => poner({ desc1 })} />
       <Deslizador etiqueta="Segundo descuento, sobre lo que queda" valor={e.desc2} min={0} max={50} paso={5} unidad="%" alCambiar={(desc2) => poner({ desc2 })} />
       <Opciones etiqueta="Impuesto" valor={e.igv} opciones={[{ valor: 'no', texto: 'Sin agregar IGV' }, { valor: 'si', texto: 'Agregar IGV 18 %' }]} alCambiar={(igv) => poner({ igv })} />
+      {e.visto && e.desc1 > 0 && <Cuenta>{dinero(e.precio)} × {e.desc1} ÷ 100 = {dinero((e.precio * e.desc1) / 100)}</Cuenta>}
       <Campo etiqueta="¿Cuánto se paga al final? (en soles)" valor={e.respuesta} ejemplo="45.50" alCambiar={(respuesta) => cambiar({ respuesta })} />
-      <Resultado visto={e.visto} alCambiar={(visto) => cambiar({ visto })}>
-        <div className="grid grid-cols-2 gap-2">
-          <Dato etiqueta="Se paga">{dinero(precioFinal(e))}</Dato>
-          <Dato etiqueta="Descuento único equivalente">{porc(100 - ((100 - e.desc1) * (100 - e.desc2)) / 100, 2)}</Dato>
-        </div>
-        {e.desc1 > 0 && e.desc2 > 0 && <p className="text-sm">Los descuentos seguidos no se suman: el segundo se calcula sobre un precio ya rebajado.</p>}
-      </Resultado>
     </Mesa>
   )
 }
@@ -225,6 +254,19 @@ function VistaConversor({ estado: e, cambiar }: PropsVista<Conversor>) {
           <Fraccion num={a} den={b} forma={e.modo === 'fraccion' ? 'barra' : 'cuadricula'} />
         </div>
       </div>
+    } resultado={
+      <Resultado visto={e.visto} alCambiar={(visto) => cambiar({ visto })}>
+        <Datos>
+          <Dato etiqueta="Fracción"><Texto linea>{tex(...simple(a, b))}</Texto></Dato>
+          <Dato etiqueta="Decimal"><Texto linea>{texDecimal}</Texto></Dato>
+          <Dato etiqueta="Porcentaje">{porc((100 * a) / b, 2)}</Dato>
+        </Datos>
+        <Nota>
+          {periodo
+            ? `Decimal periódico: ${periodo.length > 1 ? `las cifras ${periodo} se repiten` : `la cifra ${periodo} se repite`} sin fin. La raya las señala y el porcentaje está redondeado.`
+            : 'Decimal exacto: la división termina.'}
+        </Nota>
+      </Resultado>
     }>
       <Opciones
         etiqueta="Escribo el número como" valor={e.modo} alCambiar={(modo) => poner({ modo })}
@@ -239,18 +281,6 @@ function VistaConversor({ estado: e, cambiar }: PropsVista<Conversor>) {
         )
         : <Deslizador etiqueta={e.modo === 'decimal' ? 'Número decimal' : 'Porcentaje'} valor={e.centesimas} min={0} max={200} paso={5} mostrar={punto} alCambiar={(centesimas) => poner({ centesimas })} />}
       <Campo etiqueta="Tu conversión" valor={e.respuesta} ejemplo="3/4 o 0.75" alCambiar={(respuesta) => cambiar({ respuesta })} />
-      <Resultado visto={e.visto} alCambiar={(visto) => cambiar({ visto })}>
-        <div className="grid grid-cols-3 gap-2">
-          <Dato etiqueta="Fracción"><Texto linea>{tex(...simple(a, b))}</Texto></Dato>
-          <Dato etiqueta="Decimal"><Texto linea>{texDecimal}</Texto></Dato>
-          <Dato etiqueta="Porcentaje">{porc((100 * a) / b, 2)}</Dato>
-        </div>
-        <p className="text-sm">
-          {periodo
-            ? `Decimal periódico: ${periodo.length > 1 ? `las cifras ${periodo} se repiten` : `la cifra ${periodo} se repite`} sin fin. La raya las señala y el porcentaje está redondeado.`
-            : 'Decimal exacto: la división termina.'}
-        </p>
-      </Resultado>
     </Mesa>
   )
 }
@@ -308,33 +338,34 @@ function VistaMercado({ estado: e, cambiar }: PropsVista<Mercado>) {
   }))
   return (
     <Mesa dibujo={
-      <ul className="grid w-full divide-y">
+      <ul className="grid w-full divide-y border-y">
         {PRODUCTOS.map((p, i) => (
           <li key={p.nombre} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 py-2">
             <div>
-              <p className="font-medium">{p.nombre}</p>
-              <p className="text-sm text-muted-foreground tabular-nums">
+              <p className="text-lg leading-6 font-bold">{p.nombre}</p>
+              <p className="tabular-nums">
                 {dinero(p.precio)} por {p.unidad}{e.visto && e.cantidades[i] > 0 && ` · subtotal ${dinero(p.precio * e.cantidades[i])}`}
               </p>
             </div>
             <div className="flex items-center gap-2">
-              <Button variant="outline" size="icon-lg" aria-label={`Quitar ${p.nombre}`} disabled={!e.cantidades[i]} onClick={() => mover(i, -p.paso)}><Minus /></Button>
-              <output className="w-18 text-center font-heading tabular-nums" aria-label={`Cantidad de ${p.nombre}`}>{num(e.cantidades[i], 1)} {p.unidad === 'kg' ? 'kg' : 'doc.'}</output>
-              <Button variant="outline" size="icon-lg" aria-label={`Agregar ${p.nombre}`} disabled={e.cantidades[i] >= 9} onClick={() => mover(i, p.paso)}><Plus /></Button>
+              <Button variant="outline" size="icon" aria-label={`Quitar ${p.nombre}`} disabled={!e.cantidades[i]} onClick={() => mover(i, -p.paso)}><Minus /></Button>
+              <output className="w-18 text-center text-lg font-extrabold tabular-nums" aria-label={`Cantidad de ${p.nombre}`}>{num(e.cantidades[i], 1)} {p.unidad === 'kg' ? 'kg' : 'doc.'}</output>
+              <Button variant="outline" size="icon" aria-label={`Agregar ${p.nombre}`} disabled={e.cantidades[i] >= 9} onClick={() => mover(i, p.paso)}><Plus /></Button>
             </div>
           </li>
         ))}
       </ul>
+    } resultado={
+      <Resultado visto={e.visto} alCambiar={(visto) => cambiar({ visto })}>
+        <Datos>
+          <Dato principal etiqueta="Total de la compra">{dinero(totalDe(e))}</Dato>
+          <Dato etiqueta={vuelto < 0 ? 'Me falta' : 'Vuelto'}>{dinero(Math.abs(vuelto))}</Dato>
+        </Datos>
+        <Nota>{vuelto < 0 ? 'El dinero no alcanza: quita algún producto.' : 'El dinero alcanza para la compra.'}</Nota>
+      </Resultado>
     }>
       <Deslizador etiqueta="Dinero que llevo" valor={e.presupuesto} min={10} max={100} paso={10} mostrar={dinero(e.presupuesto)} alCambiar={(presupuesto) => cambiar({ presupuesto, visto: false })} />
       <Campo etiqueta="¿Cuánto recibo de vuelto? (en soles)" valor={e.respuesta} ejemplo="12.50" alCambiar={(respuesta) => cambiar({ respuesta })} />
-      <Resultado visto={e.visto} alCambiar={(visto) => cambiar({ visto })}>
-        <div className="grid grid-cols-2 gap-2">
-          <Dato etiqueta="Total de la compra">{dinero(totalDe(e))}</Dato>
-          <Dato etiqueta={vuelto < 0 ? 'Me falta' : 'Vuelto'}>{dinero(Math.abs(vuelto))}</Dato>
-        </div>
-        <p className="text-sm">{vuelto < 0 ? 'El dinero no alcanza: quita algún producto.' : 'El dinero alcanza para la compra.'}</p>
-      </Resultado>
     </Mesa>
   )
 }
@@ -378,10 +409,10 @@ interface Razones { a: number; b: number; c: number; d: number; respuesta: strin
 function Jarra({ nombre, maracuya, agua }: { nombre: string; maracuya: number; agua: number }) {
   return (
     <div className="grid content-start gap-2">
-      <p className="font-medium">Jarra {nombre} <span className="font-heading tabular-nums">({maracuya} : {agua})</span></p>
+      <p className="text-lg font-bold">Jarra {nombre} <span className="tabular-nums">({maracuya} : {agua})</span></p>
       <div className="flex flex-wrap gap-1" role="img" aria-label={`Jarra ${nombre}: ${maracuya} vasos de maracuyá y ${agua} de agua`}>
         {Array.from({ length: maracuya + agua }, (_, i) => (
-          <span key={i} className={cn('grid h-8 w-6 place-items-center rounded-b-md border-2 border-t-0 text-xs font-semibold', i < maracuya ? 'border-aviso bg-aviso-suave text-aviso' : 'border-c1 bg-card')}>
+          <span key={i} className={cn('grid h-11 w-8 place-items-center border-2 border-t-0 text-sm font-bold', i < maracuya ? 'border-aviso bg-aviso-suave text-aviso' : 'border-c1 bg-card text-c1')}>
             {i < maracuya ? 'M' : 'A'}
           </span>
         ))}
@@ -396,29 +427,30 @@ function VistaRazones({ estado: e, cambiar }: PropsVista<Razones>) {
   const diferencia = e.a * e.d - e.c * e.b
   return (
     <Mesa dibujo={
-      <div className="grid w-full gap-5 p-1 sm:grid-cols-2">
+      <div className="grid w-full gap-5 sm:grid-cols-2">
         <Jarra nombre="A" maracuya={e.a} agua={e.b} />
         <Jarra nombre="B" maracuya={e.c} agua={e.d} />
-        <p className="text-sm text-muted-foreground sm:col-span-2">M: vaso de concentrado de maracuyá · A: vaso de agua</p>
+        <p className="sm:col-span-2">M: vaso de concentrado de maracuyá · A: vaso de agua</p>
       </div>
+    } resultado={
+      <Resultado visto={e.visto} alCambiar={(visto) => cambiar({ visto })}>
+        <Datos>
+          <Dato etiqueta="A simplificada">{ra} : {rb}</Dato>
+          <Dato etiqueta="B simplificada">{simple(e.c, e.d).join(' : ')}</Dato>
+          <Dato etiqueta="Maracuyá en la mezcla A">{porc((100 * e.a) / (e.a + e.b), 1)}</Dato>
+          <Dato etiqueta="Maracuyá en la mezcla B">{porc((100 * e.c) / (e.c + e.d), 1)}</Dato>
+        </Datos>
+        <Nota>{diferencia === 0 ? 'Las razones son equivalentes: ambas jarras tienen el mismo sabor.' : `La jarra ${diferencia > 0 ? 'A' : 'B'} tiene un sabor más intenso.`}</Nota>
+        <Tabla titulo="Razones equivalentes a la jarra A" columnas={['Maracuyá', 'Agua']} filas={[1, 2, 3, 4].map((k) => [ra * k, rb * k])} />
+      </Resultado>
     }>
-      <div className="grid gap-x-5 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
+      <div className="grid gap-x-5 sm:grid-cols-2">
         <Deslizador etiqueta="Maracuyá en A" valor={e.a} min={1} max={12} alCambiar={(a) => poner({ a })} />
         <Deslizador etiqueta="Agua en A" valor={e.b} min={1} max={12} alCambiar={(b) => poner({ b })} />
         <Deslizador etiqueta="Maracuyá en B" valor={e.c} min={1} max={12} alCambiar={(c) => poner({ c })} />
         <Deslizador etiqueta="Agua en B" valor={e.d} min={1} max={12} alCambiar={(d) => poner({ d })} />
       </div>
       <Campo etiqueta="Tu cálculo (una razón o un porcentaje)" valor={e.respuesta} ejemplo="2:5 o 40" alCambiar={(respuesta) => cambiar({ respuesta })} />
-      <Resultado visto={e.visto} alCambiar={(visto) => cambiar({ visto })}>
-        <div className="grid grid-cols-2 gap-2">
-          <Dato etiqueta="A simplificada">{ra} : {rb}</Dato>
-          <Dato etiqueta="B simplificada">{simple(e.c, e.d).join(' : ')}</Dato>
-          <Dato etiqueta="Maracuyá en la mezcla A">{porc((100 * e.a) / (e.a + e.b), 1)}</Dato>
-          <Dato etiqueta="Maracuyá en la mezcla B">{porc((100 * e.c) / (e.c + e.d), 1)}</Dato>
-        </div>
-        <p className="text-sm">{diferencia === 0 ? 'Las razones son equivalentes: ambas jarras tienen el mismo sabor.' : `La jarra ${diferencia > 0 ? 'A' : 'B'} tiene un sabor más intenso.`}</p>
-        <Tabla titulo="Razones equivalentes a la jarra A" columnas={['Maracuyá', 'Agua']} filas={[1, 2, 3, 4].map((k) => [ra * k, rb * k])} />
-      </Resultado>
     </Mesa>
   )
 }

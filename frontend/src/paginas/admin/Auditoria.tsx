@@ -7,7 +7,7 @@ import { Campo, Encabezado, Panel } from '@/comun/bloques'
 import { Datos, Vacio } from '@/comun/estados'
 import { consulta as url } from '@/lib/api'
 import { useDatos } from '@/lib/datos'
-import { fecha } from '@/lib/formato'
+import { fecha, plural } from '@/lib/formato'
 import type { Pagina } from '@/lib/tipos'
 import { opcionesDe } from '@/lib/tiposPersonal'
 import { FiltroLista, Paginador, Tabla, useFiltros } from '../docente/comunes'
@@ -15,7 +15,12 @@ import { FiltroLista, Paginador, Tabla, useFiltros } from '../docente/comunes'
 interface Registro { id: number; usuario: string | null; accion: string; objeto: string; detalle: Record<string, unknown>; ip: string | null; fecha: string }
 const AREAS = {
   acceso: 'Acceso', usuario: 'Usuarios', pregunta: 'Preguntas', leccion: 'Lecciones', recurso: 'Materiales', evaluacion: 'Evaluaciones', aplicacion: 'Programación de evaluaciones', asignacion: 'Actividades', alerta: 'Alertas',
-  observacion: 'Observaciones', ruta: 'Rutas', recomendacion: 'Recomendaciones', reporte: 'Reportes', parametro: 'Parámetros', seccion: 'Secciones', institucion: 'Instituciones', periodo: 'Periodos', grado: 'Grados',
+  observacion: 'Observaciones', ruta: 'Rutas', recomendacion: 'Recomendaciones', reporte: 'Reportes', parametro: 'Parámetros', seccion: 'Secciones', institucion: 'Instituciones', periodo: 'Periodos', grado: 'Grados', desempeno: 'Desempeños',
+}
+const VERBOS: Record<string, string> = {
+  ingreso: 'Ingresó', salida: 'Cerró sesión', fallido: 'Ingreso fallido', cambio_clave: 'Cambió su clave', crear: 'Creó', modificar: 'Modificó', eliminar: 'Eliminó', revisar: 'Revisó', revisar_lote: 'Revisó un lote',
+  version: 'Creó una versión', recalcular: 'Recalculó', restablecer_clave: 'Restableció una clave', anonimizar: 'Retiró datos personales', importar: 'Importó', exportar: 'Exportó',
+  investigacion: 'Descargó el de investigación', grupal: 'Descargó el grupal', individual: 'Descargó el individual',
 }
 const TAMANO = 50
 
@@ -25,35 +30,43 @@ export default function Auditoria() {
   const [texto, setTexto] = useState(f.valores.buscar ?? '')
   return (
     <>
-      <Encabezado titulo="Auditoría">Quién hizo qué y cuándo. Estos registros no se pueden editar desde el sistema.</Encabezado>
-      <Panel className="mb-6 flex flex-wrap items-end gap-3 p-4">
-        <FiltroLista f={f} clave="accion" etiqueta="Área" todos="Todas" opciones={opcionesDe(AREAS)} />
-        <form className="flex min-w-56 flex-1 items-end gap-2" onSubmit={(e) => { e.preventDefault(); f.poner({ buscar: texto.trim() }) }}>
-          <Campo etiqueta="Buscar en el objeto" className="flex-1">{(p) => <Input {...p} type="search" value={texto} onChange={(e) => setTexto(e.target.value)} />}</Campo>
-          <Button type="submit" variant="outline" size="icon" aria-label="Buscar"><Search /></Button>
-        </form>
+      <Encabezado titulo="Auditoría">Quién hizo qué y cuándo. Estos registros no se pueden editar.</Encabezado>
+      <Panel>
+        <div className="mb-5 flex flex-wrap items-end gap-3">
+          <FiltroLista f={f} clave="accion" etiqueta="Área" todos="Todas" opciones={opcionesDe(AREAS)} />
+          <form className="flex min-w-56 flex-[3] items-end gap-2" onSubmit={(e) => { e.preventDefault(); f.poner({ buscar: texto.trim() }) }}>
+            <Campo etiqueta="Buscar en el objeto" className="flex-1">{(p) => <Input {...p} type="search" value={texto} onChange={(e) => setTexto(e.target.value)} />}</Campo>
+            <Button type="submit" variant="outline" size="icon" aria-label="Buscar"><Search /></Button>
+          </form>
+        </div>
+        <Datos consulta={consulta}>
+          {({ results, count }) => results.length
+            ? (
+              <>
+                <Tabla etiqueta="Registros de auditoría" columnas={['Fecha', 'Usuario', 'Acción', 'Objeto', 'Detalle', 'IP']}>
+                  {results.map((r) => {
+                    const [area, verbo] = r.accion.split('.')
+                    return (
+                      <tr key={r.id}>
+                        <th scope="row" className="text-left font-bold whitespace-nowrap">{fecha(r.fecha, 'hora')}</th>
+                        <td>{r.usuario ?? 'Anónimo'}</td>
+                        <td>{VERBOS[verbo] ?? r.accion}<span className="block text-sm text-muted-foreground">{Object.entries(AREAS).find(([c]) => area.startsWith(c))?.[1] ?? area}</span></td>
+                        <td className="max-w-72 break-words">{r.objeto || '—'}</td>
+                        <td className="max-w-80 break-words">{Object.entries(r.detalle ?? {}).map(([c, v]) => `${c}: ${Array.isArray(v) ? v.join(', ') : typeof v === 'object' ? JSON.stringify(v) : String(v)}`).join(' · ') || '—'}</td>
+                        <td>{r.ip ?? '—'}</td>
+                      </tr>
+                    )
+                  })}
+                </Tabla>
+                <div className="mt-4 flex flex-wrap items-center justify-between gap-3 [&>nav]:mt-0">
+                  <p role="status">{results.length} de {plural(count, 'registro')}</p>
+                  <Paginador f={f} total={count} tamano={TAMANO} />
+                </div>
+              </>
+            )
+            : <Vacio titulo="No hay registros con estos filtros" />}
+        </Datos>
       </Panel>
-      <Datos consulta={consulta}>
-        {({ results, count }) => results.length
-          ? (
-            <Panel>
-              <Tabla etiqueta="Registros de auditoría" columnas={['Fecha', 'Usuario', 'Acción', 'Objeto', 'Detalle', 'IP']}>
-                {results.map((r) => (
-                  <tr key={r.id}>
-                    <td className="whitespace-nowrap">{fecha(r.fecha, 'hora')}</td>
-                    <td>{r.usuario ?? 'Anónimo'}</td>
-                    <td><code>{r.accion}</code></td>
-                    <td className="max-w-72 break-words">{r.objeto || '—'}</td>
-                    <td className="max-w-80 text-xs break-words text-muted-foreground">{Object.entries(r.detalle ?? {}).map(([c, v]) => `${c}: ${Array.isArray(v) ? v.join(', ') : typeof v === 'object' ? JSON.stringify(v) : String(v)}`).join(' · ') || '—'}</td>
-                    <td>{r.ip ?? '—'}</td>
-                  </tr>
-                ))}
-              </Tabla>
-              <Paginador f={f} total={count} tamano={TAMANO} />
-            </Panel>
-          )
-          : <Vacio titulo="No hay registros con estos filtros" />}
-      </Datos>
     </>
   )
 }

@@ -6,17 +6,13 @@ import { num } from '@/lib/formato'
 import type { Forma } from '@/lib/tipos'
 import { Cubos, Geometria, Solido, Vista as Silueta } from '@/visuales/geometricos'
 import { Campo, cerca } from './c3-comun'
-import { Dato, Deslizador, Mesa, Opciones } from './controles'
+import { Dato, Datos, Deslizador, Mesa, Opciones } from './controles'
 import type { Pieza } from './Escena3D'
 import { simulador } from './tipos'
 
 const Escena3D = lazy(() => import('./Escena3D'))
 const Escena = (p: ComponentProps<typeof Escena3D>) => <Suspense fallback={p.alternativa}><Escena3D {...p} /></Suspense>
 
-const NARANJA = '#f0712c'
-const CLARO = '#fbb98c'
-const TURQUESA = '#14b8a6'
-const PETROLEO = '#0a6675'
 const CUERPOS = { prisma: 'Prisma', cubo: 'Cubo', cilindro: 'Cilindro', cono: 'Cono', piramide: 'Pirámide', esfera: 'Esfera' }
 type Cuerpo = keyof typeof CUERPOS
 const opciones = <T extends Cuerpo>(lista: T[]) => lista.map((valor) => ({ valor, texto: CUERPOS[valor] }))
@@ -50,8 +46,8 @@ function piezasVolumen(e: EstadoVolumen): Pieza[] {
     return { forma: { t: 'tronco', abajo: a(desde), arriba: a(hasta), alto: hasta - desde, lados: m.redondo ? 48 : 4 }, pos, ...extra }
   }
   return [
-    ...Array.from({ length: m.nivel }, (_, i) => parte(i, i + 1, { color: i % 2 ? CLARO : NARANJA })),
-    ...(m.nivel < m.alto ? [parte(m.nivel, m.alto, { color: NARANJA, opacidad: 0.16 })] : []),
+    ...Array.from({ length: m.nivel }, (_, i) => parte(i, i + 1, { color: i % 2 ? 'claro' : 'cuerpo' })),
+    ...(m.nivel < m.alto ? [parte(m.nivel, m.alto, { color: 'cuerpo', opacidad: 0.16 })] : []),
   ]
 }
 
@@ -77,6 +73,13 @@ export const volumenes = simulador<EstadoVolumen>({
             alternativa={<Solido solido={e.solido} etiquetas={{ ...(m.redondo ? { radio: cm(e.radio) } : { ancho: cm(m.ancho), fondo: cm(m.fondo) }), alto: cm(m.alto) }} />}
           />
         }
+        resultado={
+          <Datos>
+            <Dato principal etiqueta={m.nivel === m.alto ? 'Volumen total (está lleno)' : 'Volumen llenado hasta ahora'}>{num(m.lleno)} cm³</Dato>
+            <Dato etiqueta="Área de la base">{num(m.base)} cm²</Dato>
+            <Dato etiqueta="Última capa llena">{num(m.ultima)} cm³</Dato>
+          </Datos>
+        }
       >
         <Opciones etiqueta="Cuerpo" valor={e.solido} opciones={opciones(['prisma', 'cubo', 'cilindro', 'cono', 'piramide'])} alCambiar={(solido) => cambiar({ solido })} />
         {m.redondo
@@ -85,11 +88,6 @@ export const volumenes = simulador<EstadoVolumen>({
         {e.solido === 'prisma' && <Deslizador etiqueta="Fondo" valor={e.fondo} min={1} max={10} unidad="cm" alCambiar={(fondo) => cambiar({ fondo })} />}
         {e.solido !== 'cubo' && <Deslizador etiqueta="Altura" valor={e.alto} min={1} max={10} unidad="cm" alCambiar={(alto) => cambiar({ alto })} />}
         <Deslizador etiqueta="Capas llenas" valor={m.nivel} min={0} max={m.alto} mostrar={`${m.nivel} de ${m.alto}`} alCambiar={(nivel) => cambiar({ nivel })} />
-        <div className="grid grid-cols-2 gap-2">
-          <Dato etiqueta="Área de la base">{num(m.base)} cm²</Dato>
-          <Dato etiqueta="Última capa llena">{num(m.ultima)} cm³</Dato>
-          <Dato etiqueta={m.nivel === m.alto ? 'Volumen total (está lleno)' : 'Volumen llenado hasta ahora'} className="col-span-2">{num(m.lleno)} cm³</Dato>
-        </div>
         <Campo etiqueta="Tu respuesta (actividades 2 y 3)" valor={e.respuesta} alCambiar={(respuesta) => cambiar({ respuesta })} />
       </Mesa>
     )
@@ -151,12 +149,12 @@ function piezasSeccion(e: EstadoSeccion): Pieza[] {
     return [{ forma: { t: 'tronco', abajo: radio(desde), arriba: radio(hasta), alto: hasta - desde, lados }, pos: [0, y((desde + hasta) / 2), 0], ...extra }]
   }
   const fino = s.alto / 250
-  const tapa: Pieza = { forma: { t: 'tronco', abajo: radio(s.h), arriba: radio(s.h), alto: fino, lados }, pos: [0, y(s.h) + fino, 0], color: TURQUESA }
+  const tapa: Pieza = { forma: { t: 'tronco', abajo: radio(s.h), arriba: radio(s.h), alto: fino, lados }, pos: [0, y(s.h) + fino, 0], color: 'corte' }
   return [
-    ...parte(0, s.h, { color: NARANJA }),
+    ...parte(0, s.h, { color: 'cuerpo' }),
     ...(s.hay ? [tapa] : []),
-    ...parte(s.h, s.alto, { color: NARANJA, opacidad: 0.18 }),
-    { forma: { t: 'plano', lado: e.medida * (s.cuadrada ? 1.6 : 2.7) }, pos: [0, y(s.h), 0], color: PETROLEO, opacidad: 0.25 },
+    ...parte(s.h, s.alto, { color: 'cuerpo', opacidad: 0.18 }),
+    { forma: { t: 'plano', lado: e.medida * (s.cuadrada ? 1.6 : 2.7) }, pos: [0, y(s.h), 0], color: 'plano', opacidad: 0.25 },
   ]
 }
 
@@ -175,7 +173,7 @@ function Corte({ e }: { e: EstadoSeccion }) {
       <div role="img" aria-label={hay ? `El corte es un ${nombre}` : 'El plano toca el cuerpo en un solo punto'} className="w-full max-w-52">
         <Geometria formas={formas} etiquetas={hay ? [{ x: cuadrada ? 0 : valor / 2, y: cuadrada ? 0 : e.medida * 0.12, texto: cm(valor) }] : []} />
       </div>
-      <figcaption className="text-center text-sm text-muted-foreground">
+      <figcaption className="text-center">
         {hay ? `Visto desde arriba, el corte es un ${nombre}. El borde exterior es la sección más grande.` : 'El plano solo toca un punto: no hay superficie cortada.'}
       </figcaption>
     </figure>
@@ -204,13 +202,17 @@ export const secciones = simulador<EstadoSeccion>({
             alternativa={<Solido solido={e.solido} etiquetas={{ ...(s.cuadrada ? { lado: cm(e.medida) } : { radio: cm(e.medida) }), alto: cm(s.alto) }} />}
           />
         }
+        resultado={
+          <div className="grid items-center gap-4 sm:grid-cols-2">
+            <Dato principal etiqueta="Área de la sección">{num(s.area)} cm²</Dato>
+            <Corte e={e} />
+          </div>
+        }
       >
         <Opciones etiqueta="Cuerpo" valor={e.solido} opciones={opciones(['prisma', 'cilindro', 'cono', 'piramide', 'esfera'])} alCambiar={(solido) => cambiar({ solido })} />
         <Deslizador etiqueta={s.cuadrada ? 'Lado de la base' : 'Radio'} valor={e.medida} min={1} max={6} unidad="cm" alCambiar={(medida) => cambiar({ medida })} />
         {e.solido !== 'esfera' && <Deslizador etiqueta="Altura del cuerpo" valor={e.alto} min={2} max={12} unidad="cm" alCambiar={(alto) => cambiar({ alto })} />}
         <Deslizador etiqueta="Altura del corte" valor={s.h} min={0} max={s.alto} paso={0.5} unidad="cm" alCambiar={(h) => cambiar({ h })} />
-        <Corte e={e} />
-        <Dato etiqueta="Área de la sección">{num(s.area)} cm²</Dato>
         <Campo etiqueta="Tu respuesta en cm² (actividad 3)" valor={e.respuesta} alCambiar={(respuesta) => cambiar({ respuesta })} />
       </Mesa>
     )
@@ -273,7 +275,7 @@ export const vistas = simulador<{ alturas: number[][] }>({
     const v = medirVistas(m)
     const alto = Math.max(1, ...v.columnas)
     const piezas = m.flatMap((fila, f) => fila.flatMap((h, c) => Array.from({ length: h }, (_, z): Pieza => (
-      { forma: { t: 'caja', tam: [1, 1, 1] }, pos: [c - 1, z + 0.5 - alto / 2, f - 1], color: NARANJA }
+      { forma: { t: 'caja', tam: [1, 1, 1] }, pos: [c - 1, z + 0.5 - alto / 2, f - 1], color: 'cuerpo' }
     ))))
     const siluetas = [
       { titulo: 'Vista frontal', celdas: v.frontal, texto: `Alturas de izquierda a derecha: ${v.columnas.join(', ')}` },
@@ -281,42 +283,44 @@ export const vistas = simulador<{ alturas: number[][] }>({
       { titulo: 'Vista lateral derecha', celdas: v.lateral, texto: `Alturas de adelante hacia atrás: ${v.filas.join(', ')}` },
     ]
     return (
-      <div className="grid gap-5">
-        <Mesa
-          dibujo={
-            <Escena
-              piezas={piezas} tamano={5.2} descripcion={`Construcción de ${v.total} cubos.`} alternativa={<Cubos alturas={m} />}
-              vistas={[{ texto: 'Frente', giro: [0, 0] }, { texto: 'Arriba', giro: [Math.PI / 2, 0] }, { texto: 'Derecha', giro: [0, -Math.PI / 2] }]}
-            />
-          }
-        >
-          <div className="grid justify-items-center gap-1.5">
-            <p className="text-sm text-muted-foreground">Atrás</p>
-            <div className="grid grid-cols-3 gap-1.5">
-              {m.map((fila, f) => fila.map((h, c) => (
-                <button
-                  key={`${f}-${c}`} type="button" aria-label={`Fila de ${FILAS[f]}, columna ${COLUMNAS[c]}: ${h} cubos. Tocar para cambiar.`} data-lleno={h > 0}
-                  className="size-14 rounded-lg border bg-card font-heading text-lg font-medium hover:border-ring data-[lleno=true]:border-c3 data-[lleno=true]:bg-c3/20"
-                  onClick={() => cambiar({ alturas: m.map((x, i) => x.map((y, j) => (i === f && j === c ? (y + 1) % 4 : y))) })}
-                >
-                  {h}
-                </button>
-              )))}
+      <Mesa
+        dibujo={
+          <Escena
+            piezas={piezas} tamano={5.2} descripcion={`Construcción de ${v.total} cubos.`} alternativa={<Cubos alturas={m} />}
+            vistas={[{ texto: 'Frente', giro: [0, 0] }, { texto: 'Arriba', giro: [Math.PI / 2, 0] }, { texto: 'Derecha', giro: [0, -Math.PI / 2] }]}
+          />
+        }
+        resultado={
+          <>
+            <div className="grid grid-cols-3 gap-3">
+              {siluetas.map((s) => (
+                <figure key={s.titulo} className="grid content-between justify-items-center gap-2">
+                  <div role="img" aria-label={s.texto} className="w-full"><Silueta celdas={s.celdas} /></div>
+                  <figcaption className="text-center font-bold">{s.titulo}</figcaption>
+                </figure>
+              ))}
             </div>
-            <p className="text-sm font-medium">▲ Frente</p>
+            <Dato principal etiqueta="Cubos usados">{v.total}</Dato>
+          </>
+        }
+      >
+        <div className="grid justify-items-center gap-1.5">
+          <p>Atrás</p>
+          <div className="grid grid-cols-3 gap-1.5">
+            {m.map((fila, f) => fila.map((h, c) => (
+              <button
+                key={`${f}-${c}`} type="button" aria-label={`Fila de ${FILAS[f]}, columna ${COLUMNAS[c]}: ${h} cubos. Tocar para cambiar.`} data-lleno={h > 0}
+                className="size-16 border-2 border-input bg-card text-xl font-extrabold hover:border-foreground data-[lleno=true]:border-c3 data-[lleno=true]:bg-c3/20"
+                onClick={() => cambiar({ alturas: m.map((x, i) => x.map((y, j) => (i === f && j === c ? (y + 1) % 4 : y))) })}
+              >
+                {h}
+              </button>
+            )))}
           </div>
-          <Dato etiqueta="Cubos usados">{v.total}</Dato>
-          <Button variant="outline" size="lg" onClick={() => cambiar({ alturas: TRES.map(() => [0, 0, 0]) })}><RotateCcw /> Quitar todos los cubos</Button>
-        </Mesa>
-        <div className="grid gap-3 sm:grid-cols-3">
-          {siluetas.map((s) => (
-            <figure key={s.titulo} className="grid justify-items-center gap-2 rounded-xl border bg-card p-3">
-              <div role="img" aria-label={s.texto} className="w-full"><Silueta celdas={s.celdas} /></div>
-              <figcaption className="text-sm font-medium">{s.titulo}</figcaption>
-            </figure>
-          ))}
+          <p className="font-bold">▲ Frente</p>
         </div>
-      </div>
+        <Button variant="outline" onClick={() => cambiar({ alturas: TRES.map(() => [0, 0, 0]) })}><RotateCcw /> Quitar todos los cubos</Button>
+      </Mesa>
     )
   },
   retos: [

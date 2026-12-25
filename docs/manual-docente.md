@@ -12,7 +12,7 @@ Verás únicamente las secciones que administración te asignó.
 
 **Panel** empieza por lo urgente: quién necesita apoyo y las cuatro alertas pendientes más importantes, con su motivo. **Asignar refuerzo** abre la actividad ya preparada para ese estudiante y desempeño. Debajo están los niveles, los desempeños más difíciles, el mapa de dominio por estudiante (primero, quienes tienen más desempeños en nivel inicial) y, en **Exámenes y evolución**, el pretest, el postest y la comparación de secciones. Los filtros (sección y competencia arriba; el resto en **Más filtros**) se aplican a todo, también a los reportes **PDF** y **Excel**.
 
-**Estudiantes** lista el avance de cada uno. **Solo quienes necesitan apoyo** reduce la lista. Al abrir un nombre ves su **ficha**:
+**Estudiantes** lista el avance de cada uno. El filtro **Mostrar → Necesitan apoyo** reduce la lista. Al abrir un nombre ves su **ficha**:
 
 - Perfil de competencias y los 20 desempeños con entrada, dominio actual y salida.
 - Ruta, con la opción de **Priorizar** un desempeño o volver al **Orden automático**.
@@ -26,7 +26,7 @@ Verás únicamente las secciones que administración te asignó.
 
 ## Asignar actividades
 
-**Actividades → Asignar actividad**: elige lección, práctica o recuperación, el desempeño, la fecha límite y los destinatarios. Se marca como completada cuando el estudiante la termina en la plataforma.
+En **Actividades**, el formulario de asignación está junto a la lista: elige la sección, si es lección, práctica o recuperación, el desempeño, el nivel y la fecha límite. Para asignar a un solo estudiante, usa **Asignar refuerzo** en el panel, en la alerta o en su ficha. Se marca como completada cuando el estudiante la termina en la plataforma.
 
 ## Evaluaciones
 
@@ -34,7 +34,7 @@ Verás únicamente las secciones que administración te asignó.
 |---|---|
 | Crear una evaluación propia | **Evaluaciones → Crear evaluación**, agrega preguntas del banco de práctica o crea otras |
 | Programarla | **Programar**: sección, apertura, cierre, duración e intentos |
-| Abrir el postest | Programadas por sección → **Editar condiciones** → habilitar |
+| Abrir el postest | Programadas por sección → marca **Habilitada** en su fila |
 | Ver resultados | **Resultados**, y desde ahí las respuestas de cada estudiante |
 | Cambiar una evaluación ya rendida | **Guardar como versión nueva**: las notas anteriores no cambian |
 

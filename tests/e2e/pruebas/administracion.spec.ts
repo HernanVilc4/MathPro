@@ -85,7 +85,7 @@ test('los parámetros se validan, se guardan y quedan en la auditoría', async (
   await expect(page.getByText('Todo guardado')).toBeVisible()
   await page.goto('/auditoria')
   await elegir(page.getByLabel('Área'), 'Parámetros')
-  await expect(page.getByText('parametro.modificar').first()).toBeVisible()
+  await expect(page.getByRole('row').filter({ hasText: 'Modificó' }).filter({ hasText: 'Parámetros' }).first()).toBeVisible()
 })
 
 test('edita la nota pedagógica de un desempeño sin cambiar su enunciado', async ({ page }) => {

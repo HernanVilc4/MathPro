@@ -54,7 +54,7 @@ export default function App() {
                 </ProveedorSesion>
               </BrowserRouter>
             </Barrera>
-            <Toaster position="top-right" richColors closeButton />
+            <Toaster position="top-center" richColors closeButton />
           </TooltipProvider>
         </MotionConfig>
       </QueryClientProvider>

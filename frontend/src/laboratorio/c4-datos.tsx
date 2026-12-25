@@ -6,7 +6,7 @@ import { conSigno, num } from '@/lib/formato'
 import { Barras } from '@/visuales/cartesianos'
 import { Tabla } from '@/visuales/objetos'
 import { Campo, Lienzo, cerca, type Punto } from './c3-comun'
-import { Dato, Mesa, Opciones } from './controles'
+import { Dato, Datos, Mesa, Nota, Opciones } from './controles'
 import { simulador } from './tipos'
 
 const suma = (v: number[]) => v.reduce((a, b) => a + b, 0)
@@ -58,10 +58,21 @@ export const tablas = simulador<{ filas: Fila[]; respuesta: string }>({
               <Barras titulo="Vasos vendidos" x={validas.map((f) => f.nombre)} series={[{ nombre: 'Vasos', valores: validas.map((f) => Number(f.valor)) }]} />
             </div>
           )
-          : <p className="text-sm text-muted-foreground">Escribe al menos un dato para ver el gráfico.</p>}
+          : <p className="text-lg font-bold">Escribe al menos un dato para ver el gráfico.</p>}
+        resultado={m && (
+          <div className="grid gap-3.5" aria-live="polite">
+            <Datos>
+              <Dato principal etiqueta="Media">{num(m.media, 2)}</Dato>
+              <Dato principal etiqueta="Mediana">{num(m.mediana, 2)}</Dato>
+              <Dato etiqueta="Moda">{m.moda.length ? m.moda.map((v) => num(v, 2)).join(' y ') : 'No hay'}</Dato>
+              <Dato etiqueta="Rango">{num(m.rango, 2)}</Dato>
+            </Datos>
+            <Nota>Datos ordenados: {m.datos.map((v) => num(v, 2)).join(', ')}</Nota>
+          </div>
+        )}
       >
-        <table className="w-full text-sm">
-          <thead><tr className="text-left"><th scope="col" className="pb-1 font-medium">Día</th><th scope="col" className="pb-1 font-medium">Vasos</th><td /></tr></thead>
+        <table className="w-full">
+          <thead><tr className="text-left"><th scope="col" className="pb-1 text-[1.05rem] font-bold">Día</th><th scope="col" className="pb-1 text-[1.05rem] font-bold">Vasos</th><td /></tr></thead>
           <tbody>
             {filas.map((f, i) => (
               <tr key={i}>
@@ -72,27 +83,16 @@ export const tablas = simulador<{ filas: Fila[]; respuesta: string }>({
                     aria-invalid={f.valor !== '' && !(Number(f.valor) >= 0 && Number(f.valor) <= 1000)} onChange={(e) => editar(i, { valor: e.target.value })}
                   />
                 </td>
-                <td className="w-9">
-                  <Button variant="ghost" size="icon-lg" aria-label={`Quitar ${f.nombre || `la fila ${i + 1}`}`} disabled={filas.length <= 3} onClick={() => cambiar({ filas: filas.filter((_, j) => j !== i) })}><Trash2 /></Button>
+                <td className="w-11">
+                  <Button variant="ghost" size="icon" aria-label={`Quitar ${f.nombre || `la fila ${i + 1}`}`} disabled={filas.length <= 3} onClick={() => cambiar({ filas: filas.filter((_, j) => j !== i) })}><Trash2 /></Button>
                 </td>
               </tr>
             ))}
           </tbody>
         </table>
-        <Button variant="outline" size="lg" className="justify-self-start" disabled={filas.length >= 8} onClick={() => cambiar({ filas: [...filas, { nombre: `Día ${filas.length + 1}`, valor: '' }] })}>
+        <Button variant="outline" className="justify-self-start" disabled={filas.length >= 8} onClick={() => cambiar({ filas: [...filas, { nombre: `Día ${filas.length + 1}`, valor: '' }] })}>
           <Plus /> Agregar fila
         </Button>
-        {m && (
-          <>
-            <div className="grid grid-cols-2 gap-2" aria-live="polite">
-              <Dato etiqueta="Media">{num(m.media, 2)}</Dato>
-              <Dato etiqueta="Mediana">{num(m.mediana, 2)}</Dato>
-              <Dato etiqueta="Moda">{m.moda.length ? m.moda.map((v) => num(v, 2)).join(' y ') : 'No hay'}</Dato>
-              <Dato etiqueta="Rango">{num(m.rango, 2)}</Dato>
-            </div>
-            <p className="text-sm">Datos ordenados: <span className="tabular-nums">{m.datos.map((v) => num(v, 2)).join(', ')}</span></p>
-          </>
-        )}
         <Campo etiqueta="Tu respuesta en kg (actividad 3)" valor={respuesta} alCambiar={(r) => cambiar({ respuesta: r })} />
       </Mesa>
     )
@@ -153,7 +153,7 @@ export const lineas = simulador<{ a: number[]; b: number[]; activa: Clave; respu
     const activa = e[e.activa]
     const dondeSube = (v: number[]) => {
       const m = mayorAumento(v)
-      return m.tramos.length ? <>+S/ {m.maximo}<span className="block text-xs font-normal text-muted-foreground">{m.tramos.map((i) => TRAMOS[i]).join(' y ')}</span></> : 'Nunca sube'
+      return m.tramos.length ? <>+S/ {m.maximo}<span className="block font-sans text-base font-normal [font-stretch:100%]">{m.tramos.map((i) => TRAMOS[i]).join(' y ')}</span></> : 'Nunca sube'
     }
     return (
       <Mesa
@@ -178,7 +178,7 @@ export const lineas = simulador<{ a: number[]; b: number[]; activa: Clave; respu
                 </>
               )}
             </Lienzo>
-            <figcaption className="flex justify-center gap-5 text-sm">
+            <figcaption className="flex justify-center gap-5 font-bold">
               {(Object.keys(SERIES) as Clave[]).map((k) => (
                 <span key={k} className="inline-flex items-center gap-2">
                   <svg viewBox="0 0 30 10" className="h-2.5 w-7" aria-hidden>
@@ -191,16 +191,18 @@ export const lineas = simulador<{ a: number[]; b: number[]; activa: Clave; respu
             </figcaption>
           </figure>
         }
+        resultado={
+          <div className="grid grid-cols-2 gap-x-6 gap-y-3.5" aria-live="polite">
+            <Dato etiqueta="Mayor aumento de Rosa">{dondeSube(e.a)}</Dato>
+            <Dato etiqueta="Mayor aumento de Luis">{dondeSube(e.b)}</Dato>
+            <Dato etiqueta="Total de Rosa">S/ {num(suma(e.a), 0)}</Dato>
+            <Dato etiqueta="Total de Luis">S/ {num(suma(e.b), 0)}</Dato>
+          </div>
+        }
       >
         <Opciones etiqueta="Puntos que mueves" valor={e.activa} opciones={[{ valor: 'a', texto: 'Ventas de Rosa' }, { valor: 'b', texto: 'Ventas de Luis' }]} alCambiar={(v) => cambiar({ activa: v as Clave })} />
         <div className="overflow-x-auto">
           <Tabla titulo="Cambio de un mes al siguiente (S/)" columnas={['Tramo', 'Rosa', 'Luis']} filas={TRAMOS.map((t, i) => [t, conSigno(cambios(e.a)[i]), conSigno(cambios(e.b)[i])])} />
-        </div>
-        <div className="grid grid-cols-2 gap-2" aria-live="polite">
-          <Dato etiqueta="Mayor aumento de Rosa">{dondeSube(e.a)}</Dato>
-          <Dato etiqueta="Mayor aumento de Luis">{dondeSube(e.b)}</Dato>
-          <Dato etiqueta="Total de Rosa">S/ {num(suma(e.a), 0)}</Dato>
-          <Dato etiqueta="Total de Luis">S/ {num(suma(e.b), 0)}</Dato>
         </div>
         <Campo etiqueta="Tu respuesta en % (actividad 3)" valor={e.respuesta} alCambiar={(respuesta) => cambiar({ respuesta })} />
       </Mesa>

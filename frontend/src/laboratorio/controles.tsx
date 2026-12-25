@@ -15,15 +15,15 @@ export function Deslizador({ etiqueta, valor, min, max, paso = 1, unidad = '', m
 }) {
   const id = useId()
   return (
-    <div className="grid gap-1">
-      <label htmlFor={id} className="flex items-baseline justify-between gap-3 text-sm">
+    <div>
+      <label htmlFor={id} className="flex items-baseline justify-between gap-3 text-[1.05rem] leading-6 font-bold">
         <span>{etiqueta}</span>
-        <output htmlFor={id} className="font-heading font-medium tabular-nums">{mostrar ?? `${num(valor, 2)}${unidad && ` ${unidad}`}`}</output>
+        <output htmlFor={id} className="shrink-0 font-heading text-[1.6rem] leading-8 font-black tabular-nums [font-stretch:125%]">{mostrar ?? `${num(valor, 2)}${unidad && ` ${unidad}`}`}</output>
       </label>
       <input
         id={id} type="range" min={min} max={max} step={paso} value={valor}
         onChange={(e) => alCambiar(Number(e.target.value))}
-        className="h-7 w-full cursor-pointer accent-primary"
+        className="block h-11 w-full cursor-pointer accent-ring"
       />
     </div>
   )
@@ -58,22 +58,35 @@ export function Opciones<T extends string | number>({ etiqueta, valor, opciones,
   )
 }
 
-/** Dato calculado que se destaca junto al simulador. */
-export function Dato({ etiqueta, children, className }: { etiqueta: string; children: ReactNode; className?: string }) {
+/** Dato calculado, en grande. `principal`: el resultado que se busca. */
+export function Dato({ etiqueta, principal, children }: { etiqueta: string; principal?: boolean; children: ReactNode }) {
   return (
-    <div className={cn('rounded-lg bg-muted px-3 py-2', className)}>
-      <p className="text-xs text-muted-foreground">{etiqueta}</p>
-      <p className="font-heading text-lg font-medium tabular-nums">{children}</p>
+    <div className="min-w-0">
+      <p>{etiqueta}</p>
+      <p className={cn('font-heading break-words tabular-nums [font-stretch:125%]', principal ? 'text-[2.6rem] leading-[1.1] font-black tracking-tight @min-[54rem]:text-6xl' : 'text-[1.6rem] leading-[1.3] font-extrabold')}>{children}</p>
     </div>
   )
 }
+export const Datos = (p: { children: ReactNode }) => <div className="flex flex-wrap gap-x-10 gap-y-3.5" {...p} />
 
-/** Zona de dibujo a la izquierda y controles a la derecha; se apilan en el teléfono. */
-export function Mesa({ dibujo, children }: { dibujo: ReactNode; children: ReactNode }) {
+/** Frase que explica el resultado. */
+export const Nota = (p: { children: ReactNode }) => <p className="text-[1.05rem] leading-6 font-semibold" {...p} />
+
+/** Operación escrita paso a paso, junto a los controles. */
+export const Cuenta = (p: { children: ReactNode }) => <div className="bg-muted px-4 py-3.5 text-[1.05rem] leading-6 font-semibold tabular-nums" {...p} />
+
+/** Dibujo y resultado a la izquierda, controles a la derecha. Son dos celdas de la cuadrícula de `Marco`, que pone las actividades bajo los controles. */
+export function Mesa({ dibujo, resultado, children }: { dibujo: ReactNode; resultado?: ReactNode; children: ReactNode }) {
   return (
-    <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-      <div className="grid min-h-56 place-items-center overflow-hidden rounded-xl border bg-card p-3">{dibujo}</div>
-      <div className="grid gap-4">{children}</div>
-    </div>
+    <>
+      <div className="min-w-0 bg-portada px-(--lado) py-5.5 text-portada-texto [--border:color-mix(in_srgb,var(--portada-texto)_45%,transparent)] [--muted-foreground:var(--portada-texto)] [--rejilla:color-mix(in_srgb,var(--portada-texto)_28%,transparent)] @min-[54rem]:row-span-2 @min-[54rem]:grid @min-[54rem]:items-end @min-[54rem]:py-9">
+        {/* Se fija por abajo: si es más alto que la ventana, el resultado sigue a la vista. */}
+        <div className="mx-auto grid w-full max-w-4xl min-w-0 content-center gap-5 @min-[54rem]:sticky @min-[54rem]:bottom-9 @min-[54rem]:min-h-[calc(100dvh_-_13rem)]">
+          <div className="grid min-w-0 place-items-center">{dibujo}</div>
+          {resultado}
+        </div>
+      </div>
+      <div className="grid min-w-0 content-start gap-4.5 px-(--lado) pt-5.5 @min-[54rem]:pt-9">{children}</div>
+    </>
   )
 }

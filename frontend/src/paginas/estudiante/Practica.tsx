@@ -1,6 +1,5 @@
-import { ArrowRight, Check, CircleHelp, Lightbulb, ListOrdered, PartyPopper, RotateCcw, Sparkles } from 'lucide-react'
-import { motion } from 'motion/react'
-import { useEffect, useId, useRef, useState } from 'react'
+import { ArrowRight, Check, CircleAlert, Lightbulb, X } from 'lucide-react'
+import { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { Link, useParams } from 'react-router'
 
 import { Button } from '@/components/ui/button'
@@ -10,23 +9,69 @@ import { RevisarFoto } from '@/comun/RevisarFoto'
 import { Solucion } from '@/comun/Solucion'
 import { Texto } from '@/comun/Texto'
 import { Tutor } from '@/comun/Tutor'
-import { Anillo, Encabezado, Panel } from '@/comun/bloques'
 import { celebrar } from '@/comun/celebrar'
-import { CodigoDesempeno, Nivel } from '@/comun/competencias'
+import { CodigoDesempeno, COMPETENCIAS, Nivel } from '@/comun/competencias'
 import { Datos, Girando } from '@/comun/estados'
+import { celdas } from '@/comun/telares'
 import { api } from '@/lib/api'
 import { cliente, refrescar, useAccion, useDatos } from '@/lib/datos'
 import { DIFICULTADES, plural, porc, PRACTICAS } from '@/lib/formato'
-import type { CierrePractica, Ejercicio, Practica as DatosPractica, RespuestaEjercicio, RespuestaPaso } from '@/lib/tipos'
+import type { CierrePractica, CodigoC, Ejercicio, Practica as DatosPractica, RespuestaEjercicio, RespuestaPaso } from '@/lib/tipos'
 import { cn } from '@/lib/utils'
+import { Visual } from '@/visuales/Visual'
 import { EmpezarPractica } from './acciones'
 
-const ESTADOS: Record<Ejercicio['estado'], { texto: string; clase: string }> = {
-  pendiente: { texto: 'Pendiente', clase: 'bg-card' },
-  primer_intento: { texto: 'Correcto al primer intento', clase: 'border-transparent bg-exito text-card' },
-  con_ayuda: { texto: 'Correcto con ayuda', clase: 'border-exito bg-exito-suave text-exito' },
-  no_resuelto: { texto: 'Lo retomarás después', clase: 'border-aviso bg-aviso-suave text-aviso' },
+const ESTADOS: Record<Ejercicio['estado'], string> = {
+  pendiente: 'Pendiente', primer_intento: 'Correcto al primer intento', con_ayuda: 'Correcto con ayuda', no_resuelto: 'Lo retomarás después',
 }
+
+const ANCHA = 'font-heading [font-stretch:125%]'
+const PRINCIPAL = 'h-15 w-full justify-between'
+
+/** Un ejercicio resuelto es un motivo tejido; con ayuda, medio motivo. */
+function Motivo({ estado, className }: { estado: Ejercicio['estado']; className?: string }) {
+  return (
+    <svg viewBox="0 0 20 20" aria-hidden shapeRendering="crispEdges" className={className}>
+      {(estado === 'primer_intento' || estado === 'con_ayuda') && <path fill="currentColor" d={`M8 16h4v4h-4zM4 12h12v4h-12zM0 8h8v4h-8zM12 8h8v4h-8z${estado === 'primer_intento' ? 'M4 4h12v4h-12zM8 0h4v4h-4z' : ''}`} />}
+    </svg>
+  )
+}
+
+const FRANJAS: { codigo: CodigoC; y: number; filas: number; color: string }[] = [
+  { codigo: 'C4', y: 0, filas: 10, color: 'var(--c4)' },
+  { codigo: 'C2', y: 11, filas: 12, color: 'var(--c2)' },
+  { codigo: 'C1', y: 24, filas: 12, color: 'var(--c1)' },
+  { codigo: 'C3', y: 37, filas: 14, color: 'var(--maiz)' },
+]
+/** Tela con los cuatro tejidos, para celebrar. Siempre va sobre petróleo, por eso usa los tonos claros del modo oscuro. */
+function Tela({ className }: { className?: string }) {
+  const id = useId()
+  return (
+    <svg viewBox="0 0 48 51" preserveAspectRatio="xMidYMax slice" aria-hidden shapeRendering="crispEdges" className={cn('dark block size-full bg-petroleo', className)}>
+      {FRANJAS.map(({ codigo, y, filas, color }) => (
+        <g key={codigo}>
+          <pattern id={id + codigo} y={y} width="12" height={filas} patternUnits="userSpaceOnUse">
+            <path fill={color} d={celdas(codigo, filas).filter(([c]) => c < 12).map(([c, f]) => `M${c} ${filas - 1 - f}h1v1h-1z`).join('')} />
+          </pattern>
+          <rect y={y} width="48" height={filas} fill={`url(#${id + codigo})`} />
+          {y > 0 && <rect y={y - 0.7} width="48" height=".4" fill="white" />}
+        </g>
+      ))}
+    </svg>
+  )
+}
+
+/** Dos mitades de borde a borde: la portada con lo que se lee y, al lado o debajo, lo que se hace. */
+function Mitades({ portada, children }: { portada: ReactNode; children: ReactNode }) {
+  return (
+    <div className="mx-[calc(var(--margen)*-1)] grid lg:min-h-[calc(100dvh-4.75rem)] @3xl:grid-cols-2">
+      {portada}
+      {children}
+    </div>
+  )
+}
+const PORTADA = 'min-w-0 bg-portada px-(--margen) py-6 text-portada-texto @3xl:py-12 @3xl:pr-12'
+const LADO = 'grid min-w-0 content-start gap-6 px-(--margen) py-6 @3xl:py-12 @3xl:pl-12'
 
 /** Práctica guiada: el estudiante calcula cada valor intermedio y el servidor lo comprueba antes de mostrar el siguiente paso. */
 function Pasos({ ejercicio: e, alCambiar }: { ejercicio: Ejercicio; alCambiar: (nuevo: Ejercicio) => void }) {
@@ -37,16 +82,16 @@ function Pasos({ ejercicio: e, alCambiar }: { ejercicio: Ejercicio; alCambiar: (
     alTerminar: (r) => { setAviso(r); setValor(''); alCambiar(r.ejercicio) },
   })
   return (
-    <section aria-labelledby={`${id}-titulo`} className="grid gap-3 rounded-lg border p-4">
+    <section aria-labelledby={`${id}-titulo`} className="grid gap-3 border-b pb-5">
       <div>
-        <h2 id={`${id}-titulo`} className="flex items-center gap-2 font-heading font-medium"><ListOrdered className="size-5 text-primary" aria-hidden /> Resuélvelo paso a paso</h2>
-        <p className="mt-1 text-sm text-muted-foreground">Calcula cada valor. Si te equivocas dos veces, te lo mostramos y sigues. Puedes responder cuando quieras.</p>
+        <h2 id={`${id}-titulo`} className="text-xl font-extrabold tracking-tight">Resuélvelo paso a paso</h2>
+        <p className="mt-1 text-[0.95rem] text-muted-foreground">Calcula cada valor. Si te equivocas dos veces, te lo mostramos y sigues. Puedes responder cuando quieras.</p>
       </div>
-      <ol className="grid gap-2.5">
+      <ol>
         {e.pasos?.map((p, i) => (
-          <li key={i} className="flex gap-3">
-            <span className={cn('grid size-6 shrink-0 place-items-center bg-muted font-heading text-xs font-medium', 'acerto' in p && p.acerto && 'bg-exito text-card', 'acerto' in p && p.acerto === false && 'bg-aviso-suave text-aviso')}>
-              {'acerto' in p && p.acerto ? <Check className="size-3.5" aria-label={`Paso ${i + 1}, correcto`} /> : i + 1}
+          <li key={i} className="flex gap-3 border-t py-3">
+            <span className={cn('grid size-7 shrink-0 place-items-center bg-muted text-sm font-bold', 'acerto' in p && p.acerto && 'bg-exito text-card', 'acerto' in p && p.acerto === false && 'bg-aviso-suave text-aviso')}>
+              {'acerto' in p && p.acerto ? <Check className="size-4" aria-label={`Paso ${i + 1}, correcto`} /> : i + 1}
               {'acerto' in p && p.acerto === false && <span className="sr-only">, te lo mostramos</span>}
             </span>
             {'antes' in p
@@ -55,7 +100,7 @@ function Pasos({ ejercicio: e, alCambiar }: { ejercicio: Ejercicio; alCambiar: (
                   <Texto linea>{p.antes}</Texto>
                   <span className="flex items-center gap-2">
                     <Input
-                      className="w-28 tabular-nums" inputMode="text" autoComplete="off" maxLength={40} aria-label={`Valor del paso ${i + 1}`}
+                      className="w-28 text-lg font-bold tabular-nums" inputMode="text" autoComplete="off" maxLength={40} aria-label={`Valor del paso ${i + 1}`}
                       value={valor} onChange={(ev) => setValor(ev.target.value)} disabled={comprobar.isPending} autoFocus={aviso !== null}
                     />
                     {p.despues && <Texto linea>{p.despues}</Texto>}
@@ -67,7 +112,7 @@ function Pasos({ ejercicio: e, alCambiar }: { ejercicio: Ejercicio; alCambiar: (
           </li>
         ))}
       </ol>
-      {aviso && <p role="status" className={cn('rounded-lg p-3 text-sm font-medium', aviso.correcta ? 'bg-exito-suave text-exito' : 'bg-aviso-suave text-aviso')}>{aviso.mensaje}</p>}
+      {aviso && <p role="status" className={cn('p-3.5 font-bold', aviso.correcta ? 'bg-exito-suave text-exito' : 'bg-aviso-suave text-aviso')}>{aviso.mensaje}</p>}
     </section>
   )
 }
@@ -88,7 +133,7 @@ function Resolver({ ejercicio: e, practica, alResponder, alSeguir, ultimo }: {
     alTerminar: (r) => {
       setResultado(r)
       cerrar(r.ejercicio)
-      celebrar({ xp: r.xp })
+      if (r.xp) void refrescar('/mi/inicio', '/mi/logros')
       alResponder(r)
     },
   })
@@ -97,80 +142,121 @@ function Resolver({ ejercicio: e, practica, alResponder, alSeguir, ultimo }: {
   const quedan = e.pistas_totales - e.pistas.length
   const ultimaRespuesta = e.intentos.at(-1)
   const mostrado = cerrado && !resultado && ultimaRespuesta ? { alternativa: ultimaRespuesta.alternativa, valor: ultimaRespuesta.valor } : valor
+  const acierto = resultado?.correcta
+  const { codigo, competencia, nombre } = practica.desempeno
+  const seguir = <Button size="lg" className={cn(PRINCIPAL, 'max-w-105')} onClick={alSeguir}>{ultimo ? 'Ver mi resultado' : 'Siguiente ejercicio'} <ArrowRight /></Button>
+  const respuesta = (
+    <Respuesta
+      pregunta={e} valor={mostrado} bloqueada={cerrado || responder.isPending} correcta={resultado && resultado.ejercicio.intentos.length === e.intentos.length ? resultado.correcta : cerrado ? ultimaRespuesta?.es_correcta : undefined}
+      descartadas={e.intentos.filter((i) => !i.es_correcta).map((i) => i.alternativa)}
+      alCambiar={(v) => { setValor(v); setResultado(null) }}
+    />
+  )
+  const tema = <div className="mb-3"><p className="font-bold">{codigo} {nombre}</p><p className="text-[0.95rem]">{e.tipo_texto}, {DIFICULTADES[e.dificultad].toLowerCase()}</p></div>
+
+  if (acierto && e.solucion) {
+    return (
+      <>
+        <Mitades
+          portada={(
+            <div ref={aviso} tabIndex={-1} role="status" className={cn(PORTADA, 'grid content-center gap-6')}>
+              <h2 className="text-[3.6rem] leading-[.98] font-black tracking-[-0.03em] @3xl:text-[5rem]">¡Lo tejiste!</h2>
+              <p className="text-lg @3xl:text-xl">{resultado.mensaje} Sumaste un hilo a <strong>{competencia} {COMPETENCIAS[competencia].nombre}</strong>.{resultado.xp > 0 && ` Ganaste ${plural(resultado.xp, 'punto')}.`}</p>
+              {e.solucion.respuesta.texto && <Texto className={cn(ANCHA, 'font-black', e.solucion.respuesta.texto.length > 16 ? 'text-2xl' : 'text-3xl @3xl:text-[2.6rem]')}>{e.solucion.respuesta.texto}</Texto>}
+              {seguir}
+            </div>
+          )}
+        ><div className="relative @max-3xl:order-first @max-3xl:h-44"><Tela className="absolute inset-0" /></div></Mitades>
+        <section aria-labelledby="repaso" className="grid items-start gap-6 pt-8 lg:pb-10 @3xl:grid-cols-2 @3xl:gap-12">
+          <h2 id="repaso" className="text-2xl font-extrabold tracking-tight @3xl:col-span-2">Así se resuelve</h2>
+          <div className="grid gap-5">{tema}<Texto className="text-lg">{e.enunciado}</Texto>{e.visual && <Visual datos={e.visual} />}{respuesta}</div>
+          <div className="grid gap-6"><Solucion solucion={e.solucion} /><RevisarFoto ejercicio={e.id} /></div>
+        </section>
+      </>
+    )
+  }
   return (
-    <div className="grid gap-6">
-      <p className="text-sm text-muted-foreground">{e.tipo_texto} · {DIFICULTADES[e.dificultad]}</p>
-      <Enunciado pregunta={e} />
-      {e.pasos && !cerrado && <Pasos ejercicio={e} alCambiar={cerrar} />}
-      <form onSubmit={(ev) => { ev.preventDefault(); if (respondida(valor)) responder.mutate() }} className="grid gap-5">
-        <Respuesta
-          pregunta={e} valor={mostrado} bloqueada={cerrado || responder.isPending} correcta={resultado && resultado.ejercicio.intentos.length === e.intentos.length ? resultado.correcta : cerrado ? ultimaRespuesta?.es_correcta : undefined}
-          descartadas={e.intentos.filter((i) => !i.es_correcta).map((i) => i.alternativa)}
-          alCambiar={(v) => { setValor(v); setResultado(null) }}
-        />
-        {e.pistas.length > 0 && !cerrado && (
-          <div className="grid gap-2 rounded-lg bg-aviso-suave p-4" aria-live="polite">
-            {e.pistas.map((p, i) => <div key={i} className="flex gap-2.5 text-sm"><Lightbulb className="mt-0.5 size-4 shrink-0 text-aviso" aria-hidden /><Texto>{p}</Texto></div>)}
+    <Mitades portada={<section aria-label="Enunciado" className={PORTADA}>{tema}<Enunciado pregunta={e} /></section>}>
+      <div className={LADO}>
+        {(resultado || (e.pistas.length > 0 && !cerrado)) && (
+          <div className="grid gap-0.5 @max-3xl:-mx-(--margen) @max-3xl:-mt-6 @max-3xl:*:px-(--margen)">
+            {resultado && (
+              <div ref={aviso} tabIndex={-1} role="status" className="bg-aviso-suave p-4.5">
+                <p className="flex items-start gap-2.5 text-lg leading-6 font-bold text-aviso"><CircleAlert className="mt-px size-5.5 shrink-0" aria-hidden />{resultado.mensaje}</p>
+                {resultado.posible_error && <p className="mt-1.5">Podría ser un {resultado.posible_error.toLowerCase()}. Revisa esa parte.</p>}
+              </div>
+            )}
+            {!cerrado && <div aria-live="polite" className="grid gap-0.5 @max-3xl:px-0!">{e.pistas.map((p, i) => <div key={i} className="flex gap-2.5 bg-aviso-suave p-4.5 @max-3xl:px-(--margen)"><Lightbulb className="mt-0.5 size-5.5 shrink-0" aria-hidden /><Texto className="min-w-0 flex-1">{`**Pista ${i + 1}:** ${p}`}</Texto></div>)}</div>}
           </div>
         )}
-        {resultado && (
-          <div ref={aviso} tabIndex={-1} role="status" className={cn('rounded-lg p-4 ', resultado.correcta ? 'bg-exito-suave text-exito' : 'bg-aviso-suave text-aviso')}>
-            <p className="flex items-center gap-2 font-medium">{resultado.correcta ? <PartyPopper className="size-5" aria-hidden /> : <CircleHelp className="size-5" aria-hidden />}{resultado.mensaje}</p>
-            {resultado.posible_error && <p className="mt-1 text-sm">Podría ser un {resultado.posible_error.toLowerCase()}. Revisa esa parte.</p>}
-          </div>
-        )}
-        {!cerrado && (
-          <div className="flex flex-wrap gap-3">
-            <Button type="submit" size="lg" disabled={!respondida(valor) || responder.isPending || Boolean(resultado)}>{responder.isPending ? <Girando /> : <Check />} Comprobar</Button>
-            {quedan > 0 && <Button type="button" variant="outline" size="lg" disabled={pista.isPending} onClick={() => pista.mutate()}><Lightbulb /> Pedir pista ({quedan})</Button>}
-            {practica.tipo !== 'corta' && <Tutor desempeno={practica.desempeno} ejercicio={e.id} />}
-          </div>
-        )}
-      </form>
-      {(cerrado || practica.tipo !== 'corta') && <RevisarFoto ejercicio={e.id} />}
-      {cerrado && e.solucion && (
-        <motion.div initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} className="grid gap-4">
-          <Solucion solucion={e.solucion} />
-          <Button size="lg" className="justify-self-start" onClick={alSeguir}>{ultimo ? 'Ver mi resultado' : 'Siguiente ejercicio'} <ArrowRight /></Button>
-        </motion.div>
-      )}
-    </div>
+        {e.pasos && !cerrado && <Pasos ejercicio={e} alCambiar={cerrar} />}
+        <form onSubmit={(ev) => { ev.preventDefault(); if (respondida(valor)) responder.mutate() }} className="grid gap-5">
+          {respuesta}
+          {!cerrado && (
+            <div className="grid gap-2.5">
+              <Button type="submit" size="lg" className="h-15" disabled={!respondida(valor) || responder.isPending || Boolean(resultado)}>{responder.isPending ? <Girando /> : <Check />} Comprobar</Button>
+              <div className="flex flex-wrap gap-2.5 empty:hidden *:h-13 *:flex-auto *:px-2">
+                {quedan > 0 && <Button type="button" variant="outline" disabled={pista.isPending} onClick={() => pista.mutate()}><Lightbulb /> Pedir pista ({quedan})</Button>}
+                {practica.tipo !== 'corta' && <Tutor desempeno={practica.desempeno} ejercicio={e.id} />}
+              </div>
+            </div>
+          )}
+        </form>
+        {cerrado && e.solucion && <><Solucion solucion={e.solucion} />{seguir}</>}
+        {(cerrado || practica.tipo !== 'corta') && <RevisarFoto ejercicio={e.id} />}
+        {!cerrado && PRACTICAS[practica.tipo] && <p className="text-[0.95rem] text-muted-foreground">{PRACTICAS[practica.tipo]}</p>}
+      </div>
+    </Mitades>
   )
 }
 
 function Cierre({ c, practica }: { c: CierrePractica; practica: DatosPractica }) {
-  const codigo = practica.desempeno.codigo
+  const { codigo, nombre } = practica.desempeno
   const accion = c.decision?.accion
+  const cuantos = (x: Ejercicio['estado']) => practica.ejercicios.filter((e) => e.estado === x).length
+  const boton = (principal: boolean) => (principal ? { size: 'lg', className: PRINCIPAL } as const : { variant: 'outline', className: 'h-13 w-full text-base' } as const)
+  const flecha = (principal: boolean) => principal && <ArrowRight />
+  const otra = <EmpezarPractica {...boton(accion === 'practica')} cuerpo={{ desempeno: codigo }}>Otra práctica de este tema {flecha(accion === 'practica')}</EmpezarPractica>
+  const aRuta = accion === 'avanzar' || !accion
   return (
-    <motion.div initial={{ opacity: 0, scale: 0.98 }} animate={{ opacity: 1, scale: 1 }}>
-      <Panel className="grid gap-6 p-6 sm:p-8">
-        <div className="flex flex-wrap items-center gap-6">
-          <Anillo valor={c.porcentaje} color={c.porcentaje >= 70 ? 'var(--exito)' : 'var(--aviso)'} etiqueta="Aciertos al primer intento" className="size-32" />
-          <div className="min-w-56 flex-1">
-            <h2 className="text-2xl font-semibold">{c.porcentaje >= 80 ? '¡Muy buen trabajo!' : c.porcentaje >= 50 ? '¡Vas avanzando!' : 'Cada intento enseña algo'}</h2>
-            <p className="mt-1 text-muted-foreground">{c.aciertos} de {c.total} al primer intento{c.con_ayuda > 0 && ` y ${c.con_ayuda} más con ayuda`}.</p>
-            <p className="mt-3 flex flex-wrap items-center gap-2 text-sm">
-              Tu avance en {practica.desempeno.nombre}: {c.dominio_anterior !== null && <><span className="tabular-nums">{porc(c.dominio_anterior)}</span><ArrowRight className="size-4" aria-label="pasó a" /></>}
-              <span className="font-heading font-medium tabular-nums">{porc(c.dominio)}</span> <Nivel nivel={c.nivel} />
-            </p>
-            {!c.evidencia_suficiente && <p className="mt-1 text-sm text-muted-foreground">Aún es pronto: con más ejercicios tu nivel será más seguro.</p>}
+    <Mitades
+      portada={(
+        <section className={PORTADA}>
+          <h2 className="text-[2.9rem] leading-[1.02] font-black tracking-[-0.03em] break-words @3xl:text-[4rem]">{c.porcentaje >= 80 ? '¡Muy buen trabajo!' : c.porcentaje >= 50 ? '¡Vas avanzando!' : 'Cada intento enseña algo'}</h2>
+          <p className="mt-2.5 mb-4.5 text-lg">{c.aciertos} de {c.total} al primer intento{c.con_ayuda > 0 && ` y ${c.con_ayuda} más con ayuda`}.</p>
+          <div role="img" aria-label={`${cuantos('primer_intento')} al primer intento, ${cuantos('con_ayuda')} con ayuda y ${cuantos('no_resuelto')} para retomar`} className="grid max-w-md grid-cols-5 gap-2">
+            {practica.ejercicios.map((e) => <Motivo key={e.id} estado={e.estado} className={cn('block w-full border-2 border-portada-texto', e.estado === 'primer_intento' && 'bg-primary text-portada')} />)}
           </div>
+          <p className="mt-3 text-[0.95rem]">Tejido completo: al primer intento. Medio tejido: con ayuda. Vacío: lo retomarás después.</p>
+        </section>
+      )}
+    >
+      <div className={LADO}>
+        <div>
+          <p className="font-bold">Tu avance en {nombre}</p>
+          <p className={cn(ANCHA, 'mt-1.5 flex items-center gap-3 tabular-nums')}>
+            {c.dominio_anterior !== null && <><span className="text-[1.6rem] font-extrabold text-muted-foreground">{porc(c.dominio_anterior)}</span><ArrowRight className="size-6" aria-label="pasó a" /></>}
+            <span className="text-[2.4rem] leading-tight font-black">{porc(c.dominio)}</span>
+          </p>
+          <Nivel nivel={c.nivel} className="mt-2 text-sm" />
+          {!c.evidencia_suficiente && <p className="mt-2 text-[0.95rem] text-muted-foreground">Aún es pronto: con más ejercicios tu nivel será más seguro.</p>}
         </div>
         {c.decision && (
-          <div className="rounded-lg bg-secondary p-4 text-secondary-foreground">
-            <p className="flex items-start gap-2 font-medium"><Sparkles className="mt-0.5 size-5 shrink-0" aria-hidden />{c.decision.mensaje}</p>
-            <p className="mt-1.5 text-sm opacity-85">Por qué: {c.decision.motivo}</p>
+          <div className="bg-muted p-4">
+            <p className="text-lg leading-6 font-bold">{c.decision.mensaje}</p>
+            <p className="mt-1.5 text-[0.95rem]"><strong>Por qué:</strong> <Texto linea>{c.decision.motivo}</Texto></p>
           </div>
         )}
-        <div className="flex flex-wrap gap-3">
-          {accion === 'alternativa' && <Button asChild><Link to={`/lecciones?desempeno=${codigo}`}>Ver la otra lección</Link></Button>}
-          {accion === 'reto' && <EmpezarPractica cuerpo={{ desempeno: codigo, tipo: 'reto' }}>Aceptar el reto</EmpezarPractica>}
-          {(accion === 'refuerzo' || accion === 'alternativa') && <EmpezarPractica variant={accion === 'refuerzo' ? 'default' : 'outline'} cuerpo={{ desempeno: codigo, tipo: 'guiada' }}>Práctica guiada</EmpezarPractica>}
-          <Button asChild variant={accion === 'avanzar' || !accion ? 'default' : 'outline'}><Link to="/ruta">Ir a mi ruta</Link></Button>
-          <EmpezarPractica variant="outline" cuerpo={{ desempeno: codigo }}><RotateCcw /> Otra práctica de este tema</EmpezarPractica>
+        <div className="grid max-w-105 gap-2.5">
+          {accion === 'alternativa' && <Button asChild {...boton(true)}><Link to={`/lecciones?desempeno=${codigo}`}>Ver la otra lección {flecha(true)}</Link></Button>}
+          {accion === 'reto' && <EmpezarPractica {...boton(true)} cuerpo={{ desempeno: codigo, tipo: 'reto' }}>Aceptar el reto {flecha(true)}</EmpezarPractica>}
+          {(accion === 'refuerzo' || accion === 'alternativa') && <EmpezarPractica {...boton(accion === 'refuerzo')} cuerpo={{ desempeno: codigo, tipo: 'guiada' }}>Práctica guiada {flecha(accion === 'refuerzo')}</EmpezarPractica>}
+          {accion === 'practica' && otra}
+          <Button asChild {...boton(aRuta)}><Link to="/ruta">Ir a mi ruta {flecha(aRuta)}</Link></Button>
+          {accion !== 'practica' && otra}
         </div>
-      </Panel>
-    </motion.div>
+      </div>
+    </Mitades>
   )
 }
 
@@ -185,41 +271,54 @@ function Vista({ p }: { p: DatosPractica }) {
     if (cierre) setVerCierre(true)
     else if (pendiente >= 0) setActual(p.ejercicios.findIndex((x, i) => x.estado === 'pendiente' && i > actual) > 0 ? p.ejercicios.findIndex((x, i) => x.estado === 'pendiente' && i > actual) : pendiente)
     else setActual(Math.min(total - 1, actual + 1))
-    document.getElementById('contenido')?.scrollIntoView()
+    const contenido = document.getElementById('contenido')
+    contenido?.scrollIntoView()
+    contenido?.focus({ preventScroll: true })
   }
+  useEffect(() => { document.title = `${p.tipo_texto} · MathPro` }, [p.tipo_texto])
+  const fin = verCierre && cierre
   return (
-    <div className="mx-auto max-w-3xl">
-      <Encabezado titulo={p.tipo_texto}>
-        <p className="flex flex-wrap items-center gap-2"><CodigoDesempeno codigo={p.desempeno.codigo} />{p.desempeno.nombre}</p>
-        {PRACTICAS[p.tipo] && <p className="mt-1 text-sm">{PRACTICAS[p.tipo]}</p>}
-      </Encabezado>
-      {verCierre && cierre
-        ? <Cierre c={cierre} practica={p} />
+    <div className="lg:-mt-(--arriba) lg:-mb-10">
+      <header className="flex min-h-19 flex-wrap items-center gap-x-6 gap-y-1 pb-2 lg:py-2">
+        <div className="flex min-w-0 flex-[1_1_18rem] items-center gap-2">
+          <Button asChild variant="ghost" size="icon" className="-ml-2.5"><Link to="/practicas" aria-label="Salir de la práctica"><X className="size-6.5" /></Link></Button>
+          <h1 className="min-w-0 flex-1 text-base font-semibold [font-stretch:100%]">{fin ? 'Práctica terminada' : p.tipo_texto}</h1>
+          {fin ? <CodigoDesempeno codigo={p.desempeno.codigo} className="text-base" /> : <span className={cn(ANCHA, 'text-lg font-extrabold tabular-nums')}>{actual + 1} de {total}</span>}
+        </div>
+        {!fin && (
+          <ol className="grid flex-[2_1_20rem] auto-cols-fr grid-flow-col gap-1" aria-label={plural(total, 'ejercicio')}>
+            {p.ejercicios.map((x, i) => (
+              <li key={x.id}>
+                <button type="button" onClick={() => setActual(i)} aria-current={i === actual ? 'step' : undefined} aria-label={`Ejercicio ${i + 1}: ${ESTADOS[x.estado]}`} title={ESTADOS[x.estado]} className="flex h-11 w-full items-center">
+                  <span
+                    style={{ '--tono': COMPETENCIAS[p.desempeno.competencia].color } as CSSProperties}
+                    className={cn(
+                      'grid h-6 w-full place-items-center border border-input',
+                      x.estado === 'primer_intento' && 'border-(--tono) bg-(--tono) text-background',
+                      x.estado === 'con_ayuda' && 'border-(--tono) text-(--tono)',
+                      x.estado === 'no_resuelto' && 'border-2 border-dashed border-aviso bg-aviso-suave',
+                      i === actual && 'border-3 border-solid border-foreground', i === actual && x.estado === 'pendiente' && 'bg-maiz',
+                    )}
+                  ><Motivo estado={x.estado} className="size-4.5" /></span>
+                </button>
+              </li>
+            ))}
+          </ol>
+        )}
+      </header>
+      {p.terminada && !cierre && <p className="mb-4 bg-muted p-3.5">Práctica terminada con {porc(p.porcentaje)} al primer intento. Puedes revisar cada solución.</p>}
+      {fin
+        ? <Cierre c={fin} practica={p} />
         : (
-          <>
-            {p.terminada && !cierre && <p className="mb-4 rounded-lg bg-muted p-3 text-sm">Práctica terminada con {porc(p.porcentaje)} al primer intento. Puedes revisar cada solución.</p>}
-            <ol className="mb-4 flex flex-wrap gap-1.5" aria-label={plural(total, 'ejercicio')}>
-              {p.ejercicios.map((x, i) => (
-                <li key={x.id}>
-                  <button
-                    type="button" onClick={() => setActual(i)} aria-current={i === actual ? 'step' : undefined} aria-label={`Ejercicio ${i + 1}: ${ESTADOS[x.estado].texto}`}
-                    className={cn('grid size-9 place-items-center rounded-lg border font-heading text-sm ', ESTADOS[x.estado].clase, i === actual && 'ring-2 ring-primary ring-offset-2 ring-offset-background')}
-                  >{i + 1}</button>
-                </li>
-              ))}
-            </ol>
-            <Panel className="p-5 sm:p-7">
-              <Resolver
-                key={e.id} ejercicio={e} practica={p} alSeguir={seguir} ultimo={Boolean(cierre)}
-                alResponder={(r) => {
-                  if (!r.practica) return
-                  setCierre(r.practica)
-                  celebrar({ insignias: r.practica.insignias })
-                  void refrescar('/mi/inicio', '/mi/ruta', '/mi/progreso', '/mi/errores', '/mi/logros', '/mi/lecciones')
-                }}
-              />
-            </Panel>
-          </>
+          <Resolver
+            key={e.id} ejercicio={e} practica={p} alSeguir={seguir} ultimo={Boolean(cierre)}
+            alResponder={(r) => {
+              if (!r.practica) return
+              setCierre(r.practica)
+              celebrar({ insignias: r.practica.insignias })
+              void refrescar('/mi/inicio', '/mi/ruta', '/mi/progreso', '/mi/errores', '/mi/logros', '/mi/lecciones')
+            }}
+          />
         )}
     </div>
   )

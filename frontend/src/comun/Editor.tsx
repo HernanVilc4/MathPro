@@ -1,4 +1,4 @@
-import { Save } from 'lucide-react'
+import { CircleAlert } from 'lucide-react'
 import { useState, type FormEvent, type ReactNode } from 'react'
 
 import { Button } from '@/components/ui/button'
@@ -36,12 +36,14 @@ const aLocal = (iso: unknown) => {
 }
 
 export function Ventana({ titulo, descripcion, alCerrar, children, ancha }: { titulo: string; descripcion?: ReactNode; alCerrar: () => void; children: ReactNode; ancha?: boolean }) {
+  // Sin un botón propio, Radix no sabe a dónde devolver el foco al cerrar.
+  const [antes] = useState(() => document.activeElement as HTMLElement | null)
   return (
     <Dialog open onOpenChange={(v) => !v && alCerrar()}>
-      <DialogContent className={cn('max-h-[92dvh] overflow-y-auto', ancha ? 'sm:max-w-4xl' : 'sm:max-w-lg')}>
+      <DialogContent onCloseAutoFocus={() => antes?.focus()} className={cn('max-h-[92dvh] gap-5 overflow-y-auto p-5 text-base sm:p-6', ancha ? 'sm:max-w-4xl' : 'sm:max-w-lg')}>
         <DialogHeader>
           <DialogTitle>{titulo}</DialogTitle>
-          <DialogDescription className={cn(!descripcion && 'sr-only')} asChild><div>{descripcion ?? titulo}</div></DialogDescription>
+          <DialogDescription className={cn('text-base', !descripcion && 'sr-only')} asChild><div>{descripcion ?? titulo}</div></DialogDescription>
         </DialogHeader>
         {children}
       </DialogContent>
@@ -92,14 +94,14 @@ export function Editor<R = unknown>({ titulo, descripcion, campos, inicial = {},
 
   return (
     <Ventana titulo={titulo} descripcion={descripcion} alCerrar={alCerrar}>
-      <form onSubmit={(e: FormEvent) => { e.preventDefault(); guardar.mutate() }} className="grid gap-4">
+      <form onSubmit={(e: FormEvent) => { e.preventDefault(); guardar.mutate() }} className="grid min-w-0 gap-4">
         {visibles.map((c) => {
           const opciones = typeof c.opciones === 'function' ? c.opciones(valores) : c.opciones ?? []
           if (c.tipo === 'casilla') {
             return (
               <div key={c.clave}>
-                <Label className="flex items-start gap-2.5 leading-6 font-normal"><Checkbox checked={Boolean(valores[c.clave])} onCheckedChange={(v) => poner(c.clave, v === true)} />{c.etiqueta}</Label>
-                <Detalle error={errores[c.clave]} ayuda={c.ayuda} className="mt-1 pl-8.5" />
+                <Label className="min-h-11 gap-3 text-base font-normal"><Checkbox checked={Boolean(valores[c.clave])} onCheckedChange={(v) => poner(c.clave, v === true)} />{c.etiqueta}</Label>
+                <Detalle error={errores[c.clave]} ayuda={c.ayuda} className="pl-9" />
               </div>
             )
           }
@@ -107,14 +109,14 @@ export function Editor<R = unknown>({ titulo, descripcion, campos, inicial = {},
             const elegidos = valores[c.clave] as (string | number)[]
             return (
               <fieldset key={c.clave} className="grid gap-1.5">
-                <legend className="mb-1.5 text-sm font-medium">{c.etiqueta}</legend>
-                <div className="grid max-h-52 gap-2 overflow-y-auto rounded-lg border p-3">
+                <legend className="mb-1.5 text-sm leading-snug font-semibold">{c.etiqueta}</legend>
+                <div className="max-h-56 overflow-y-auto border-2 border-input px-3">
                   {opciones.map((o) => (
-                    <Label key={o.valor} className="flex items-start gap-2.5 leading-6 font-normal">
+                    <Label key={o.valor} className="min-h-11 gap-3 py-1.5 text-base font-normal not-first:border-t">
                       <Checkbox checked={elegidos.includes(o.valor)} onCheckedChange={(v) => poner(c.clave, v === true ? [...elegidos, o.valor] : elegidos.filter((x) => x !== o.valor))} />{o.texto}
                     </Label>
                   ))}
-                  {!opciones.length && <p className="text-sm text-muted-foreground">No hay opciones disponibles.</p>}
+                  {!opciones.length && <p className="py-2.5 text-muted-foreground">No hay opciones disponibles.</p>}
                 </div>
                 <Detalle error={errores[c.clave]} ayuda={c.ayuda} />
               </fieldset>
@@ -134,10 +136,10 @@ export function Editor<R = unknown>({ titulo, descripcion, campos, inicial = {},
             </Campo>
           )
         })}
-        {sueltos.length > 0 && <p role="alert" className="rounded-lg bg-peligro-suave p-3 text-sm text-destructive">{sueltos.map(([, m]) => m).join(' ')}</p>}
-        <DialogFooter>
+        {sueltos.length > 0 && <p role="alert" className="flex items-start gap-2 bg-aviso-suave p-3 font-semibold text-aviso"><CircleAlert className="mt-0.5 size-5 shrink-0" aria-hidden />{sueltos.map(([, m]) => m).join(' ')}</p>}
+        <DialogFooter className="mx-0 mb-0 gap-2.5 bg-transparent p-0 pt-4">
           <Button type="button" variant="outline" onClick={alCerrar}>Cancelar</Button>
-          <Button type="submit" disabled={guardar.isPending}>{guardar.isPending ? <Girando /> : <Save />} {boton}</Button>
+          <Button type="submit" disabled={guardar.isPending}>{guardar.isPending && <Girando />} {boton}</Button>
         </DialogFooter>
       </form>
     </Ventana>

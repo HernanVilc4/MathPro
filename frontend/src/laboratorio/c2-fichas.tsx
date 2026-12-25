@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button'
 import { num } from '@/lib/formato'
 import { Balanza, Baldosas } from '@/visuales/objetos'
 import { Campo, vale } from './c1-campo'
-import { Dato, Mesa, Opciones } from './controles'
+import { Dato, Mesa, Nota, Opciones } from './controles'
 import { simulador, type PropsVista } from './tipos'
 
 /** [[2, 'x'], [-3, '']] → «2x − 3» */
@@ -57,37 +57,37 @@ function VistaBaldosas({ estado: e, cambiar }: PropsVista<EstadoBaldosas>) {
   }))
   return (
     <Mesa dibujo={
-      <div className="grid w-full gap-4 p-1 sm:grid-cols-2">
+      <div className="grid w-full gap-4 sm:grid-cols-2">
         {([0, 1] as const).map((signo) => (
-          <div key={signo} className="grid min-h-28 content-start gap-2 rounded-lg border border-dashed p-2">
-            <p className="text-center text-sm font-medium">{signo ? 'Fichas negativas (−)' : 'Fichas positivas (+)'}</p>
+          <div key={signo} className="grid min-h-28 content-start gap-3 border-2 border-dashed p-3">
+            <p className="text-center font-bold">{signo ? 'Fichas negativas (−)' : 'Fichas positivas (+)'}</p>
             <div role="img" aria-label={CLASES.map((c) => `${e[c.clase][signo]} fichas ${signo ? 'negativas' : 'positivas'} de ${c.nombre}`).join(', ')}>
               <Baldosas x2={signo ? -e.x2[1] : e.x2[0]} x={signo ? -e.x[1] : e.x[0]} u={signo ? -e.u[1] : e.u[0]} />
             </div>
           </div>
         ))}
-        <div className="sm:col-span-2" aria-live="polite"><Dato etiqueta={hayPares ? 'Expresión con pares opuestos por cancelar' : 'Expresión reducida'}>{completa}</Dato></div>
+        <div className="sm:col-span-2" aria-live="polite"><Dato principal etiqueta={hayPares ? 'Expresión con pares opuestos por cancelar' : 'Expresión reducida'}>{completa}</Dato></div>
       </div>
     }>
       {CLASES.map(({ clase, nombre }) => (
         <fieldset key={clase} className="grid gap-1.5">
-          <legend className="mb-1.5 text-sm">Fichas de {nombre}</legend>
+          <legend className="mb-1.5 text-[1.05rem] font-bold">Fichas de {nombre}</legend>
           <div className="flex flex-wrap gap-1.5">
             {([0, 1] as const).map((signo) => {
               const ficha = `${signo ? '−' : '+'}${nombre}`
               return (
-                <div key={signo} className="flex items-center rounded-lg border">
-                  <Button variant="ghost" size="icon-lg" aria-label={`Quitar una ficha ${ficha}`} disabled={!e[clase][signo]} onClick={() => mover(clase, signo, -1)}><Minus /></Button>
-                  <span className="min-w-12 text-center font-heading text-sm tabular-nums">{e[clase][signo]} de {ficha}</span>
-                  <Button variant="ghost" size="icon-lg" aria-label={`Agregar una ficha ${ficha}`} disabled={e[clase][signo] >= MAXIMO} onClick={() => mover(clase, signo, 1)}><Plus /></Button>
+                <div key={signo} className="flex items-center border-2 border-input">
+                  <Button variant="ghost" size="icon" aria-label={`Quitar una ficha ${ficha}`} disabled={!e[clase][signo]} onClick={() => mover(clase, signo, -1)}><Minus /></Button>
+                  <span className="min-w-16 px-1 text-center text-[0.95rem] font-bold tabular-nums">{e[clase][signo]} de {ficha}</span>
+                  <Button variant="ghost" size="icon" aria-label={`Agregar una ficha ${ficha}`} disabled={e[clase][signo] >= MAXIMO} onClick={() => mover(clase, signo, 1)}><Plus /></Button>
                 </div>
               )
             })}
-            <Button variant="secondary" size="lg" disabled={!e[clase][0] || !e[clase][1]} onClick={() => cancelar(clase)}><Scissors /> Cancelar un par de {nombre}</Button>
+            <Button variant="secondary" disabled={!e[clase][0] || !e[clase][1]} onClick={() => cancelar(clase)}><Scissors /> Cancelar un par de {nombre}</Button>
           </div>
         </fieldset>
       ))}
-      <Button variant="outline" size="lg" className="w-fit" onClick={() => cambiar({ x2: [0, 0], x: [0, 0], u: [0, 0], canceladas: SIN_CANCELAR })}><Eraser /> Limpiar la mesa</Button>
+      <Button variant="outline" className="w-fit" onClick={() => cambiar({ x2: [0, 0], x: [0, 0], u: [0, 0], canceladas: SIN_CANCELAR })}><Eraser /> Limpiar la mesa</Button>
       <Campo etiqueta="Expresión reducida que obtienes" valor={e.respuesta} ejemplo="3x^2 - x + 5" alCambiar={(respuesta) => cambiar({ respuesta })} />
     </Mesa>
   )
@@ -172,10 +172,10 @@ function VistaBalanza({ estado: e, cambiar }: PropsVista<EstadoBalanza>) {
           <Balanza izq={e.izq} der={e.der} inclinacion={Math.max(-9, Math.min(9, d * 1.5))} />
         </div>
         <div aria-live="polite" className="grid justify-items-center gap-1 text-center">
-          <p className="font-heading text-xl font-medium tabular-nums">{miembro(e.izq)} {d === 0 ? '=' : d < 0 ? '>' : '<'} {miembro(e.der)}</p>
-          <p className={d === 0 ? 'text-sm text-exito' : 'text-sm text-aviso'}>
+          <p className="font-heading text-[2.1rem] leading-tight font-black tabular-nums [font-stretch:125%] @min-[54rem]:text-5xl">{miembro(e.izq)} {d === 0 ? '=' : d < 0 ? '>' : '<'} {miembro(e.der)}</p>
+          <Nota>
             {d !== 0 ? `Se inclinó: pesa más la ${d < 0 ? 'izquierda' : 'derecha'}. Haz la misma operación en el otro lado.` : resuelta(e) ? 'En equilibrio y con una sola x: ya conoces su valor.' : 'En equilibrio: la igualdad se mantiene.'}
-          </p>
+          </Nota>
         </div>
       </div>
     }>
@@ -188,10 +188,10 @@ function VistaBalanza({ estado: e, cambiar }: PropsVista<EstadoBalanza>) {
         etiqueta="Hago la operación en" valor={e.lado} alCambiar={(lado) => cambiar({ lado })}
         opciones={[{ valor: 'ambos', texto: 'Ambos lados' }, { valor: 'izq', texto: 'Izquierda' }, { valor: 'der', texto: 'Derecha' }]}
       />
-      <div className="grid grid-cols-2 gap-1.5" role="group" aria-label="Operaciones">
+      <div className="grid grid-cols-2 gap-2" role="group" aria-label="Operaciones">
         {OPERACIONES.map((o) => (
           <Button
-            key={o.texto} variant="secondary" size="lg" disabled={!elegidos.every((l) => o.posible(e[l]))}
+            key={o.texto} variant="outline" disabled={!elegidos.every((l) => o.posible(e[l]))}
             onClick={() => cambiar((s) => ({
               ...Object.fromEntries(elegidos.map((l) => [l, o.aplicar(s[l])])), historial: [...s.historial, `${o.texto} ${EN[e.lado]}`],
             }))}
@@ -202,8 +202,8 @@ function VistaBalanza({ estado: e, cambiar }: PropsVista<EstadoBalanza>) {
       </div>
       <Campo etiqueta="Valor de x" valor={e.respuesta} ejemplo="7" alCambiar={(respuesta) => cambiar({ respuesta })} />
       {e.historial.length > 0 && (
-        <div className="text-sm">
-          <p className="font-medium">Pasos realizados</p>
+        <div>
+          <p className="font-bold">Pasos realizados</p>
           <ol className="max-h-32 list-decimal overflow-y-auto pl-5">{e.historial.map((h, i) => <li key={i}>{h}</li>)}</ol>
         </div>
       )}

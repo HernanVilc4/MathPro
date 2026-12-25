@@ -1,8 +1,8 @@
-import { MessageCircleQuestion, SendHorizontal } from 'lucide-react'
+import { ArrowLeft, ArrowRight, MessageCircleQuestion } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 
 import { Button } from '@/components/ui/button'
-import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet'
+import { Sheet, SheetClose, SheetContent, SheetDescription, SheetTitle, SheetTrigger } from '@/components/ui/sheet'
 import { Textarea } from '@/components/ui/textarea'
 import { api } from '@/lib/api'
 import { useAccion, useDatos } from '@/lib/datos'
@@ -42,29 +42,30 @@ function Chat({ desempeno, ejercicio }: { desempeno: Desempeno; ejercicio?: numb
   const mensajes = [...data.mensajes.flatMap((m): Mensaje[] => [{ mio: true, texto: m.pregunta }, { mio: false, texto: m.respuesta, modo: m.modo }]), ...nuevos]
   return (
     <>
-      <div className="grid flex-1 content-start gap-3 overflow-y-auto px-4" aria-live="polite">
-        {!mensajes.length && <p className="rounded-lg bg-muted p-3 text-sm">Pregúntame sobre {desempeno.nombre.toLowerCase()}. Te doy pistas y explico pasos; no resuelvo el ejercicio por ti.</p>}
+      <div tabIndex={0} role="group" aria-label="Conversación" className="grid flex-1 content-start gap-3.5 overflow-y-auto px-5 py-4.5 text-base focus-visible:-outline-offset-3" aria-live="polite">
+        <p className="text-[0.95rem] text-muted-foreground">{!mensajes.length && `Pregúntame sobre ${desempeno.nombre.toLowerCase()}. `}Te doy pistas y explico pasos. No resuelvo el ejercicio por ti.</p>
         {mensajes.map((m, i) => (
-          <div key={i} className={cn('max-w-[88%] rounded-xl px-3.5 py-2.5 text-sm', m.mio ? 'justify-self-end bg-primary text-primary-foreground' : 'justify-self-start bg-muted')}>
+          <div key={i} className={cn('max-w-[88%] min-w-0 px-4 py-3 break-words', m.mio ? 'justify-self-end bg-petroleo text-white' : 'justify-self-start border bg-card')}>
             {m.mio ? m.texto : <Texto>{m.texto}</Texto>}
-            {!m.mio && <p className="mt-2 text-xs text-muted-foreground">{m.modo === 'ia' ? 'Respuesta con inteligencia artificial: puede equivocarse' : 'Respuesta guiada, sin IA'}{m.aviso && ` · ${m.aviso}`}</p>}
+            {!m.mio && <p className="mt-2 text-[0.8rem] leading-4.5 text-muted-foreground">{m.modo === 'ia' ? 'Respuesta con inteligencia artificial: puede equivocarse' : 'Respuesta guiada, sin IA'}{m.aviso && ` · ${m.aviso}`}</p>}
           </div>
         ))}
-        {preguntar.isPending && <p className="flex items-center gap-2 text-sm text-muted-foreground"><Girando /> Pensando…</p>}
+        {preguntar.isPending && <p className="flex items-center gap-2 text-muted-foreground"><Girando /> Pensando…</p>}
         <div ref={fin} />
       </div>
-      <div className="grid gap-3 border-t p-4">
-        <div className="flex flex-wrap gap-1.5">
+      <div className="grid gap-3 border-t-3 border-foreground px-5 pt-3.5 pb-5">
+        <div className="flex flex-wrap gap-2">
           {data.sugerencias.map((s) => <Button key={s} size="sm" variant="outline" disabled={preguntar.isPending} onClick={() => enviar(s)}>{s}</Button>)}
         </div>
-        <form onSubmit={(e) => { e.preventDefault(); enviar(texto) }} className="flex items-end gap-2">
+        <form onSubmit={(e) => { e.preventDefault(); enviar(texto) }} className="flex gap-2">
           <Textarea
-            aria-label="Tu pregunta" placeholder="Escribe tu duda" maxLength={500} rows={2} value={texto} onChange={(e) => setTexto(e.target.value)}
+            className="max-h-32 min-h-13 resize-none py-3"
+            aria-label="Tu pregunta" placeholder="Escribe tu duda" maxLength={500} rows={1} value={texto} onChange={(e) => setTexto(e.target.value)}
             onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); enviar(texto) } }}
           />
-          <Button type="submit" size="icon" aria-label="Enviar" disabled={!texto.trim() || preguntar.isPending}><SendHorizontal /></Button>
+          <Button type="submit" size="icon" className="h-auto w-13" aria-label="Enviar" disabled={!texto.trim() || preguntar.isPending}><ArrowRight /></Button>
         </form>
-        <p className="text-xs text-muted-foreground">No escribas datos personales. La conversación se guarda para que puedas retomarla.</p>
+        <p className="text-[0.8rem] leading-4.5 text-muted-foreground">No escribas datos personales. La conversación se guarda para que puedas retomarla.</p>
       </div>
     </>
   )
@@ -76,11 +77,14 @@ export function Tutor({ desempeno, ejercicio }: { desempeno: Desempeno; ejercici
   return (
     <Sheet>
       <SheetTrigger asChild><Button variant="outline"><MessageCircleQuestion /> Preguntar al tutor</Button></SheetTrigger>
-      <SheetContent className="flex w-full flex-col gap-3 sm:max-w-md">
-        <SheetHeader>
-          <SheetTitle>Tutor de matemática</SheetTitle>
-          <SheetDescription>{desempeno.codigo} · {desempeno.nombre}</SheetDescription>
-        </SheetHeader>
+      <SheetContent showCloseButton={false} className="gap-0 bg-background text-base data-[side=right]:w-full data-[side=right]:border-l-0 data-[side=right]:sm:max-w-md">
+        <div className="flex items-center gap-2 bg-petroleo px-5 pt-7 pb-3.5 text-white sm:pt-3.5">
+          <SheetClose asChild><Button variant="ghost" size="icon" aria-label="Cerrar el tutor" className="-ml-2.5 hover:bg-white/10 hover:text-white focus-visible:outline-maiz dark:hover:bg-white/10"><ArrowLeft className="size-6.5" /></Button></SheetClose>
+          <div className="min-w-0">
+            <SheetTitle className="text-2xl leading-7.5 font-black tracking-tight text-white">Tutor</SheetTitle>
+            <SheetDescription className="text-white">{desempeno.codigo} {desempeno.nombre}</SheetDescription>
+          </div>
+        </div>
         <Chat key={`${desempeno.codigo}-${ejercicio}`} desempeno={desempeno} ejercicio={ejercicio} />
       </SheetContent>
     </Sheet>

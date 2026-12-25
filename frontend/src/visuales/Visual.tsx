@@ -33,7 +33,7 @@ export const Visual = memo(function Visual({ datos, className, titulo }: { datos
     <figure className={cn('grid justify-items-center gap-2', className)}>
       <div
         className={cn('w-full', esTabla ? 'overflow-x-auto' : 'max-w-sm')}
-        {...(esTabla ? {} : { role: 'img', 'aria-label': datos.alt ?? titulo ?? 'Representación gráfica del enunciado' })}
+        {...(esTabla ? { role: 'group', tabIndex: 0, 'aria-label': datos.titulo || titulo || 'Tabla de valores' } : { role: 'img', 'aria-label': datos.alt ?? titulo ?? 'Representación gráfica del enunciado' })}
       >
         {dibujar(datos)}
       </div>

@@ -31,12 +31,25 @@ const Toaster = ({ ...props }: ToasterProps) => {
           "--normal-bg": "var(--popover)",
           "--normal-text": "var(--popover-foreground)",
           "--normal-border": "var(--border)",
-          "--border-radius": "var(--radius)",
+          "--border-radius": "0",
+          "--success-bg": "var(--exito-suave)",
+          "--success-border": "var(--exito)",
+          "--success-text": "var(--exito)",
+          "--error-bg": "var(--aviso-suave)",
+          "--error-border": "var(--aviso)",
+          "--error-text": "var(--aviso)",
+          "--warning-bg": "var(--aviso-suave)",
+          "--warning-border": "var(--aviso)",
+          "--warning-text": "var(--aviso)",
+          "--info-bg": "var(--card)",
+          "--info-border": "var(--foreground)",
+          "--info-text": "var(--foreground)",
         } as React.CSSProperties
       }
       toastOptions={{
+        closeButtonAriaLabel: "Cerrar aviso",
         classNames: {
-          toast: "cn-toast",
+          toast: "shadow-none! border-2! font-sans! text-[0.95rem]! font-semibold!",
         },
       }}
       {...props}

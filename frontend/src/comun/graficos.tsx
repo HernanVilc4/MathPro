@@ -6,7 +6,7 @@ import {
 } from 'recharts'
 
 import { Button } from '@/components/ui/button'
-import { fecha, num } from '@/lib/formato'
+import { fecha, num, porc } from '@/lib/formato'
 import { cn } from '@/lib/utils'
 import { Panel } from './bloques'
 
@@ -64,7 +64,7 @@ export function Grafico({ titulo, descripcion, tabla, children, alto = 280, clas
   return (
     <Panel
       titulo={titulo} descripcion={descripcion} className={className}
-      accion={!vacio && <Button variant="ghost" size="sm" aria-pressed={verTabla} onClick={() => setVerTabla(!verTabla)}><Table2 /> {verTabla ? 'Ver gráfico' : 'Ver tabla'}</Button>}
+      accion={!vacio && <Button variant="ghost" size="sm" className="-mx-3" aria-pressed={verTabla} onClick={() => setVerTabla(!verTabla)}><Table2 /> {verTabla ? 'Ver gráfico' : 'Ver tabla'}</Button>}
     >
       {vacio
         ? <p className="grid place-items-center bg-muted p-6 text-center text-sm text-muted-foreground" style={{ minHeight: alto / 2 }}>Aún no hay datos para este gráfico.</p>
@@ -79,7 +79,7 @@ export function TablaSimple({ columnas, filas, className }: { columnas: string[]
   return (
     <div className={cn('max-h-96 overflow-auto', className)} tabIndex={0} role="region" aria-label="Tabla de datos">
       <table className="w-full text-sm">
-        <thead className="sticky top-0 bg-card text-left text-muted-foreground"><tr>{columnas.map((c) => <th key={c} scope="col" className="px-2 py-2 font-medium">{c}</th>)}</tr></thead>
+        <thead className="sticky top-0 bg-card text-left in-data-[rol=estudiante]:bg-background shadow-[inset_0_-2px_0_var(--foreground)]"><tr>{columnas.map((c) => <th key={c} scope="col" className="px-2 py-2 font-bold">{c}</th>)}</tr></thead>
         <tbody>{filas.map((f, i) => <tr key={i} className="border-t">{f.map((c, j) => <td key={j} className="px-2 py-2 tabular-nums">{c}</td>)}</tr>)}</tbody>
       </table>
     </div>
@@ -138,6 +138,20 @@ export function Semanal({ datos, campo, nombre, unidad, maximo }: { datos: Fila[
         <Area dataKey={campo} name={nombre} stroke="var(--serie-pos)" fill="var(--serie-pos)" fillOpacity={0.1} strokeWidth={2} />
       </AreaChart>
     )
+}
+
+/** Pocas semanas, con el porcentaje escrito sobre cada barra. */
+export function BarrasSemana({ datos, campo, nombre }: { datos: Fila[]; campo: string; nombre: string }) {
+  return (
+    <BarChart data={datos} margin={{ top: 28, right: 0, left: 0, bottom: 0 }} barCategoryGap={7}>
+      <XAxis dataKey="semana" axisLine={false} tickLine={false} interval={0} tick={{ fill: 'var(--foreground)', fontSize: 15 }} tickFormatter={(v: string) => fecha(v)} />
+      <YAxis hide domain={[0, 'dataMax']} />
+      <Tooltip cursor={{ fill: 'var(--muted)', opacity: 0.6 }} content={<Globo unidad="%" titulo={(f) => `Semana del ${fecha(String(f.semana))}`} />} />
+      <Bar dataKey={campo} name={nombre} fill="var(--ring)" maxBarSize={84} minPointSize={2}>
+        <LabelList dataKey={campo} position="top" offset={8} fontSize={17} fontWeight={700} fill="var(--foreground)" formatter={(v: unknown) => porc(v as number)} />
+      </Bar>
+    </BarChart>
+  )
 }
 
 export function Dispersion({ datos, x, y, series }: {

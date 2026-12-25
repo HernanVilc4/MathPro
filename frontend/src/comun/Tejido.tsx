@@ -7,26 +7,28 @@ import { ANCHO, celdas, filasTejidas } from './telares'
 
 const TEJER = 'animate-[tejer_1.4s_steps(12)]'
 
-/** Celdas de cada figura de la banda, por fila y de arriba abajo: dos rombos escalonados de 5 columnas. */
+/** Celdas de cada figura de la banda, por fila y de arriba abajo: rombos escalonados de 5 columnas. */
 const ROMBO = [[2], [1, 2, 3], [0, 1, 3, 4], [1, 2, 3], [2]]
-const FIGURA = [...ROMBO, ...ROMBO]
 const PASO = 19.5
 const C = 3.5
 
-/** La ruta como una tela: cada tema completado es una figura tejida y los demás son hilos por tejer. */
-export function Banda({ pasos, actual }: { pasos: { codigo: string; estado: string }[]; actual?: string }) {
+/** La ruta como una tela: cada tema completado es una figura tejida y los demás son hilos por tejer. `rombos`: alto de la figura. */
+export function Banda({ pasos, actual, rombos = 2, className }: { pasos: { codigo: string; estado: string }[]; actual?: string; rombos?: number; className?: string }) {
+  const figura = Array.from({ length: rombos }, () => ROMBO).flat()
+  const alto = 7 + figura.length * C
+  const ultimo = figura.length - ROMBO.length
   const temas = pasos.length || 20
   const hechos = pasos.filter((p) => p.estado === 'completado').length
   return (
-    <svg viewBox={`0 0 ${temas * PASO} 42`} role="img" aria-label={`${temas} temas: ${hechos} completados`} className="block w-full">
+    <svg viewBox={`0 0 ${temas * PASO} ${alto}`} role="img" aria-label={`${temas} temas: ${hechos} completados`} className={cn('block w-full', className)}>
       {Array.from({ length: temas }, (_, i) => {
         const x = 1 + i * PASO
         const hecho = pasos[i]?.estado === 'completado'
-        const aqui = !hecho && pasos[i]?.codigo === actual
-        const filas = FIGURA.map((f, y) => ({ f, y })).filter(({ y }) => hecho || (aqui && y > 4))
+        const aqui = !hecho && actual !== undefined && pasos[i]?.codigo === actual
+        const filas = figura.map((f, y) => ({ f, y })).filter(({ y }) => hecho || (aqui && y >= ultimo))
         return (
           <g key={i}>
-            {!hecho && <path d={[1.75, 8.75, 15.75].map((h) => `M${x + h} 0V${aqui ? 20.5 : 38}`).join('')} stroke="currentColor" strokeOpacity=".5" strokeWidth=".9" />}
+            {!hecho && <path d={[1.75, 8.75, 15.75].map((h) => `M${x + h} 0V${aqui ? 3 + ultimo * C : alto - 4}`).join('')} stroke="currentColor" strokeOpacity=".5" strokeWidth=".9" />}
             {filas.length > 0 && (
               <path className={`${TEJER} ${hecho ? 'fill-primary' : 'fill-cochinilla dark:fill-[#ff9dbf]'}`} shapeRendering="crispEdges" d={filas.flatMap(({ f, y }) => f.map((c) => `M${x + c * C} ${3 + y * C}h${C}v${C}h-${C}z`)).join('')} />
             )}

@@ -15,7 +15,7 @@ export function Campo({ etiqueta, valor, alCambiar }: { etiqueta: string; valor:
   const id = useId()
   return (
     <div className="grid gap-1.5">
-      <label htmlFor={id} className="text-sm">{etiqueta}</label>
+      <label htmlFor={id} className="text-[1.05rem] leading-6 font-bold">{etiqueta}</label>
       <Input id={id} value={valor} onChange={(e) => alCambiar(e.target.value)} inputMode="text" autoComplete="off" maxLength={12} className="max-w-44" />
     </div>
   )
@@ -82,7 +82,7 @@ export function Lienzo({ ancho, alto, kx = 30, ky = 30, rejillaY = 1, paso = 1, 
           onKeyDown={teclear(i)}
         >
           <circle cx={px(x)} cy={py(y)} r="24" fill="transparent" />
-          <circle cx={px(x)} cy={py(y)} r="13" fill="none" stroke="var(--ring)" strokeWidth="3" className="opacity-0 group-focus-visible:opacity-100" />
+          <circle cx={px(x)} cy={py(y)} r="13" fill="none" stroke="currentColor" strokeWidth="3" className="opacity-0 group-focus-visible:opacity-100" />
           <circle cx={px(x)} cy={py(y)} r="8" fill="var(--primary)" stroke="var(--card)" strokeWidth="2.5" />
           {!soloY && <text x={px(x)} y={py(y) - 13} textAnchor="middle" fontSize="14" fontWeight="600" stroke="var(--card)" strokeWidth="3.5" paintOrder="stroke">{nombres[i]}</text>}
         </g>

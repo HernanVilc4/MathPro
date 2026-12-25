@@ -2,7 +2,7 @@ import {
   Award, BookOpen, ChartColumn, ClipboardCheck, Compass, FlaskConical, House, Layers, Map as Mapa, Pencil, RotateCcw, UserRound,
 } from 'lucide-react'
 import { lazy, type ReactNode } from 'react'
-import { Link, Navigate, Route, Routes, useLocation } from 'react-router'
+import { Link, Navigate, Route, Routes, useLocation, useMatch } from 'react-router'
 
 import { Button } from '@/components/ui/button'
 import { Avatar } from '@/comun/Avatar'
@@ -61,12 +61,13 @@ export default function Espacio() {
 
   // El examen lleva su propio contador de tiempo: aquí no debe montarse otro.
   if (seccion === 'rendir') {
-    return <Routes><Route path="/rendir/:id" element={<Rendir />} /></Routes>
+    return <Routes><Route path="/rendir/:id" element={<Rendir enMarco={(pagina) => <Paginas inicio={inicio} seccion={seccion}>{pagina}</Paginas>} />} /></Routes>
   }
   return <Paginas inicio={inicio} seccion={seccion} />
 }
 
-function Paginas({ inicio, seccion }: { inicio: DatosInicio; seccion: string }) {
+/** `children`: una página ya resuelta; sin él, elige la página según la dirección. */
+function Paginas({ inicio, seccion, children }: { inicio: DatosInicio; seccion: string; children?: ReactNode }) {
   const tiempo = <Tiempo {...useTiempoActivo(CONTEXTOS[seccion] ?? 'otro', inicio.minutos_hoy)} meta={inicio.meta_diaria} />
   const enlaces: Enlace[] = [
     { a: '/', texto: 'Inicio', icono: House, corto: 'Inicio' },
@@ -84,10 +85,10 @@ function Paginas({ inicio, seccion }: { inicio: DatosInicio; seccion: string }) 
   const con = (pagina: ReactNode) => <Puerta inicio={inicio}>{pagina}</Puerta>
   return (
     <Marco
-      enlaces={enlaces} saludo={!seccion} tiempo={tiempo}
+      enlaces={enlaces} saludo={!seccion} solo={useMatch('/practicas/:id') !== null} tiempo={tiempo}
       cabecera={<>{tiempo}<Link to="/perfil" aria-label="Mi perfil"><Avatar avatar={inicio.avatar} /></Link></>}
     >
-      <Routes>
+      {children ?? <Routes>
         <Route index element={<Inicio datos={inicio} />} />
         <Route path="ruta" element={con(<Ruta />)} />
         <Route path="competencias" element={con(<Competencias />)} />
@@ -102,7 +103,7 @@ function Paginas({ inicio, seccion }: { inicio: DatosInicio; seccion: string }) 
         <Route path="progreso" element={<Progreso />} />
         <Route path="perfil" element={<Perfil />} />
         <Route path="*" element={<Navigate to="/" replace />} />
-      </Routes>
+      </Routes>}
     </Marco>
   )
 }

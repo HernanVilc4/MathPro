@@ -1,50 +1,76 @@
-import { Check } from 'lucide-react'
-import { Link, useParams } from 'react-router'
+import { ArrowRight } from 'lucide-react'
+import { Link, useParams, useSearchParams } from 'react-router'
 
-import { Volver, Encabezado } from '@/comun/bloques'
-import { CODIGOS, CodigoDesempeno, COMPETENCIAS, IconoCompetencia, competenciaDe } from '@/comun/competencias'
-import { Vacio } from '@/comun/estados'
+import { Button } from '@/components/ui/button'
+import { BOTON_PORTADA, Encabezado, Toca, Volver } from '@/comun/bloques'
+import { CODIGOS, CodigoDesempeno, COMPETENCIAS, competenciaDe } from '@/comun/competencias'
+import { ErrorCarga, Vacio } from '@/comun/estados'
+import { Tejido } from '@/comun/Tejido'
 import { Simular } from '@/laboratorio/MarcoSimulador'
 import { CATALOGO } from '@/laboratorio/catalogo'
+import { Opciones } from '@/laboratorio/controles'
 import { useDatos } from '@/lib/datos'
+import type { CodigoC } from '@/lib/tipos'
+import type { Inicio } from './datos'
+
+function Catalogo() {
+  const [parametros, setParametros] = useSearchParams()
+  const { data: hechos, error, refetch } = useDatos<Record<string, string[]>>('/mi/laboratorio')
+  const { data: inicio } = useDatos<Inicio>('/mi/inicio')
+  const hoy = CATALOGO.find((s) => s.desempeno === inicio?.siguiente?.desempeno.codigo)
+  const elegida = CODIGOS.find((c) => c === parametros.get('competencia')) ?? (hoy ? competenciaDe(hoy.desempeno) : 'C1')
+  return (
+    <>
+      <Encabezado titulo="Laboratorio">Mueve, prueba y comprueba. Cada simulador tiene tres actividades.</Encabezado>
+      {hoy && (
+        <Toca sobre="Va con tu tema de hoy" titulo={hoy.titulo} detalle={hoy.resumen}>
+          <Button asChild size="lg" className={BOTON_PORTADA}><Link to={`/laboratorio/${hoy.id}`}>Entrar <ArrowRight /></Link></Button>
+        </Toca>
+      )}
+      {error && <ErrorCarga error={error} reintentar={refetch} />}
+      <Opciones
+        etiqueta="Competencia" sinTitulo className="mt-6 mb-4.5" valor={elegida}
+        opciones={CODIGOS.map((c) => ({ valor: c, texto: COMPETENCIAS[c].nombre, corto: c, color: COMPETENCIAS[c].color }))}
+        alCambiar={(competencia: CodigoC) => setParametros({ competencia }, { replace: true })}
+      />
+      <h2 className="sr-only">Simuladores de {COMPETENCIAS[elegida].nombre}</h2>
+      <ul className="grid grid-cols-[repeat(auto-fit,minmax(min(9.4rem,100%),1fr))] gap-3.5 lg:grid-cols-[repeat(auto-fit,minmax(12.5rem,1fr))] lg:gap-5">
+        {CATALOGO.filter((s) => competenciaDe(s.desempeno) === elegida).map((s) => {
+          const n = hechos && (hechos[s.id]?.length ?? 0)
+          return (
+            <li key={s.id}>
+              <Link to={`/laboratorio/${s.id}`} className="group flex h-full flex-col border-2 bg-card" style={{ borderColor: COMPETENCIAS[elegida].color }}>
+                <Tejido codigo={elegida} valor={n === undefined ? null : (100 * n) / 3} />
+                <span className="grid gap-1 px-3.5 pt-3 pb-3.5">
+                  <strong className="min-w-0 text-lg leading-5.5 break-words hyphens-auto group-hover:underline [hyphenate-limit-chars:14]">{s.titulo}</strong>
+                  <span className="text-[0.95rem] leading-5.5">{s.resumen}</span>
+                  <span className="flex flex-wrap items-center justify-between gap-x-3 text-sm font-bold">
+                    {n !== undefined && <span>{n >= 3 ? `Completo: ${n} de 3` : `${n} de 3 actividades`}</span>}
+                    <CodigoDesempeno codigo={s.desempeno} />
+                  </span>
+                </span>
+              </Link>
+            </li>
+          )
+        })}
+      </ul>
+    </>
+  )
+}
 
 export default function Laboratorio() {
   const { id } = useParams()
-  const { data: hechos = {} } = useDatos<Record<string, string[]>>('/mi/laboratorio')
+  if (!id) return <Catalogo />
   const elegido = CATALOGO.find((s) => s.id === id)
-  if (id && !elegido) return <Vacio titulo="Ese simulador no existe"><Link to="/laboratorio" className="text-primary underline">Ver todos los simuladores</Link></Vacio>
-  if (elegido) {
-    return (
-      <>
-        <Volver a="/laboratorio">Laboratorio</Volver>
-        <Encabezado titulo={elegido.titulo}><p className="flex items-center gap-2"><CodigoDesempeno codigo={elegido.desempeno} />{elegido.resumen}</p></Encabezado>
-        <Simular id={elegido.id} />
-      </>
-    )
-  }
+  if (!elegido) return <Vacio titulo="Ese simulador no existe"><Link to="/laboratorio" className="text-primary underline">Ver todos los simuladores</Link></Vacio>
   return (
     <>
-      <Encabezado titulo="Laboratorio matemático">Manipula, observa y comprueba. Cada simulador tiene tres actividades guiadas.</Encabezado>
-      <div className="grid gap-8">
-        {CODIGOS.map((c) => (
-          <section key={c} aria-labelledby={`lab-${c}`}>
-            <h2 id={`lab-${c}`} className="mb-3 flex items-center gap-3 text-lg font-medium"><IconoCompetencia codigo={c} className="size-9" />{COMPETENCIAS[c].nombre}</h2>
-            <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
-              {CATALOGO.filter((s) => competenciaDe(s.desempeno) === c).map((s) => {
-                const n = hechos[s.id]?.length ?? 0
-                return (
-                  <li key={s.id}>
-                    <Link to={`/laboratorio/${s.id}`} className="grid h-full content-between gap-4 rounded-xl border bg-card p-4 transition-shadow hover:shadow-md">
-                      <div><h3 className="font-medium">{s.titulo}</h3><p className="mt-1 text-sm text-muted-foreground">{s.resumen}</p></div>
-                      <p className="flex items-center justify-between text-sm"><CodigoDesempeno codigo={s.desempeno} /><span className="flex items-center gap-1 text-muted-foreground">{n === 3 && <Check className="size-4 text-exito" aria-hidden />}{n} de 3</span></p>
-                    </Link>
-                  </li>
-                )
-              })}
-            </ul>
-          </section>
-        ))}
+      {/* Los nombres largos, como «Proporcionalidad», se parten con guion en el teléfono. */}
+      <div className="hyphens-auto [hyphenate-limit-chars:14]">
+        <Volver a={`/laboratorio?competencia=${competenciaDe(elegido.desempeno)}`}>Laboratorio</Volver>
+        <Encabezado titulo={elegido.titulo}><p><CodigoDesempeno codigo={elegido.desempeno} className="mr-2 align-[-0.15em]" />{elegido.resumen}</p></Encabezado>
       </div>
+      <div className="sangre px-0 max-lg:-mt-6 lg:-mb-10"><Simular id={elegido.id} /></div>
     </>
   )
 }

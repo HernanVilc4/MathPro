@@ -1,4 +1,4 @@
-import { Check, FlaskConical, Lightbulb, RotateCcw } from 'lucide-react'
+import { Check, Lightbulb, RotateCcw } from 'lucide-react'
 import { useEffect, useState } from 'react'
 
 import { Button } from '@/components/ui/button'
@@ -28,11 +28,14 @@ export function Simular({ id }: { id: string }) {
   return cargado ? <Marco key={cargado.id} simulador={cargado} /> : <Cargando filas={1} />
 }
 
+/** «20 %» y «S/ 12» no se parten al final de la línea. */
+const junto = (texto: string) => texto.replace(/(\d) %/g, '$1\u00a0%').replace(/S\/ /g, 'S/\u00a0')
+
 function Marco({ simulador: s }: { simulador: Simulador }) {
   const [estado, setEstado] = useState(s.inicial)
   const [reto, setReto] = useState(0)
   const [aviso, setAviso] = useState<{ bien: boolean; texto: string } | null>(null)
-  const { data: hechos } = useDatos<Record<string, string[]>>('/mi/laboratorio')
+  const { data: hechos, error } = useDatos<Record<string, string[]>>('/mi/laboratorio')
   const logrados = hechos?.[s.id] ?? []
   const registrar = useAccion(
     (n: number) => api.post<{ xp: number; insignias: InsigniaNueva[] }>('/mi/laboratorio', { simulador: s.id, reto: `reto-${n + 1}`, desempeno: s.desempeno }),
@@ -51,44 +54,48 @@ function Marco({ simulador: s }: { simulador: Simulador }) {
     if (bien && !logrados.includes(`reto-${reto + 1}`)) registrar.mutate(reto)
   }
   return (
-    <div className="grid gap-5">
-      <div className="grid gap-2 rounded-xl bg-secondary p-4 text-secondary-foreground">
-        <p className="font-medium">{s.descripcion}</p>
-        <ul className="grid list-disc gap-1 pl-5 text-sm">{s.guia.map((g) => <li key={g}>{g}</li>)}</ul>
+    <div className="@container">
+      <div className="grid [--lado:1.25rem] @min-[54rem]:grid-cols-[minmax(0,1.46fr)_minmax(0,1fr)] @min-[54rem]:grid-rows-[auto_1fr] @min-[54rem]:[--lado:2.5rem]">
+        <s.Vista estado={estado} cambiar={cambiar} />
+        <div className="grid min-w-0 content-start gap-4.5 px-(--lado) pt-4.5 pb-7">
+          <div className="grid gap-2 bg-muted px-4 py-3.5">
+            <p className="text-[1.05rem] leading-6 font-semibold">{junto(s.descripcion)}</p>
+            <ul className="grid list-disc gap-1 pl-5">{s.guia.map((g) => <li key={g}>{junto(g)}</li>)}</ul>
+          </div>
+          <section aria-labelledby={`retos-${s.id}`}>
+            <h3 id={`retos-${s.id}`} className="text-[1.3rem] leading-6.5 font-extrabold">Actividades</h3>
+            {error && <p className="mt-2 font-semibold text-aviso">{error.message}</p>}
+            <ol className="mt-3 grid gap-2">
+              {s.retos.map((r, i) => {
+                const hecho = logrados.includes(`reto-${i + 1}`)
+                return (
+                  <li key={i}>
+                    <button
+                      type="button" aria-pressed={reto === i} onClick={() => { setReto(i); setAviso(null) }}
+                      className={cn('grid w-full grid-cols-[1.6rem_minmax(0,1fr)] gap-2.5 border-3 border-transparent bg-card px-3 py-2.5 text-left', reto === i ? 'border-foreground' : 'hover:border-border')}
+                    >
+                      <strong className="text-lg leading-6">{i + 1}</strong>
+                      <span>
+                        {junto(r.texto)}
+                        {hechos && <strong className={cn('mt-0.5 flex items-center gap-1.5 text-[0.95rem]', hecho && 'text-exito')}>{hecho && <Check className="size-4.5" aria-hidden />}{hecho ? 'Lograda' : 'Por lograr'}</strong>}
+                      </span>
+                    </button>
+                  </li>
+                )
+              })}
+            </ol>
+            <div aria-live="polite">
+              {aviso && (
+                <p className={cn('mt-3 flex items-start gap-2 px-3.5 py-3 font-semibold', aviso.bien ? 'bg-exito-suave text-exito' : 'bg-aviso-suave text-aviso')}>
+                  {aviso.bien ? <Check className="mt-0.5 size-5 shrink-0" aria-hidden /> : <Lightbulb className="mt-0.5 size-5 shrink-0" aria-hidden />}{junto(aviso.texto)}
+                </p>
+              )}
+            </div>
+            <Button size="lg" className="mt-3 w-full" onClick={comprobar} disabled={registrar.isPending}><Check /> Comprobar actividad {reto + 1}</Button>
+            <Button variant="outline" className="mt-2 w-full" onClick={() => { setEstado(s.inicial); setAviso(null) }}><RotateCcw /> Reiniciar simulador</Button>
+          </section>
+        </div>
       </div>
-      <s.Vista estado={estado} cambiar={cambiar} />
-      <section aria-labelledby={`retos-${s.id}`} className="grid gap-3 rounded-xl border bg-card p-4">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h3 id={`retos-${s.id}`} className="flex items-center gap-2 font-medium"><FlaskConical className="size-5 text-primary" aria-hidden /> Actividades guiadas</h3>
-          <Button variant="ghost" size="sm" onClick={() => { setEstado(s.inicial); setAviso(null) }}><RotateCcw /> Reiniciar simulador</Button>
-        </div>
-        <ol className="grid gap-2">
-          {s.retos.map((r, i) => {
-            const hecho = logrados.includes(`reto-${i + 1}`)
-            return (
-              <li key={i}>
-                <button
-                  type="button" aria-pressed={reto === i} onClick={() => { setReto(i); setAviso(null) }}
-                  className={cn('flex w-full items-start gap-3 rounded-lg border p-3 text-left ', reto === i && 'border-primary bg-accent')}
-                >
-                  <span className={cn('grid size-6 shrink-0 place-items-center border font-heading text-xs', hecho && 'border-exito bg-exito text-card')}>
-                    {hecho ? <Check className="size-4" aria-label="Completado" /> : i + 1}
-                  </span>
-                  <span>{r.texto}</span>
-                </button>
-              </li>
-            )
-          })}
-        </ol>
-        <div className="flex flex-wrap items-center gap-3" aria-live="polite">
-          <Button onClick={comprobar} disabled={registrar.isPending}><Check /> Comprobar actividad {reto + 1}</Button>
-          {aviso && (
-            <p className={cn('flex items-center gap-2 text-sm font-medium', aviso.bien ? 'text-exito' : 'text-aviso')}>
-              {aviso.bien ? <Check className="size-4" aria-hidden /> : <Lightbulb className="size-4 shrink-0" aria-hidden />}{aviso.texto}
-            </p>
-          )}
-        </div>
-      </section>
     </div>
   )
 }

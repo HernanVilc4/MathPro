@@ -5,7 +5,7 @@ import { ingresar, sesion, type Rol } from './ayuda'
 
 const RUTAS: Record<Rol, string[]> = {
   estudiante: ['/', '/ruta', '/competencias', '/lecciones', '/practicas', '/laboratorio', '/laboratorio/fracciones', '/errores', '/evaluaciones', '/logros', '/progreso', '/perfil'],
-  docente: ['/', '/estudiantes', '/estudiantes/1', '/alertas', '/actividades', '/evaluaciones', '/preguntas', '/preguntas/nueva', '/contenidos', '/investigacion'],
+  docente: ['/', '/estudiantes', '/estudiantes/primero', '/alertas', '/actividades', '/evaluaciones', '/preguntas', '/preguntas/nueva', '/contenidos', '/investigacion'],
   admin: ['/usuarios', '/organizacion', '/desempenos', '/parametros', '/auditoria'],
 }
 
@@ -19,7 +19,10 @@ for (const [rol, rutas] of Object.entries(RUTAS) as [Rol, string[]][]) {
         page.on('console', (m) => m.type() === 'error' && errores.push(m.text()))
         page.on('pageerror', (e) => errores.push(e.message))
         for (const ruta of rutas) {
-          await page.goto(ruta)
+          if (ruta.endsWith('/primero')) {
+            await page.getByRole('main').getByRole('row').getByRole('link').first().click()
+            await expect(page).toHaveURL(/estudiantes\/\d+/)
+          } else await page.goto(ruta)
           await expect(page.getByRole('main').getByRole('heading').first()).toBeVisible()
           await page.waitForLoadState('networkidle')
           const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze()

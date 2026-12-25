@@ -56,7 +56,7 @@ test('diagnóstico, ruta, lección, práctica y examen final', async ({ browser,
   })
 
   await test.step('ruta personalizada con motivos', async () => {
-    await page.getByRole('link', { name: 'Ver mi ruta personalizada' }).click()
+    await page.getByRole('link', { name: 'Ir a mi ruta' }).click()
     await expect(page.getByRole('main').getByText(/C[1-4]\.[1-5]/).first()).toBeVisible()
     for (const c of ['C1.1', 'C2.3', 'C3.5', 'C4.4']) await expect(page.getByRole('main').getByText(c, { exact: true }).first()).toBeAttached()
   })

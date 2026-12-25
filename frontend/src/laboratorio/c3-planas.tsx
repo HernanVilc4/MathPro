@@ -1,7 +1,7 @@
 import { num } from '@/lib/formato'
 import { Tabla } from '@/visuales/objetos'
 import { Campo, Lienzo, cerca, type Punto } from './c3-comun'
-import { Dato, Mesa, Opciones } from './controles'
+import { Cuenta, Dato, Datos, Mesa, Nota, Opciones } from './controles'
 import { simulador } from './tipos'
 
 const LETRAS = ['A', 'B', 'C', 'D', 'E', 'F']
@@ -89,22 +89,24 @@ export const figuras = simulador<{ vertices: Punto[]; respuesta: string }>({
             )}
           </Lienzo>
         }
+        resultado={
+          <div aria-live="polite">
+            {m.valido ? (
+              <Datos>
+                <div className="w-full"><Dato principal etiqueta="Figura">{m.nombre}</Dato></div>
+                <Dato etiqueta="Perímetro">{num(m.perimetro)} m</Dato>
+                <Dato etiqueta="Área">{num(m.area)} m²</Dato>
+              </Datos>
+            ) : (
+              <p className="bg-aviso-suave p-3 font-semibold text-aviso">Los lados se cruzan o hay tres vértices alineados: separa los vértices para formar un polígono.</p>
+            )}
+          </div>
+        }
       >
         <Opciones
           etiqueta="Cantidad de lados" valor={v.length} opciones={[3, 4, 5, 6].map((n) => ({ valor: n, texto: `${n} lados` }))}
           alCambiar={(n) => cambiar({ vertices: FIGURAS[n] })}
         />
-        <div aria-live="polite">
-          {m.valido ? (
-            <div className="grid grid-cols-2 gap-2">
-              <Dato etiqueta="Figura" className="col-span-2">{m.nombre}</Dato>
-              <Dato etiqueta="Perímetro">{num(m.perimetro)} m</Dato>
-              <Dato etiqueta="Área">{num(m.area)} m²</Dato>
-            </div>
-          ) : (
-            <p className="rounded-lg bg-aviso-suave p-3 text-sm text-aviso">Los lados se cruzan o hay tres vértices alineados: separa los vértices para formar un polígono.</p>
-          )}
-        </div>
         {m.valido && (
           <div className="overflow-x-auto">
             <Tabla
@@ -200,31 +202,29 @@ export const triangulos = simulador<{ vertices: Punto[]; respuesta: string }>({
             )}
           </Lienzo>
         }
+        resultado={
+          <div className="grid gap-3.5" aria-live="polite">
+            {t.existe ? (
+              <>
+                <Dato etiqueta="Clasificación">Triángulo {t.porLados} y {t.porAngulos}</Dato>
+                <Datos>{t.angulos.map((a, i) => <Dato key={i} etiqueta={`Ángulo ${LETRAS[i]}`}>{num(a)}°</Dato>)}</Datos>
+                <Nota>Suma de los ángulos: {t.angulos.map((a) => `${num(a)}°`).join(' + ')} = 180°</Nota>
+              </>
+            ) : (
+              <p className="bg-aviso-suave p-3 font-semibold text-aviso">Los tres puntos están alineados: no se forma un triángulo. La suma de los dos lados menores es igual al mayor.</p>
+            )}
+          </div>
+        }
       >
-        <div className="grid gap-3" aria-live="polite">
-          {t.existe ? (
-            <>
-              <Dato etiqueta="Clasificación">Triángulo {t.porLados} y {t.porAngulos}</Dato>
-              <div className="grid grid-cols-3 gap-2">
-                {t.angulos.map((a, i) => <Dato key={i} etiqueta={`Ángulo ${LETRAS[i]}`}>{num(a)}°</Dato>)}
-              </div>
-              <p className="text-sm">Suma de los ángulos: {t.angulos.map((a) => `${num(a)}°`).join(' + ')} = <strong>180°</strong></p>
-            </>
-          ) : (
-            <p className="rounded-lg bg-aviso-suave p-3 text-sm text-aviso">Los tres puntos están alineados: no se forma un triángulo. La suma de los dos lados menores es igual al mayor.</p>
-          )}
-          <dl className="grid gap-2 text-sm">
-            <div className="rounded-lg border p-3">
-              <dt className="font-medium">Desigualdad triangular</dt>
-              <dd className="tabular-nums">{num(t.menor)} + {num(t.medio)} = {num(t.menor + t.medio)} {t.existe ? '>' : '='} {num(t.mayor)}</dd>
-            </div>
-            <div className="rounded-lg border p-3">
-              <dt className="font-medium">Cuadrados de los lados</dt>
-              <dd className="tabular-nums">{num(t.menor ** 2)} + {num(t.medio ** 2)} = {num(t.suma)} {signo} {num(t.mayor ** 2)}</dd>
-              {t.existe && <dd className="text-muted-foreground">{signo === '=' ? 'Se cumple el teorema de Pitágoras: hay un ángulo recto.' : 'No son iguales: no hay ángulo recto.'}</dd>}
-            </div>
-          </dl>
-        </div>
+        <Cuenta>
+          <p className="font-extrabold">Desigualdad triangular</p>
+          <p>{num(t.menor)} + {num(t.medio)} = {num(t.menor + t.medio)} {t.existe ? '>' : '='} {num(t.mayor)}</p>
+        </Cuenta>
+        <Cuenta>
+          <p className="font-extrabold">Cuadrados de los lados</p>
+          <p>{num(t.menor ** 2)} + {num(t.medio ** 2)} = {num(t.suma)} {signo} {num(t.mayor ** 2)}</p>
+          {t.existe && <p className="text-base font-normal">{signo === '=' ? 'Se cumple el teorema de Pitágoras: hay un ángulo recto.' : 'No son iguales: no hay ángulo recto.'}</p>}
+        </Cuenta>
         <Campo etiqueta="Tu respuesta en metros (actividad 3)" valor={respuesta} alCambiar={(r) => cambiar({ respuesta: r })} />
       </Mesa>
     )

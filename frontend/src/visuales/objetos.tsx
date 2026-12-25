@@ -41,7 +41,7 @@ export function Fraccion({ num, den, forma }: De<'fraccion'>) {
 
 export function Tabla({ titulo, columnas, filas }: De<'tabla'>) {
   return (
-    <table className="mx-auto border-separate border-spacing-0 overflow-hidden rounded-lg border text-sm">
+    <table className="mx-auto border-separate border-spacing-0 border text-sm">
       {titulo && <caption className="pb-2 font-medium">{titulo}</caption>}
       <thead className="bg-accent text-accent-foreground">
         <tr>{columnas.map((c, i) => <th key={i} scope="col" className="px-4 py-2 text-left font-medium"><Texto linea>{c}</Texto></th>)}</tr>
@@ -107,7 +107,7 @@ export function Baldosas({ x2, x, u }: De<'baldosas'>) {
   const ficha = (n: number, texto: string, clase: string) => Array.from({ length: Math.abs(n) }, (_, i) => (
     <span
       key={`${texto}${i}`}
-      className={cn('grid place-items-center rounded-md border-2 font-heading text-sm font-medium text-card italic', clase, n < 0 && 'border-dashed border-card')}
+      className={cn('grid place-items-center border-2 font-heading text-sm font-medium text-card italic', clase, n < 0 && 'border-dashed border-card')}
       style={{ background: n < 0 ? 'var(--foreground)' : texto === '1' ? 'var(--c4)' : texto === 'x' ? 'var(--c2)' : 'var(--c1)' }}
     >
       <span>{n < 0 && '−'}{texto}</span>

@@ -90,8 +90,8 @@ function Pestanas({ enlaces, enMas, alMas, alNavegar, ...resto }: { enlaces: Enl
   )
 }
 
-/** Marco común. `saludo`: muestra la cabecera del Inicio con `cabecera` a la derecha. `tiempo` va al pie del menú. */
-export function Marco({ enlaces, cabecera, tiempo, saludo, children }: { enlaces: Enlace[]; cabecera?: ReactNode; tiempo?: ReactNode; saludo?: boolean; children: ReactNode }) {
+/** Marco común. `saludo`: muestra la cabecera del Inicio con `cabecera` a la derecha. `tiempo` va al pie del menú. `solo`: sin menú, para concentrarse en resolver; la página pone su propia salida. */
+export function Marco({ enlaces, cabecera, tiempo, saludo, solo, children }: { enlaces: Enlace[]; cabecera?: ReactNode; tiempo?: ReactNode; saludo?: boolean; solo?: boolean; children: ReactNode }) {
   const usuario = useUsuario()
   const { salir } = useSesion()
   const { pathname } = useLocation()
@@ -114,7 +114,7 @@ export function Marco({ enlaces, cabecera, tiempo, saludo, children }: { enlaces
   return (
     <div data-rol={estudiante ? 'estudiante' : 'personal'} className={cn('flex min-h-dvh', estudiante && '[--control:3rem]')}>
       <a href="#contenido" className="sr-only z-50 bg-primary px-4 py-2 text-primary-foreground focus:not-sr-only focus:fixed! focus:top-3 focus:left-3 focus:flex focus:min-h-11 focus:items-center focus:px-4! focus:outline-maiz">Ir al contenido</a>
-      <aside className={cn('sticky top-0 hidden h-dvh shrink-0 flex-col gap-5.5 bg-sidebar px-3 py-5 text-white [--ring:#4fc3d4] lg:flex', plegada ? 'w-[4.5rem]' : 'w-62')}>
+      <aside className={cn('sticky top-0 hidden h-dvh shrink-0 flex-col gap-5.5 bg-sidebar px-3 py-5 text-white [--ring:#4fc3d4]', !solo && 'lg:flex', plegada ? 'w-[4.5rem]' : 'w-62')}>
         <Link to="/" className={cn('flex min-h-11 shrink-0 items-center', !plegada && 'px-2')} aria-label="MathPro, ir al inicio">
           {plegada ? <Isotipo className="mx-auto" /> : <Logo />}
         </Link>
@@ -150,7 +150,7 @@ export function Marco({ enlaces, cabecera, tiempo, saludo, children }: { enlaces
         <main
           id="contenido" tabIndex={-1}
           className={cn(
-            'w-full flex-1 px-(--margen) pb-28 outline-none lg:pb-10',
+            'w-full flex-1 px-(--margen) outline-none lg:pb-10', solo ? 'pb-8' : 'pb-28',
             saludo ? '[--arriba:0px]' : 'pt-(--arriba) [--arriba:1.75rem]',
           )}
         >
@@ -158,7 +158,7 @@ export function Marco({ enlaces, cabecera, tiempo, saludo, children }: { enlaces
         </main>
       </div>
 
-      <Pestanas aria-label="Accesos rápidos" enlaces={cortos} enMas={enOtros} alMas={() => setAbierto(true)} className={cn(barra, 'fixed inset-x-0 bottom-0 z-30 box-content pb-[env(safe-area-inset-bottom)] lg:hidden')} />
+      <Pestanas aria-label="Accesos rápidos" enlaces={cortos} enMas={enOtros} alMas={() => setAbierto(true)} className={cn(solo ? 'hidden' : barra, 'fixed inset-x-0 bottom-0 z-30 box-content pb-[env(safe-area-inset-bottom)] lg:hidden')} />
       <Sheet open={abierto} onOpenChange={setAbierto}>
         <SheetContent side="left" showCloseButton={false} aria-describedby={undefined} onOpenAutoFocus={(e) => { e.preventDefault(); (e.currentTarget as HTMLElement).focus() }} className="w-full! max-w-none! gap-0 border-r-0! bg-background text-base">
           <div className="flex items-center justify-between gap-4 bg-petroleo px-5 pt-8 pb-5 text-white">

@@ -171,6 +171,16 @@
     font-stretch: 125%;
     text-wrap: balance;
   }
+  /* Contorno que separa las etiquetas de un dibujo de sus líneas: el color de la superficie donde está. */
+  :root {
+    --halo: var(--background);
+  }
+  .bg-card {
+    --halo: var(--card);
+  }
+  .bg-portada {
+    --halo: var(--portada);
+  }
   :focus-visible {
     outline: 3px solid var(--ring);
     outline-offset: 3px;

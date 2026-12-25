@@ -1,12 +1,13 @@
-import { CalendarPlus, ClipboardList, Pencil, Plus } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router'
 
 import { Button } from '@/components/ui/button'
-import { Switch } from '@/components/ui/switch'
+import { Checkbox } from '@/components/ui/checkbox'
+import { Label } from '@/components/ui/label'
 import { Editor, type CampoDef } from '@/comun/Editor'
 import { Encabezado, Panel } from '@/comun/bloques'
 import { Datos, Vacio } from '@/comun/estados'
+import { useUsuario } from '@/comun/sesion'
 import { api } from '@/lib/api'
 import { useAccion, useDatos } from '@/lib/datos'
 import { fecha } from '@/lib/formato'
@@ -23,6 +24,7 @@ const CONDICIONES: CampoDef[] = [
 ]
 
 export default function Evaluaciones() {
+  const docente = useUsuario().rol === 'docente'
   const aplicaciones = useDatos<Aplicacion[]>('/aplicaciones')
   const instrumentos = useDatos<Evaluacion[]>('/evaluaciones')
   const secciones = useSecciones()
@@ -36,30 +38,35 @@ export default function Evaluaciones() {
         titulo="Evaluaciones"
         acciones={(
           <>
-            <Button variant="outline" asChild><Link to="/evaluaciones/nueva"><Plus /> Crear evaluación</Link></Button>
-            <Button onClick={() => setProgramar(true)}><CalendarPlus /> Programar</Button>
+            <Button variant="outline" asChild><Link to="/evaluaciones/nueva">Crear evaluación</Link></Button>
+            <Button onClick={() => setProgramar(true)}>Programar</Button>
           </>
         )}
       >
-        Pretest, postest, retención y tus propias evaluaciones, por sección.
+        Programa un examen para tu sección o arma uno propio.
       </Encabezado>
-      <Panel titulo="Programadas por sección" className="mb-6">
+      <Panel titulo="Programadas por sección" className="mb-5">
         <Datos consulta={aplicaciones} filas={2}>
           {(filas) => filas.length
             ? (
               <Tabla etiqueta="Evaluaciones programadas" columnas={['Evaluación', 'Sección', 'Disponible', 'Duración', 'Rindieron', 'Habilitada', '']}>
                 {filas.map((a) => (
                   <tr key={a.id}>
-                    <th scope="row" className="text-left font-medium"><Link to={`/evaluaciones/aplicaciones/${a.id}`} className="hover:underline">{a.evaluacion_titulo}</Link></th>
+                    <th scope="row" className="min-w-44 text-left font-bold"><Link to={`/evaluaciones/aplicaciones/${a.id}`} className="underline">{a.evaluacion_titulo}</Link></th>
                     <td className="whitespace-nowrap">{a.seccion_texto}</td>
-                    <td>{a.desde || a.hasta ? `${a.desde ? fecha(a.desde, 'hora') : 'Desde ya'} a ${a.hasta ? fecha(a.hasta, 'hora') : 'sin cierre'}` : 'Sin límite de fechas'}</td>
+                    <td className="min-w-40">{a.desde || a.hasta ? `${a.desde ? fecha(a.desde, 'hora') : 'Desde ya'} a ${a.hasta ? fecha(a.hasta, 'hora') : 'sin cierre'}` : 'Sin límite de fechas'}</td>
                     <td className="whitespace-nowrap">{a.duracion_min} min</td>
-                    <td className="tabular-nums">{a.rindieron} de {a.estudiantes}{a.en_curso > 0 && ` · ${a.en_curso} en curso`}</td>
-                    <td><Switch checked={a.habilitada} disabled={habilitar.isPending} aria-label={`Habilitar ${a.evaluacion_titulo} en ${a.seccion_texto}`} onCheckedChange={(habilitada) => habilitar.mutate({ id: a.id, habilitada })} /></td>
+                    <td className="tabular-nums">{a.rindieron} de {a.estudiantes}{a.en_curso > 0 && <span className="block whitespace-nowrap">{a.en_curso} en curso</span>}</td>
                     <td>
-                      <span className="flex justify-end gap-1">
-                        <Button asChild size="sm" variant="outline"><Link to={`/evaluaciones/aplicaciones/${a.id}`}><ClipboardList /> Resultados</Link></Button>
-                        <Button size="icon-sm" variant="ghost" aria-label="Editar condiciones" onClick={() => setEditar(a)}><Pencil /></Button>
+                      <Label className="min-h-11 w-fit gap-2 text-[0.95rem] font-normal">
+                        <Checkbox checked={a.habilitada} disabled={habilitar.isPending} aria-label={`Habilitar ${a.evaluacion_titulo} en ${a.seccion_texto}`} onCheckedChange={(v) => habilitar.mutate({ id: a.id, habilitada: v === true })} />
+                        {a.habilitada ? 'Sí' : 'No'}
+                      </Label>
+                    </td>
+                    <td>
+                      <span className="flex justify-end gap-2">
+                        <Button variant="outline" className="px-3.5" aria-label={`Editar condiciones de ${a.evaluacion_titulo} en ${a.seccion_texto}`} onClick={() => setEditar(a)}>Editar</Button>
+                        <Button asChild variant="outline" className="px-3.5"><Link to={`/evaluaciones/aplicaciones/${a.id}`}>Resultados</Link></Button>
                       </span>
                     </td>
                   </tr>
@@ -69,25 +76,29 @@ export default function Evaluaciones() {
             : <Vacio titulo="Nada programado">Programa el pretest para que tus estudiantes puedan empezar.</Vacio>}
         </Datos>
       </Panel>
-      <Panel titulo="Instrumentos" descripcion="Cada cambio de preguntas crea una versión nueva; los resultados anteriores conservan la suya.">
+      <Panel titulo="Instrumentos" descripcion="Cada cambio crea una versión nueva. Los resultados anteriores conservan la suya.">
         <Datos consulta={instrumentos} filas={2}>
-          {(filas) => (
-            <ul className="grid gap-3 md:grid-cols-2">
-              {filas.map((e) => (
-                <li key={e.id} className="grid content-between gap-3 rounded-lg border p-4">
-                  <div>
-                    <h3 className="flex flex-wrap items-center gap-2 font-medium">{e.titulo}{e.archivada && <Etiqueta>Archivada</Etiqueta>}</h3>
-                    <p className="mt-0.5 text-sm text-muted-foreground">{e.total_preguntas} preguntas · versión {e.version}</p>
-                    <p className="mt-2">{e.sin_aprobar ? <Etiqueta tono="aviso">{e.sin_aprobar} sin revisión docente</Etiqueta> : <Etiqueta tono="exito">Revisada por docentes</Etiqueta>}</p>
-                  </div>
-                  <div className="flex gap-2">
-                    <Button asChild size="sm" variant="outline"><Link to={`/evaluaciones/${e.id}`}>{e.editable ? 'Ver y editar' : 'Ver preguntas'}</Link></Button>
-                    {!e.archivada && <Button size="sm" variant="ghost" onClick={() => setProgramar(e)}><CalendarPlus /> Programar</Button>}
-                  </div>
-                </li>
-              ))}
-            </ul>
-          )}
+          {(filas) => filas.length
+            ? (
+              <Tabla etiqueta="Instrumentos" columnas={['Instrumento', 'Tipo', 'Preguntas', 'Versión', 'Revisión', '']}>
+                {filas.map((e) => (
+                  <tr key={e.id}>
+                    <th scope="row" className="min-w-44 text-left font-bold"><span className="flex flex-wrap items-center gap-2"><Link to={`/evaluaciones/${e.id}`} className="underline">{e.titulo}</Link>{e.archivada && <Etiqueta>Archivada</Etiqueta>}</span></th>
+                    <td className="whitespace-nowrap">{e.tipo !== 'docente' ? 'Oficial' : docente && e.editable ? 'Creado por ti' : 'De un docente'}</td>
+                    <td className="tabular-nums">{e.total_preguntas}</td>
+                    <td className="tabular-nums">{e.version}</td>
+                    <td>{e.sin_aprobar ? <Etiqueta tono="aviso">{e.sin_aprobar} sin revisión docente</Etiqueta> : <Etiqueta tono="exito">Revisada por docentes</Etiqueta>}</td>
+                    <td>
+                      <span className="flex justify-end gap-2">
+                        {!e.archivada && <Button variant="outline" className="px-3.5" aria-label={`Programar ${e.titulo}`} onClick={() => setProgramar(e)}>Programar</Button>}
+                        <Button asChild variant="outline" className="px-3.5"><Link to={`/evaluaciones/${e.id}`} state={{ editar: e.editable }} aria-label={`${e.editable ? 'Editar' : 'Ver'} ${e.titulo}`}>{e.editable ? 'Editar' : 'Ver'}</Link></Button>
+                      </span>
+                    </td>
+                  </tr>
+                ))}
+              </Tabla>
+            )
+            : <Vacio titulo="Sin instrumentos">Crea tu primera evaluación con preguntas del banco.</Vacio>}
         </Datos>
       </Panel>
       {programar && (

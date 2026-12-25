@@ -24,8 +24,8 @@ export function Encabezado({ titulo, children, acciones }: { titulo: string; chi
   useEffect(() => { document.title = `${titulo} · MathPro` }, [titulo])
   return (
     <header className="mb-6 flex-wrap items-end justify-between gap-4 max-lg:first:-mt-(--arriba) lg:flex">
-      <div className="max-w-3xl max-lg:sangre max-lg:bg-petroleo max-lg:pt-8 max-lg:pb-5 max-lg:[[data-volver]~header_&]:pt-1 max-lg:text-white max-lg:[&_[style*=color]]:text-white!">
-        <h1 className="text-[2.1rem] leading-[1.1] font-black tracking-[-0.03em] break-words in-data-[rol=estudiante]:lg:text-[2.6rem] in-data-[rol=personal]:text-[2rem] in-data-[rol=personal]:font-extrabold">{titulo}</h1>
+      <div className="lg:max-w-3xl max-lg:sangre max-lg:bg-petroleo max-lg:pt-8 max-lg:pb-5 max-lg:[[data-volver]~header_&]:pt-1 max-lg:text-white max-lg:[&_[style*=color]]:text-white!">
+        <h1 className="text-[2.1rem] leading-[1.1] font-black tracking-[-0.03em] break-words hyphens-auto [hyphenate-limit-chars:13_5_5] in-data-[rol=estudiante]:lg:text-[2.6rem] in-data-[rol=personal]:text-[2rem] in-data-[rol=personal]:font-extrabold">{titulo}</h1>
         {children && <div className="mt-1.5 text-base in-data-[rol=estudiante]:lg:text-lg in-data-[rol=personal]:lg:text-muted-foreground">{children}</div>}
       </div>
       {acciones && <div className="flex flex-wrap gap-2.5 max-lg:mt-4">{acciones}</div>}
@@ -61,7 +61,7 @@ export function Panel({ titulo, accion, children, className, descripcion, ...res
   return (
     <section className={cn('min-w-0 bg-card p-5 sm:p-6', className)} {...resto}>
       {titulo && (
-        <div className="mb-4 flex flex-wrap items-start justify-between gap-2">
+        <div className={cn('mb-4 flex flex-wrap justify-between gap-2', descripcion ? 'items-start' : 'items-center')}>
           <div>
             <h2 className="text-xl leading-7 font-extrabold tracking-tight">{titulo}</h2>
             {descripcion && <p className="mt-1 text-[0.95rem] text-muted-foreground">{descripcion}</p>}

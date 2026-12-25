@@ -1,4 +1,3 @@
-import { KeyRound } from 'lucide-react'
 import { useState, type ChangeEvent, type FormEvent } from 'react'
 
 import { Button } from '@/components/ui/button'
@@ -10,9 +9,11 @@ import { useSesion } from '@/comun/sesion'
 import { api } from '@/lib/api'
 import { useAccion } from '@/lib/datos'
 import type { Usuario } from '@/lib/tipos'
+import { Entrada, H1 } from './Ingreso'
 
-export function FormularioClave() {
-  const { entrar } = useSesion()
+/** `principal`: es lo único que toca hacer en la página. En las cuentas del personal el botón va relleno, como en su diseño. */
+export function FormularioClave({ principal }: { principal?: boolean }) {
+  const { entrar, usuario } = useSesion()
   const [datos, setDatos] = useState({ actual: '', nueva: '', repetir: '' })
   const cambio = useAccion(
     () => api.post<{ usuario: Usuario }>('/auth/cambiar-clave', { actual: datos.actual, nueva: datos.nueva }),
@@ -29,7 +30,7 @@ export function FormularioClave() {
       <Campo etiqueta="Contraseña actual" error={cambio.error?.campos.actual}>{(p) => <Input {...p} {...campo('actual', 'current-password')} />}</Campo>
       <Campo etiqueta="Contraseña nueva" error={cambio.error?.campos.nueva} ayuda="Al menos 8 caracteres. Evita tu nombre y claves comunes.">{(p) => <Input {...p} {...campo('nueva', 'new-password')} />}</Campo>
       <Campo etiqueta="Repite la contraseña nueva" error={distintas ? 'Las contraseñas no coinciden.' : undefined}>{(p) => <Input {...p} {...campo('repetir', 'new-password')} />}</Campo>
-      <Button type="submit" className="justify-self-start" disabled={cambio.isPending || distintas}>{cambio.isPending ? <Girando /> : <KeyRound />} Cambiar contraseña</Button>
+      <Button type="submit" size={principal ? 'lg' : 'default'} variant={principal || usuario?.rol !== 'estudiante' ? 'default' : 'outline'} className={principal ? 'mt-1 h-15' : 'justify-self-start'} disabled={cambio.isPending || distintas}>{cambio.isPending && <Girando />} Cambiar contraseña</Button>
     </form>
   )
 }
@@ -38,16 +39,12 @@ export function FormularioClave() {
 export default function CambiarClave() {
   const { usuario, salir } = useSesion()
   return (
-    <main className="grid min-h-dvh place-items-center p-6">
-      <div className="grid w-full max-w-sm gap-6">
-        <Logo />
-        <div>
-          <h1 className="text-2xl font-semibold">Crea tu propia contraseña</h1>
-          <p className="mt-2 text-muted-foreground">Hola, {usuario?.nombres}. Ingresaste con una clave temporal: cámbiala por una que solo tú conozcas.</p>
-        </div>
-        <FormularioClave />
-        <Button variant="link" className="justify-self-start px-0" onClick={() => void salir()}>Cerrar sesión</Button>
-      </div>
-    </main>
+    <Entrada>
+      <Logo />
+      <h1 className={`${H1} mt-5.5 mb-3`}>Crea tu propia contraseña</h1>
+      <p className="mb-5.5 text-[1.06rem] leading-relaxed">Hola, {usuario?.nombres}. Ingresaste con una clave temporal: cámbiala por una que solo tú conozcas.</p>
+      <FormularioClave principal />
+      <Button variant="link" className="mt-2 justify-self-center text-base font-semibold" onClick={() => void salir()}>Cerrar sesión</Button>
+    </Entrada>
   )
 }

@@ -1,9 +1,19 @@
 import { Canvas } from '@react-three/fiber'
+import { useTheme } from 'next-themes'
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, RotateCcw } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
-import { BoxGeometry, CylinderGeometry, DoubleSide, EdgesGeometry, PlaneGeometry, SphereGeometry, type BufferGeometry } from 'three'
+import { BoxGeometry, Color, CylinderGeometry, DoubleSide, EdgesGeometry, PlaneGeometry, SphereGeometry, type BufferGeometry } from 'three'
 
 import { Button } from '@/components/ui/button'
+
+/** Three.js no entiende variables CSS: se leen del tema vigente. */
+const TONOS = { cuerpo: '--c3', claro: '--c3', corte: '--c1', plano: '--portada-texto', arista: '--portada-texto' }
+const leerTonos = () => {
+  const estilo = getComputedStyle(document.documentElement)
+  const tonos = Object.fromEntries(Object.entries(TONOS).map(([k, v]) => [k, new Color(estilo.getPropertyValue(v).trim())])) as Record<keyof typeof TONOS, Color>
+  tonos.claro.lerp(new Color('white'), 0.6)
+  return tonos
+}
 
 export interface Pieza {
   forma:
@@ -14,7 +24,7 @@ export interface Pieza {
     | { t: 'casquete'; r: number; desde: number; hasta: number }
     | { t: 'plano'; lado: number }
   pos: [number, number, number]
-  color: string
+  color: keyof typeof TONOS
   opacidad?: number
 }
 
@@ -33,7 +43,7 @@ function geometria({ forma: f }: Pieza): BufferGeometry {
   }
 }
 
-function Cuerpo({ pieza }: { pieza: Pieza }) {
+function Cuerpo({ pieza, tonos }: { pieza: Pieza; tonos: ReturnType<typeof leerTonos> }) {
   const clave = JSON.stringify(pieza.forma)
   // eslint-disable-next-line react-hooks/exhaustive-deps -- la clave resume la forma
   const [caras, aristas] = useMemo(() => { const g = geometria(pieza); return [g, new EdgesGeometry(g, 25)] }, [clave])
@@ -43,11 +53,11 @@ function Cuerpo({ pieza }: { pieza: Pieza }) {
     <group position={pieza.pos}>
       <mesh geometry={caras} renderOrder={opacidad < 1 ? 1 : 0}>
         <meshStandardMaterial
-          color={pieza.color} transparent={opacidad < 1} opacity={opacidad} depthWrite={opacidad === 1} side={DoubleSide}
+          color={tonos[pieza.color]} transparent={opacidad < 1} opacity={opacidad} depthWrite={opacidad === 1} side={DoubleSide}
           flatShading={pieza.forma.t === 'tronco' && pieza.forma.lados === 4} polygonOffset polygonOffsetFactor={1}
         />
       </mesh>
-      <lineSegments geometry={aristas}><lineBasicMaterial color="#8a3510" /></lineSegments>
+      <lineSegments geometry={aristas}><lineBasicMaterial color={tonos.arista} /></lineSegments>
     </group>
   )
 }
@@ -74,12 +84,19 @@ export default function Escena3D({ piezas, tamano, descripcion, alternativa, vis
   vistas?: { texto: string; giro: Giro }[]
 }) {
   const [giro, setGiro] = useState(INICIAL)
+  const [tonos, setTonos] = useState(leerTonos)
+  const { resolvedTheme } = useTheme()
+  // La clase del tema se aplica después de este efecto; se lee en el cuadro siguiente.
+  useEffect(() => {
+    const cuadro = requestAnimationFrame(() => setTonos(leerTonos()))
+    return () => cancelAnimationFrame(cuadro)
+  }, [resolvedTheme])
   const anterior = useRef<{ x: number; y: number } | null>(null)
   if (!hayWebGL()) {
     return (
       <div className="grid w-full gap-2">
         {alternativa}
-        <p className="text-center text-sm text-muted-foreground">Este equipo no puede mostrar la versión 3D; el dibujo y las medidas son los mismos.</p>
+        <p className="text-center">Este equipo no puede mostrar la versión 3D; el dibujo y las medidas son los mismos.</p>
       </div>
     )
   }
@@ -97,7 +114,7 @@ export default function Escena3D({ piezas, tamano, descripcion, alternativa, vis
     <div className="grid w-full gap-2">
       <div
         role="application" tabIndex={0} aria-label={`${descripcion} Gira el cuerpo con las flechas del teclado.`}
-        className="h-72 cursor-grab touch-none rounded-lg active:cursor-grabbing"
+        className="h-72 cursor-grab touch-none active:cursor-grabbing"
         onKeyDown={teclear}
         onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); anterior.current = { x: e.clientX, y: e.clientY } }}
         onPointerMove={(e) => {
@@ -114,16 +131,16 @@ export default function Escena3D({ piezas, tamano, descripcion, alternativa, vis
           <directionalLight position={[3, 5, 6]} intensity={2} />
           <directionalLight position={[-5, 2, -3]} intensity={0.7} />
           <group rotation={[giro[0], giro[1], 0]} scale={4.5 / tamano}>
-            {piezas.map((p, i) => <Cuerpo key={i} pieza={p} />)}
+            {piezas.map((p, i) => <Cuerpo key={i} pieza={p} tonos={tonos} />)}
           </group>
         </Canvas>
       </div>
       <div className="flex flex-wrap justify-center gap-1.5">
         {botones.map(([texto, tecla, Icono]) => (
-          <Button key={tecla} variant="outline" size="icon-lg" aria-label={texto} title={texto} onClick={() => girar(PASO[tecla])}><Icono /></Button>
+          <Button key={tecla} variant="outline" size="icon" className="size-(--control) border-portada-texto text-portada-texto" aria-label={texto} title={texto} onClick={() => girar(PASO[tecla])}><Icono /></Button>
         ))}
-        {vistas.map((v) => <Button key={v.texto} variant="outline" size="lg" onClick={() => setGiro(v.giro)}>{v.texto}</Button>)}
-        <Button variant="outline" size="lg" onClick={() => setGiro(INICIAL)}><RotateCcw /> Restablecer vista</Button>
+        {vistas.map((v) => <Button key={v.texto} variant="outline" className="border-portada-texto text-portada-texto" onClick={() => setGiro(v.giro)}>{v.texto}</Button>)}
+        <Button variant="outline" className="border-portada-texto text-portada-texto" onClick={() => setGiro(INICIAL)}><RotateCcw /> Restablecer vista</Button>
       </div>
     </div>
   )

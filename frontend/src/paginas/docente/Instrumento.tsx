@@ -1,73 +1,95 @@
-import { ArrowDown, ArrowUp, Plus, RefreshCw, Save, X } from 'lucide-react'
-import { useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router'
+import { ArrowDown, ArrowUp } from 'lucide-react'
+import { useId, useState } from 'react'
+import { Link, useLocation, useNavigate, useParams } from 'react-router'
 
 import { Button } from '@/components/ui/button'
+import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { Solucion } from '@/comun/Solucion'
 import { Texto } from '@/comun/Texto'
 import { Volver, Campo, Encabezado, Panel, Selector } from '@/comun/bloques'
-import { CodigoDesempeno } from '@/comun/competencias'
+import { CODIGOS, COMPETENCIAS, CodigoDesempeno } from '@/comun/competencias'
 import { Datos, Girando, Vacio } from '@/comun/estados'
 import { useUsuario } from '@/comun/sesion'
 import { api, consulta as url } from '@/lib/api'
 import { useAccion, useDatos } from '@/lib/datos'
-import { plural } from '@/lib/formato'
+import { DIFICULTADES, plural } from '@/lib/formato'
 import type { Pagina, PreguntaPublica, Solucion as DatosSolucion } from '@/lib/tipos'
 import { BANCOS, type EstadoRevision, type Evaluacion, type Pregunta } from '@/lib/tiposPersonal'
 import { Visual } from '@/visuales/Visual'
 import { Revision, useOpcionesDesempeno } from './comunes'
 
 interface PreguntaInstrumento extends PreguntaPublica { orden: number; pregunta: number; desempeno: string; estado_revision: EstadoRevision; solucion: DatosSolucion }
-interface Elegida { id: number; desempeno: string; enunciado: string }
+interface Elegida { id: number; desempeno: string; enunciado: string; dificultad?: number }
 const TIPOS: Record<string, string> = { docente: 'Evaluación del docente', pretest: 'Examen diagnóstico (pretest)', postest: 'Examen final (postest)', retencion: 'Examen de retención' }
 const BANCOS_DE: Record<string, string[]> = { docente: ['practica', 'evaluacion'], pretest: ['pretest'], postest: ['postest'], retencion: ['retencion'] }
 
 /** Banco filtrable para agregar preguntas al instrumento. */
 function Elegir({ tipo, elegidas, agregar }: { tipo: string; elegidas: Elegida[]; agregar: (p: Elegida) => void }) {
   const bancos = BANCOS_DE[tipo]
-  const [filtro, setFiltro] = useState({ banco: bancos[0], desempeno: '', buscar: '', pagina: 1 })
+  const [filtro, setFiltro] = useState({ banco: bancos[0], tema: '', buscar: '', pagina: 1 })
+  const { banco, tema, buscar, pagina } = filtro
   const opciones = useOpcionesDesempeno()
-  const consulta = useDatos<Pagina<Pregunta>>(`/preguntas${url({ ...filtro, tamano: 10 })}`, { conservar: true })
+  const consulta = useDatos<Pagina<Pregunta>>(`/preguntas${url({ banco, buscar, pagina, tamano: 10, [tema.includes('.') ? 'desempeno' : 'competencia']: tema })}`, { conservar: true })
   const poner = (c: Partial<typeof filtro>) => setFiltro({ ...filtro, pagina: 1, ...c })
   return (
-    <Panel titulo="Agregar preguntas">
-      <div className="mb-4 grid gap-3 sm:grid-cols-2">
-        {bancos.length > 1 && <Campo etiqueta="Banco">{(p) => <Selector {...p} value={filtro.banco} onChange={(e) => poner({ banco: e.target.value })}>{bancos.map((b) => <option key={b} value={b}>{BANCOS[b]}</option>)}</Selector>}</Campo>}
-        <Campo etiqueta="Desempeño">{(p) => <Selector {...p} value={filtro.desempeno} onChange={(e) => poner({ desempeno: e.target.value })}><option value="">Todos</option>{opciones.map((o) => <option key={o.valor} value={o.valor}>{o.texto}</option>)}</Selector>}</Campo>
-        <Campo etiqueta="Buscar en el enunciado" className="sm:col-span-2">{(p) => <Input {...p} type="search" value={filtro.buscar} onChange={(e) => poner({ buscar: e.target.value })} />}</Campo>
+    <Panel titulo="Agregar del banco">
+      <div className="mb-3.5 grid gap-3.5">
+        {bancos.length > 1 && <Campo etiqueta="Banco">{(p) => <Selector {...p} value={banco} onChange={(e) => poner({ banco: e.target.value })}>{bancos.map((b) => <option key={b} value={b}>{BANCOS[b]}</option>)}</Selector>}</Campo>}
+        <Campo etiqueta="Desempeño">
+          {(p) => (
+            <Selector {...p} value={tema} onChange={(e) => poner({ tema: e.target.value })}>
+              <option value="">Todos</option>
+              {CODIGOS.map((c) => (
+                <optgroup key={c} label={`${c} ${COMPETENCIAS[c].nombre}`}>
+                  <option value={c}>{c} {COMPETENCIAS[c].nombre}, todos</option>
+                  {opciones.filter((o) => String(o.valor).startsWith(c)).map((o) => <option key={o.valor} value={o.valor}>{o.texto}</option>)}
+                </optgroup>
+              ))}
+            </Selector>
+          )}
+        </Campo>
+        <Campo etiqueta="Buscar en el enunciado">{(p) => <Input {...p} type="search" placeholder="Palabras del enunciado" value={buscar} onChange={(e) => poner({ buscar: e.target.value })} />}</Campo>
       </div>
       <Datos consulta={consulta} filas={2}>
         {({ results, count }) => results.length
           ? (
             <>
-              <ul className="grid gap-2">
+              <ul>
                 {results.map((p) => {
                   const ya = elegidas.some((e) => e.id === p.id)
                   return (
-                    <li key={p.id} className="flex items-start gap-2.5 rounded-lg border p-3 text-sm">
-                      <CodigoDesempeno codigo={p.desempeno} />
-                      <details className="min-w-0 flex-1"><summary className="cursor-pointer"><Texto linea>{p.contenido.enunciado}</Texto></summary>{p.contenido.visual && <Visual datos={p.contenido.visual} className="mt-3" />}</details>
-                      <Button size="sm" variant="outline" disabled={ya || !p.activa} onClick={() => agregar({ id: p.id, desempeno: p.desempeno, enunciado: p.contenido.enunciado })}>{ya ? 'Agregada' : <><Plus /> Agregar</>}</Button>
+                    <li key={p.id} className="border-t-[1.5px] py-3">
+                      {p.contenido.visual
+                        ? <details><summary className="cursor-pointer"><Texto linea>{p.contenido.enunciado}</Texto></summary><Visual datos={p.contenido.visual} className="mt-3" /></details>
+                        : <Texto>{p.contenido.enunciado}</Texto>}
+                      <div className="mt-2 flex items-center gap-3 text-[0.95rem]">
+                        <CodigoDesempeno codigo={p.desempeno} />{DIFICULTADES[p.dificultad]}
+                        <Button variant="outline" className="ml-auto px-3.5" disabled={ya || !p.activa} onClick={() => agregar({ id: p.id, desempeno: p.desempeno, enunciado: p.contenido.enunciado, dificultad: p.dificultad })}>{ya ? 'Agregada' : 'Agregar'}</Button>
+                      </div>
                     </li>
                   )
                 })}
               </ul>
-              <div className="mt-3 flex items-center justify-between text-sm">
-                <Button size="sm" variant="ghost" disabled={filtro.pagina === 1} onClick={() => setFiltro({ ...filtro, pagina: filtro.pagina - 1 })}>Anterior</Button>
+              <div className="flex flex-wrap items-center justify-between gap-2 border-t-[1.5px] pt-3.5 text-[0.95rem]">
                 {plural(count, 'pregunta')}
-                <Button size="sm" variant="ghost" disabled={filtro.pagina * 10 >= count} onClick={() => setFiltro({ ...filtro, pagina: filtro.pagina + 1 })}>Siguiente</Button>
+                <span className="flex gap-2">
+                  <Button variant="outline" className="px-3.5" disabled={pagina === 1} onClick={() => setFiltro({ ...filtro, pagina: pagina - 1 })}>Anterior</Button>
+                  <Button variant="outline" className="px-3.5" disabled={pagina * 10 >= count} onClick={() => setFiltro({ ...filtro, pagina: pagina + 1 })}>Siguiente</Button>
+                </span>
               </div>
             </>
           )
-          : <Vacio titulo="Sin preguntas en este banco"><Link to="/preguntas/nueva" className="text-primary underline">Crear una pregunta</Link></Vacio>}
+          : <Vacio titulo="Sin preguntas en este banco"><Link to="/preguntas/nueva" className="underline">Crear una pregunta</Link></Vacio>}
       </Datos>
     </Panel>
   )
 }
 
-function Formulario({ evaluacion, iniciales }: { evaluacion?: Evaluacion; iniciales: Elegida[] }) {
+function Formulario({ evaluacion, iniciales = [], cancelar }: { evaluacion?: Evaluacion; iniciales?: Elegida[]; cancelar: () => void }) {
+  const formulario = useId()
   const admin = useUsuario().rol === 'administrador'
   const navegar = useNavigate()
   const [datos, setDatos] = useState({ tipo: evaluacion?.tipo ?? 'docente', titulo: evaluacion?.titulo ?? '', instrucciones: evaluacion?.instrucciones ?? '', archivada: evaluacion?.archivada ?? false })
@@ -83,44 +105,63 @@ function Formulario({ evaluacion, iniciales }: { evaluacion?: Evaluacion; inicia
   const errores = guardar.error?.campos ?? {}
   const mover = (i: number, salto: number) => setElegidas((l) => { const n = [...l]; [n[i], n[i + salto]] = [n[i + salto], n[i]]; return n })
   return (
-    <div className="grid items-start gap-6 xl:grid-cols-2">
-      <Panel>
-        <form onSubmit={(e) => { e.preventDefault(); guardar.mutate() }} className="grid gap-4">
-          {admin && !evaluacion && <Campo etiqueta="Tipo" error={errores.tipo}>{(p) => <Selector {...p} value={datos.tipo} onChange={(e) => { setDatos({ ...datos, tipo: e.target.value }); setElegidas([]) }}>{Object.entries(TIPOS).map(([v, t]) => <option key={v} value={v}>{t}</option>)}</Selector>}</Campo>}
-          <Campo etiqueta="Título" error={errores.titulo}>{(p) => <Input {...p} required maxLength={140} value={datos.titulo} onChange={(e) => setDatos({ ...datos, titulo: e.target.value })} />}</Campo>
-          <Campo etiqueta="Instrucciones (opcional)" error={errores.instrucciones}>{(p) => <Textarea {...p} rows={3} value={datos.instrucciones} onChange={(e) => setDatos({ ...datos, instrucciones: e.target.value })} />}</Campo>
-          {evaluacion && <label className="flex items-center gap-2 text-sm"><input type="checkbox" className="size-5 accent-ring" checked={datos.archivada} onChange={(e) => setDatos({ ...datos, archivada: e.target.checked })} /> Archivar: deja de ofrecerse, pero conserva los resultados</label>}
-          <div>
-            <h2 className="mb-2 font-medium">Preguntas elegidas ({elegidas.length})</h2>
-            {errores.preguntas && <p role="alert" className="mb-2 text-sm text-destructive">{errores.preguntas}</p>}
-            {elegidas.length
-              ? (
-                <ol className="grid gap-1.5">
-                  {elegidas.map((e, i) => (
-                    <li key={e.id} className="flex items-center gap-2 rounded-lg border p-2 text-sm">
-                      <span className="w-6 text-right text-muted-foreground tabular-nums">{i + 1}</span><CodigoDesempeno codigo={e.desempeno} /><Texto linea className="min-w-0 flex-1 truncate">{e.enunciado}</Texto>
-                      <Button type="button" size="icon-sm" variant="ghost" disabled={i === 0} aria-label={`Subir la pregunta ${i + 1}`} onClick={() => mover(i, -1)}><ArrowUp /></Button>
-                      <Button type="button" size="icon-sm" variant="ghost" disabled={i === elegidas.length - 1} aria-label={`Bajar la pregunta ${i + 1}`} onClick={() => mover(i, 1)}><ArrowDown /></Button>
-                      <Button type="button" size="icon-sm" variant="ghost" aria-label={`Quitar la pregunta ${i + 1}`} onClick={() => setElegidas(elegidas.filter((x) => x !== e))}><X /></Button>
-                    </li>
-                  ))}
-                </ol>
-              )
-              : <p className="text-sm text-muted-foreground">Agrega preguntas desde el banco.</p>}
+    <>
+      <Encabezado
+        titulo={evaluacion?.titulo ?? 'Crear evaluación'}
+        acciones={(
+          <>
+            <Button variant="outline" onClick={cancelar}>Cancelar</Button>
+            <Button type="submit" form={formulario} disabled={guardar.isPending || !elegidas.length}>{guardar.isPending && <Girando />} {evaluacion && cambiaron ? 'Guardar como versión nueva' : 'Guardar evaluación'}</Button>
+          </>
+        )}
+      >
+        Elige preguntas del banco y ordénalas. Después la programas para tu sección.
+      </Encabezado>
+      <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1.62fr)_minmax(0,1fr)]">
+        <Panel>
+          <form id={formulario} onSubmit={(e) => { e.preventDefault(); guardar.mutate() }} className="flex flex-wrap gap-x-3 gap-y-3.5">
+            <Campo etiqueta="Título" error={errores.titulo} className="flex-[2_1_14rem]">{(p) => <Input {...p} required maxLength={140} value={datos.titulo} onChange={(e) => setDatos({ ...datos, titulo: e.target.value })} />}</Campo>
+            {admin && !evaluacion && <Campo etiqueta="Tipo" error={errores.tipo} className="flex-[1_1_10rem]">{(p) => <Selector {...p} value={datos.tipo} onChange={(e) => { setDatos({ ...datos, tipo: e.target.value }); setElegidas([]) }}>{Object.entries(TIPOS).map(([v, t]) => <option key={v} value={v}>{t}</option>)}</Selector>}</Campo>}
+            <Campo etiqueta="Instrucciones (opcional)" error={errores.instrucciones} className="basis-full">{(p) => <Textarea {...p} rows={2} value={datos.instrucciones} onChange={(e) => setDatos({ ...datos, instrucciones: e.target.value })} />}</Campo>
+            {evaluacion && <Label className="min-h-11 gap-2.5 leading-6 font-normal"><Checkbox checked={datos.archivada} onCheckedChange={(v) => setDatos({ ...datos, archivada: v === true })} /> Archivar: deja de ofrecerse, pero conserva los resultados</Label>}
+          </form>
+          <div className="mt-5 mb-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
+            <h2 className="text-xl leading-7 font-extrabold tracking-tight">Preguntas elegidas: {elegidas.length}</h2>
+            {elegidas.length > 1 && <span className="text-[0.95rem]">Ordénalas con las flechas</span>}
           </div>
-          <Button type="submit" className="justify-self-start" disabled={guardar.isPending || !elegidas.length}>{guardar.isPending ? <Girando /> : <Save />} {evaluacion && cambiaron ? 'Guardar como versión nueva' : 'Guardar'}</Button>
-        </form>
-      </Panel>
-      <Elegir key={datos.tipo} tipo={datos.tipo} elegidas={elegidas} agregar={(p) => setElegidas((l) => [...l, p])} />
-    </div>
+          {errores.preguntas && <p role="alert" className="mb-3 bg-aviso-suave p-3 text-aviso">{errores.preguntas}</p>}
+          {elegidas.length
+            ? (
+              <ol>
+                {elegidas.map((e, i) => (
+                  <li key={e.id} className="grid grid-cols-[1.9rem_minmax(0,1fr)] items-center gap-x-3 gap-y-2 border-t-[1.5px] py-3 last:pb-0 sm:grid-cols-[1.9rem_minmax(0,1fr)_auto]">
+                    <strong className="font-heading text-lg [font-stretch:125%] tabular-nums">{i + 1}</strong>
+                    <div>
+                      <Texto className="leading-snug font-semibold">{e.enunciado}</Texto>
+                      <p className="mt-1 flex items-center gap-3 text-[0.95rem]"><CodigoDesempeno codigo={e.desempeno} />{e.dificultad && DIFICULTADES[e.dificultad]}</p>
+                    </div>
+                    <div className="flex gap-1 max-sm:col-start-2">
+                      <Button size="icon" variant="ghost" className="disabled:invisible" disabled={i === 0} aria-label={`Subir la pregunta ${i + 1}`} onClick={() => mover(i, -1)}><ArrowUp /></Button>
+                      <Button size="icon" variant="ghost" className="disabled:invisible" disabled={i === elegidas.length - 1} aria-label={`Bajar la pregunta ${i + 1}`} onClick={() => mover(i, 1)}><ArrowDown /></Button>
+                      <Button variant="outline" className="ml-1 px-3.5" aria-label={`Quitar la pregunta ${i + 1}`} onClick={() => setElegidas(elegidas.filter((x) => x !== e))}>Quitar</Button>
+                    </div>
+                  </li>
+                ))}
+              </ol>
+            )
+            : <p className="border-t-[1.5px] pt-3 text-muted-foreground">Agrega preguntas desde el banco.</p>}
+        </Panel>
+        <Elegir key={datos.tipo} tipo={datos.tipo} elegidas={elegidas} agregar={(p) => setElegidas((l) => [...l, p])} />
+      </div>
+    </>
   )
 }
 
 function Existente({ e, preguntas }: { e: Evaluacion; preguntas: PreguntaInstrumento[] }) {
-  const [editar, setEditar] = useState(false)
+  const [editar, setEditar] = useState(Boolean(useLocation().state?.editar) && e.editable)
   const actualizar = useAccion(() => api.post(`/evaluaciones/${e.id}/actualizar-version`), { exito: 'Versión actualizada con la redacción vigente', refresca: ['/evaluaciones'] })
   if (editar) {
-    return <><Encabezado titulo={`Editar: ${e.titulo}`} acciones={<Button variant="outline" onClick={() => setEditar(false)}>Cancelar</Button>} /><Formulario evaluacion={e} iniciales={preguntas.map((p) => ({ id: p.pregunta, desempeno: p.desempeno, enunciado: p.enunciado }))} /></>
+    return <Formulario evaluacion={e} iniciales={preguntas.map((p) => ({ id: p.pregunta, desempeno: p.desempeno, enunciado: p.enunciado }))} cancelar={() => setEditar(false)} />
   }
   return (
     <>
@@ -128,32 +169,33 @@ function Existente({ e, preguntas }: { e: Evaluacion; preguntas: PreguntaInstrum
         titulo={e.titulo}
         acciones={e.editable && (
           <>
-            <Button variant="outline" disabled={actualizar.isPending} onClick={() => actualizar.mutate()}><RefreshCw /> Incorporar redacción vigente</Button>
+            <Button variant="outline" disabled={actualizar.isPending} onClick={() => actualizar.mutate()}>Incorporar redacción vigente</Button>
             <Button onClick={() => setEditar(true)}>Editar</Button>
           </>
         )}
       >
         {e.tipo_texto} · versión {e.version} · {e.total_preguntas} preguntas. {e.sin_aprobar > 0 && `Faltan revisar ${e.sin_aprobar}: no es un instrumento validado.`}
       </Encabezado>
-      <ol className="grid gap-4">
-        {preguntas.map((p) => (
-          <li key={p.orden}>
-            <Panel>
-              <p className="mb-3 flex flex-wrap items-center gap-2 text-sm"><span className="font-heading font-medium">{p.orden}</span><CodigoDesempeno codigo={p.desempeno} /><span className="text-muted-foreground">{p.tipo_texto}</span><Revision estado={p.estado_revision} /><Link to={`/preguntas/${p.pregunta}`} className="ml-auto text-primary hover:underline">Abrir en el banco</Link></p>
-              <Texto>{p.enunciado}</Texto>
+      <Panel>
+        <ol>
+          {preguntas.map((p) => (
+            <li key={p.orden} className="border-t-[1.5px] py-5 first:border-t-0 first:pt-0 last:pb-0">
+              <div className="mb-2 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[0.95rem]"><strong className="min-w-7 font-heading text-lg [font-stretch:125%]">{p.orden}</strong><CodigoDesempeno codigo={p.desempeno} />{p.tipo_texto}<Revision estado={p.estado_revision} /><Link to={`/preguntas/${p.pregunta}`} className="py-2.5 underline sm:ml-auto">Abrir en el banco</Link></div>
+              <Texto className="max-w-3xl">{p.enunciado}</Texto>
               {p.visual && <Visual datos={p.visual} className="mt-4" />}
-              {p.alternativas.length > 0 && <ul className="mt-3 grid gap-1.5 sm:grid-cols-2">{p.alternativas.map((a) => <li key={a.id} className="rounded-lg border px-3 py-1.5"><Texto linea>{a.texto}</Texto>{a.visual && <Visual datos={a.visual} />}</li>)}</ul>}
-              <details className="mt-3 text-sm"><summary className="cursor-pointer">Ver solución</summary><div className="mt-3"><Solucion solucion={p.solucion} /></div></details>
-            </Panel>
-          </li>
-        ))}
-      </ol>
+              {p.alternativas.length > 0 && <ul className="mt-3 grid gap-2 sm:grid-cols-2">{p.alternativas.map((a) => <li key={a.id} className="border-[1.5px] px-3 py-2"><Texto linea>{a.texto}</Texto>{a.visual && <Visual datos={a.visual} />}</li>)}</ul>}
+              <details className="mt-1"><summary className="w-fit cursor-pointer py-2.5 font-semibold">Ver solución</summary><Solucion solucion={p.solucion} /></details>
+            </li>
+          ))}
+        </ol>
+      </Panel>
     </>
   )
 }
 
 export default function Instrumento() {
   const { id } = useParams()
+  const navegar = useNavigate()
   const nueva = id === 'nueva'
   const evaluacion = useDatos<Evaluacion>(nueva ? null : `/evaluaciones/${id}`)
   const preguntas = useDatos<PreguntaInstrumento[]>(nueva ? null : `/evaluaciones/${id}/preguntas`)
@@ -161,7 +203,7 @@ export default function Instrumento() {
     <>
       <Volver a="/evaluaciones">Evaluaciones</Volver>
       {nueva
-        ? <><Encabezado titulo="Crear evaluación">Elige preguntas del banco. Después podrás programarla para tus secciones.</Encabezado><Formulario iniciales={[]} /></>
+        ? <Formulario cancelar={() => navegar('/evaluaciones')} />
         : <Datos consulta={evaluacion}>{(e) => <Datos consulta={preguntas}>{(ps) => <Existente key={e.version} e={e} preguntas={ps} />}</Datos>}</Datos>}
     </>
   )

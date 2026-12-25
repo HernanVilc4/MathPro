@@ -45,7 +45,7 @@ export async function responder(page: Page, i: number) {
 }
 
 export async function rendirExamen(page: Page, alPaso?: (i: number) => Promise<void>) {
-  await page.getByRole('button', { name: 'Empezar', exact: true }).first().click()
+  await page.getByRole('button', { name: /^Empezar/ }).first().click()
   await page.getByRole('alertdialog').getByRole('button', { name: 'Empezar ahora' }).click()
   for (let i = 0; i < 40; i++) {
     await expect(page.getByRole('heading', { name: `Pregunta ${i + 1} de 40` })).toBeVisible()
@@ -55,5 +55,5 @@ export async function rendirExamen(page: Page, alPaso?: (i: number) => Promise<v
   }
   await page.getByRole('button', { name: 'Entregar' }).first().click()
   await page.getByRole('alertdialog').getByRole('button', { name: 'Entregar' }).click()
-  await expect(page.getByText('Correctas', { exact: true })).toBeVisible({ timeout: 30_000 })
+  await expect(page.getByText('correctas', { exact: true })).toBeVisible({ timeout: 30_000 })
 }

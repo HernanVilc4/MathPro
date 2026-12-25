@@ -35,14 +35,14 @@ export function Geometria({ formas, etiquetas = [] }: De<'geometria'>) {
         return <line key={i} x1={px(f.p[0][0])} y1={py(f.p[0][1])} x2={px(f.p[1][0])} y2={py(f.p[1][1])} {...TRAZO} strokeDasharray={f.punteada ? '5 4' : undefined} />
       })}
       {etiquetas.map((e, i) => (
-        <text key={i} x={px(e.x)} y={py(e.y) + 4} textAnchor="middle" fontSize="13" fontWeight="600" fill="currentColor" stroke="var(--card)" strokeWidth="3.5" paintOrder="stroke">{e.texto}</text>
+        <text key={i} x={px(e.x)} y={py(e.y) + 4} textAnchor="middle" fontSize="13" fontWeight="600" fill="currentColor" stroke="var(--halo)" strokeWidth="3.5" paintOrder="stroke">{e.texto}</text>
       ))}
     </svg>
   )
 }
 
 const Etiqueta = ({ x, y, ancla = 'middle', children }: { x: number; y: number; ancla?: 'start' | 'middle' | 'end'; children?: string }) =>
-  children ? <text x={x} y={y} textAnchor={ancla} fontSize="13" fontWeight="600" fill="currentColor" stroke="var(--card)" strokeWidth="3" paintOrder="stroke">{children}</text> : null
+  children ? <text x={x} y={y} textAnchor={ancla} fontSize="13" fontWeight="600" fill="currentColor" stroke="var(--halo)" strokeWidth="3" paintOrder="stroke">{children}</text> : null
 
 export function Solido({ solido, etiquetas: e = {} }: De<'solido'>) {
   const cara = (fillOpacity: number) => ({ fill: COLOR, fillOpacity, ...TRAZO })
@@ -139,9 +139,9 @@ export function Cubos({ alturas }: De<'cubos'>) {
         const y = suelo - fondo * d - (z + 1) * t
         return (
           <g key={`${f}-${c}-${z}`}>
-            <path d={`M${x} ${y}h${t}v${t}h${-t}z`} fill="#f59a62" />
-            <path d={`M${x} ${y}l${d} ${-d}h${t}l${-d} ${d}z`} fill="#fbd3b8" />
-            <path d={`M${x + t} ${y}l${d} ${-d}v${t}l${-d} ${d}z`} fill="#d9671f" />
+            <path d={`M${x} ${y}h${t}v${t}h${-t}z`} fill="color-mix(in srgb, var(--c3) 70%, white)" />
+            <path d={`M${x} ${y}l${d} ${-d}h${t}l${-d} ${d}z`} fill="color-mix(in srgb, var(--c3) 30%, white)" />
+            <path d={`M${x + t} ${y}l${d} ${-d}v${t}l${-d} ${d}z`} fill="var(--c3)" />
           </g>
         )
       })))}

@@ -3,7 +3,7 @@ import { Lineas, Plano } from '@/visuales/cartesianos'
 import { Tabla } from '@/visuales/objetos'
 import { Campo, OCULTA, Resultado, vale } from './c1-campo'
 import { balanza, baldosas, expresion } from './c2-fichas'
-import { Dato, Deslizador, Mesa, Opciones } from './controles'
+import { Dato, Deslizador, Mesa, Nota, Opciones } from './controles'
 import { simulador, type PropsVista } from './tipos'
 
 // --- C2.1 Sistemas --------------------------------------------------------------------------------------------------
@@ -22,35 +22,36 @@ function VistaSistemas({ estado: e, cambiar }: PropsVista<Sistemas>) {
         <div role="img" aria-label={`Plano cartesiano de −8 a 8 con las rectas ${recta(e.m1, e.b1)} y ${recta(e.m2, e.b2)}`}>
           <Plano rango={[-8, 8, -8, 8]} rectas={[{ m: e.m1, b: e.b1, etiqueta: 'r₁' }, { m: e.m2, b: e.b2, etiqueta: 'r₂' }]} puntos={e.visto && caso === 'unica' ? [{ x, y, etiqueta: 'Solución' }] : []} />
         </div>
-        <p className="text-center font-heading tabular-nums">r₁: {recta(e.m1, e.b1)}<br />r₂: {recta(e.m2, e.b2)}</p>
+        <p className="text-center text-lg font-bold tabular-nums">r₁: {recta(e.m1, e.b1)}<br />r₂: {recta(e.m2, e.b2)}</p>
       </div>
+    } resultado={
+      <Resultado visto={e.visto} alCambiar={(visto) => cambiar({ visto })}>
+        {caso === 'unica'
+          ? (
+            <>
+              <Dato principal etiqueta="Una solución">({num(x, 2)}, {num(y, 2)})</Dato>
+              <Nota>
+                Se igualan las dos expresiones: {expresion([[e.m1, 'x'], [e.b1, '']])} = {expresion([[e.m2, 'x'], [e.b2, '']])}; entonces {expresion([[e.m1 - e.m2, 'x']])} = {num(e.b2 - e.b1, 2)} y x = {num(x, 2)}.
+                {(Math.abs(x) > 8 || Math.abs(y) > 8) && ' El punto está fuera del cuadro: por eso conviene saber calcularlo.'}
+              </Nota>
+            </>
+          )
+          : (
+            <>
+              <Dato principal etiqueta="Número de soluciones">{caso === 'paralelas' ? 'Ninguna' : 'Infinitas'}</Dato>
+              <Nota>{caso === 'paralelas' ? 'Las rectas son paralelas: tienen la misma pendiente y distinto corte, así que nunca se cruzan.' : 'Las dos ecuaciones describen la misma recta: todos sus puntos son solución.'}</Nota>
+            </>
+          )}
+      </Resultado>
     }>
       <Deslizador etiqueta="Pendiente de r₁" valor={e.m1} min={-4} max={4} paso={0.5} alCambiar={(m1) => poner({ m1 })} />
       <Deslizador etiqueta="Corte de r₁ con el eje y" valor={e.b1} min={-8} max={8} alCambiar={(b1) => poner({ b1 })} />
       <Deslizador etiqueta="Pendiente de r₂" valor={e.m2} min={-4} max={4} paso={0.5} alCambiar={(m2) => poner({ m2 })} />
       <Deslizador etiqueta="Corte de r₂ con el eje y" valor={e.b2} min={-8} max={8} alCambiar={(b2) => poner({ b2 })} />
-      <div className="grid grid-cols-2 gap-2">
+      <div className="grid grid-cols-2 items-end gap-3">
         <Campo etiqueta="x de la solución" valor={e.x} alCambiar={(v) => cambiar({ x: v })} />
         <Campo etiqueta="y de la solución" valor={e.y} alCambiar={(v) => cambiar({ y: v })} />
       </div>
-      <Resultado visto={e.visto} alCambiar={(visto) => cambiar({ visto })}>
-        {caso === 'unica'
-          ? (
-            <>
-              <Dato etiqueta="Una solución">({num(x, 2)}, {num(y, 2)})</Dato>
-              <p className="text-sm">
-                Se igualan las dos expresiones: {expresion([[e.m1, 'x'], [e.b1, '']])} = {expresion([[e.m2, 'x'], [e.b2, '']])}; entonces {expresion([[e.m1 - e.m2, 'x']])} = {num(e.b2 - e.b1, 2)} y x = {num(x, 2)}.
-                {(Math.abs(x) > 8 || Math.abs(y) > 8) && ' El punto está fuera del cuadro: por eso conviene saber calcularlo.'}
-              </p>
-            </>
-          )
-          : (
-            <>
-              <Dato etiqueta="Número de soluciones">{caso === 'paralelas' ? 'Ninguna' : 'Infinitas'}</Dato>
-              <p className="text-sm">{caso === 'paralelas' ? 'Las rectas son paralelas: tienen la misma pendiente y distinto corte, así que nunca se cruzan.' : 'Las dos ecuaciones describen la misma recta: todos sus puntos son solución.'}</p>
-            </>
-          )}
-      </Resultado>
     </Mesa>
   )
 }
@@ -101,7 +102,7 @@ function VistaFunciones({ estado: e, cambiar }: PropsVista<Funciones>) {
   return (
     <Mesa dibujo={
       <div className="grid w-full gap-4">
-        <p className="text-center font-heading text-lg tabular-nums">f(x) = {regla}</p>
+        <p className="text-center font-heading text-[1.6rem] font-extrabold tabular-nums [font-stretch:125%]">f(x) = {regla}</p>
         <div role="img" aria-label={`Puntos de la función f(x) = ${regla} en el plano cartesiano`}>
           <Plano
             rango={[-6, 6, -8, 8]} rectas={e.tipo === 'lineal' ? [{ m: e.a, b: e.b }] : []}
@@ -110,6 +111,10 @@ function VistaFunciones({ estado: e, cambiar }: PropsVista<Funciones>) {
         </div>
         <Tabla columnas={['Entrada x', 'Salida f(x)']} filas={entre(-2, 3).map((x) => [num(x, 0), num(evaluar(e, x), 2)])} />
       </div>
+    } resultado={
+      <Resultado visto={e.visto} alCambiar={(visto) => cambiar({ visto })}>
+        <Dato principal etiqueta="Salida de la máquina">f({num(e.x, 0)}) = {num(evaluar(e, e.x), 2)}</Dato>
+      </Resultado>
     }>
       <Opciones
         etiqueta="Tipo de regla" valor={e.tipo} alCambiar={(tipo) => poner({ tipo })}
@@ -119,9 +124,6 @@ function VistaFunciones({ estado: e, cambiar }: PropsVista<Funciones>) {
       <Deslizador etiqueta="Sumar b" valor={e.b} min={-8} max={8} alCambiar={(b) => poner({ b })} />
       <Deslizador etiqueta="Entrada de la máquina (x)" valor={e.x} min={-12} max={12} alCambiar={(x) => poner({ x })} />
       <Campo etiqueta={`¿Qué sale de la máquina si entra ${num(e.x, 0)}?`} valor={e.respuesta} alCambiar={(respuesta) => cambiar({ respuesta })} />
-      <Resultado visto={e.visto} alCambiar={(visto) => cambiar({ visto })}>
-        <Dato etiqueta="Salida de la máquina">f({num(e.x, 0)}) = {num(evaluar(e, e.x), 2)}</Dato>
-      </Resultado>
     </Mesa>
   )
 }
@@ -180,6 +182,11 @@ function VistaProporcionalidad({ estado: e, cambiar }: PropsVista<Proporcionalid
         </div>
         <Tabla columnas={[`${r.x} (x)`, `${r.y} (y)`, r.constante]} filas={equis.map((x) => [x, num(salida(e, x), 2), num(k, 2)])} />
       </div>
+    } resultado={
+      <Resultado visto={e.visto} alCambiar={(visto) => cambiar({ visto })}>
+        <Dato principal etiqueta={`${r.y} para ${e.x} ${r.x.toLowerCase()}`}>{num(salida(e, e.x), 2)}</Dato>
+        <Nota>{e.tipo === 'directa' ? 'Si x se duplica, y también se duplica: el cociente y ÷ x no cambia.' : 'Si x se duplica, y se reduce a la mitad: el producto x × y no cambia.'}</Nota>
+      </Resultado>
     }>
       <Opciones etiqueta="Relación" valor={e.tipo} opciones={[{ valor: 'directa', texto: 'Directa: y = k · x' }, { valor: 'inversa', texto: 'Inversa: y = k ÷ x' }]} alCambiar={(tipo) => poner({ tipo })} />
       {e.tipo === 'directa'
@@ -187,10 +194,6 @@ function VistaProporcionalidad({ estado: e, cambiar }: PropsVista<Proporcionalid
         : <Deslizador etiqueta="Constante k: total de jornadas de la obra" valor={e.ki} min={12} max={120} paso={12} alCambiar={(ki) => poner({ ki })} />}
       <Deslizador etiqueta={`${r.x} (x) para calcular`} valor={e.x} min={1} max={20} alCambiar={(x) => poner({ x })} />
       <Campo etiqueta={`${r.y} que corresponden a x = ${e.x}`} valor={e.respuesta} alCambiar={(respuesta) => cambiar({ respuesta })} />
-      <Resultado visto={e.visto} alCambiar={(visto) => cambiar({ visto })}>
-        <Dato etiqueta={`${r.y} para ${e.x} ${r.x.toLowerCase()}`}>{num(salida(e, e.x), 2)}</Dato>
-        <p className="text-sm">{e.tipo === 'directa' ? 'Si x se duplica, y también se duplica: el cociente y ÷ x no cambia.' : 'Si x se duplica, y se reduce a la mitad: el producto x × y no cambia.'}</p>
-      </Resultado>
     </Mesa>
   )
 }
