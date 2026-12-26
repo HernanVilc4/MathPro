@@ -7,7 +7,7 @@ import pytest
 from django.utils import timezone
 
 from contenidos.models import Pregunta
-from evaluaciones.models import IntentoEvaluacion
+from evaluaciones.models import IntentoEvaluacion, RespuestaEvaluacion
 from evaluaciones.servicios import comparar
 
 from .conftest import correcta, rendir
@@ -179,3 +179,21 @@ def test_evaluacion_del_docente_usa_practica_y_no_los_instrumentos(colegio, api)
     for banco in ("pretest", "postest", "retencion"):
         assert c.post("/api/evaluaciones", {**datos, "preguntas": del_banco(banco)}, format="json").status_code == 400
     assert c.post("/api/evaluaciones", {**datos, "tipo": "pretest", "preguntas": del_banco("pretest")}, format="json").status_code == 400
+
+
+def test_cada_estudiante_recibe_otro_orden(colegio, api):
+    ap = colegio.aplicacion("pretest")
+
+    def examen(estudiante):
+        c = api(estudiante.usuario)
+        e = iniciar(c, ap)
+        assert c.get(f"/api/mi/intentos/{e['id']}").json()["preguntas"] == e["preguntas"]  # recargar no cambia el orden
+        ids = {r.id: r.pregunta_id for r in RespuestaEvaluacion.objects.filter(intento=e["id"])}
+        return [(ids[q["id"]], [a["id"] for a in q["alternativas"]]) for q in e["preguntas"]]
+
+    uno, dos = examen(colegio.ana), examen(colegio.luis)
+    assert [p for p, _ in uno] != [p for p, _ in dos]
+    uno, dos = dict(uno), dict(dos)
+    assert {p: sorted(a) for p, a in uno.items()} == {p: sorted(a) for p, a in dos.items()}  # mismas preguntas y alternativas
+    con_alternativas = [p for p, a in uno.items() if a]
+    assert sum(uno[p] != dos[p] for p in con_alternativas) > len(con_alternativas) / 2

@@ -101,7 +101,7 @@ def incorrecta(version):
 def rendir(estudiante, aplicacion, aciertos=40):
     """Rinde completo el examen con los primeros `aciertos` correctos. Devuelve el intento entregado."""
     intento = evaluaciones.iniciar(estudiante, aplicacion)
-    for i, r in enumerate(intento.respuestas.select_related("pregunta__version_pregunta")):
+    for i, r in enumerate(intento.respuestas.select_related("pregunta__version_pregunta").order_by("pregunta__orden")):
         version = r.pregunta.version_pregunta
         dato = correcta(version) if i < aciertos else incorrecta(version)
         r.alternativa_id, r.valor = dato.get("alternativa"), dato.get("valor", "")

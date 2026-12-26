@@ -165,6 +165,13 @@ def _respuestas(intento):
     ).prefetch_related("pregunta__version_pregunta__alternativas")
 
 
+def _pregunta(respuesta, mezclar):
+    datos = publica(respuesta.pregunta.version_pregunta)
+    if mezclar:  # distinto por estudiante, pero igual si recarga la página
+        random.Random(f"respuesta-{respuesta.pk}").shuffle(datos["alternativas"])
+    return datos
+
+
 def para_rendir(intento):
     """Estado del examen para el navegador: sin soluciones, pistas ni dificultad."""
     return {
@@ -175,7 +182,7 @@ def para_rendir(intento):
         "segundos_restantes": max(0, int((intento.limite - timezone.now()).total_seconds())),
         "preguntas": [
             {
-                "id": r.id, "orden": r.orden, **publica(r.pregunta.version_pregunta),
+                "id": r.id, "orden": r.orden, **_pregunta(r, intento.aplicacion.orden_aleatorio),
                 "alternativa": r.alternativa_id, "valor": r.valor, "marcada": r.marcada,
             }
             for r in _respuestas(intento)

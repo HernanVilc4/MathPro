@@ -37,7 +37,7 @@ Una actividad se marca como completada cuando el estudiante la termina en la pla
 | Acción | Dónde |
 |---|---|
 | Crear una evaluación propia | **Evaluaciones → Crear evaluación**, agrega preguntas del banco de práctica o crea otras |
-| Programarla | **Programar**: sección, apertura, cierre, duración e intentos |
+| Programarla | **Programar**: sección, apertura, cierre, duración e intentos. **Mezclar el orden** viene marcado: todos reciben las mismas preguntas, con preguntas y alternativas en distinto orden. Desmárcalo si una alternativa dice «todas las anteriores» |
 | Abrir el postest | Programadas por sección → marca **Habilitada** en su fila |
 | Ver resultados | **Resultados**, y desde ahí las respuestas de cada estudiante y el reporte de esa evaluación en PDF o Excel |
 | Cambiar una evaluación ya rendida | **Guardar como versión nueva**: las notas anteriores no cambian |

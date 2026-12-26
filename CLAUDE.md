@@ -78,7 +78,7 @@ Patrón: `models.py` → `servicios.py` (lógica) → `vistas.py` (HTTP) → rut
 
 Los números son valores iniciales, editables en Parámetros. Detalle en `docs/algoritmo-adaptativo.md`.
 
-- **Pretest**: 40 preguntas, 2 por desempeño; al entregarlo se crea la ruta, de menor a mayor porcentaje. Es obligatorio antes de estudiar, y durante un examen no hay lecciones, prácticas ni tutor (`estudiante_habilitado`).
+- **Pretest**: las mismas 40 preguntas para todos, 2 por desempeño, con preguntas y alternativas en distinto orden por estudiante (`orden_aleatorio`); al entregarlo se crea la ruta, de menor a mayor porcentaje. Es obligatorio antes de estudiar, y durante un examen no hay lecciones, prácticas ni tutor (`estudiante_habilitado`).
 - **Práctica independiente** (10 ejercicios), según aciertos a la primera: 0–49 % refuerzo, 50–79 % otra práctica, 80–99 % avanza, 100 % reto. Tres desaprobadas seguidas: lección alternativa y alerta. Nunca se bloquea.
 - **Tipos**: guiada (3, no cuenta para el dominio), independiente, corta (5, un intento y sin pistas), repaso, reto (5 avanzados), recuperación. Solo independiente, recuperación y corta generan decisión del motor.
 - **Niveles**: inicial < 50, en proceso < 70, logrado < 85, destacado. Con menos de 5 respuestas es preliminar.
