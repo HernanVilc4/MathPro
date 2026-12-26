@@ -67,9 +67,6 @@ El paquete `Telarmislecciones.zip`, el más reciente (agrega las explicaciones i
 - Ejercicios por pasos para C2.3 y C4.3.
 - Probar con un proveedor de IA real el tutor, la lectura de fotos y la posición de los recuadros.
 
-### 5. Entrega
-
-
 ## Cómo retomar
 
 1. `docker compose up -d` y la [instalación para desarrollo](docs/instalacion-windows.md#opción-b-modo-de-desarrollo).
