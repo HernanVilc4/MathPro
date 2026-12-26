@@ -23,7 +23,7 @@
 | **Inicio** | El tema que sigue, tu nivel y tu racha, el reto del día, las tareas de tu docente y los repasos. En **Tu tejido**, cada tela crece con lo que dominas en esa competencia. |
 | **Mi ruta de aprendizaje** | Tus temas en el orden que más te conviene, con el motivo de cada uno. |
 | **Mis competencias** | Los 20 temas y tu nivel en cada uno. |
-| **Mis lecciones** | Explicación, ejemplos paso a paso y ejercicios. «Otra forma de explicarlo» te da una segunda versión. |
+| **Mis lecciones** | Arriba está la lección que sigue en tu ruta; abajo, un tema por tarjeta. Cada lección trae explicación, ejemplos paso a paso y ejercicios. En los ejemplos, cada paso dice qué se hace y por qué; puedes abrirlos de uno en uno o con **Ver todos los pasos**. Si un tema te cuesta, dentro de su lección puedes verlo explicado de otra forma. |
 | **Practiquemos** | Ejercicios del tema que elijas, con respuesta inmediata. |
 | **Laboratorio matemático** | 20 simuladores para mover, armar y probar. |
 | **Mis errores** | Lo que fallaste, por qué, y los repasos que tocan hoy. |

@@ -1,6 +1,6 @@
 # Progreso
 
-**Estado al 25 de diciembre de 2026**: las 15 fases del [plan](PLAN_DESARROLLO.md) están implementadas y comprobadas. Falta la validación pedagógica por docentes, que no puede hacerla el desarrollo.
+**Estado al 26 de diciembre de 2026**: las 15 fases del [plan](PLAN_DESARROLLO.md) están implementadas y comprobadas. Falta la validación pedagógica por docentes, que no puede hacerla el desarrollo.
 
 Después del plan se agregó la **práctica guiada paso a paso**: el estudiante escribe cada valor intermedio del procedimiento y la plataforma lo comprueba ([manual](docs/manual-estudiante.md#practicar), [cómo escribir pasos](docs/guia-contenidos.md)).
 
@@ -12,9 +12,9 @@ Las pantallas existentes de los tres roles siguen el diseño **«Telar»** (rama
 
 | Prueba | Resultado |
 |---|---|
-| Backend (Pytest con PostgreSQL) | 185 aprobadas |
+| Backend (Pytest con PostgreSQL) | 188 aprobadas |
 | Frontend (Vitest) | 68 aprobadas; TypeScript y ESLint sin errores |
-| Extremo a extremo (Playwright, escritorio y Pixel 7) | 40 aprobadas; 2 omitidas porque cada una aplica a un solo dispositivo |
+| Extremo a extremo (Playwright, escritorio y Pixel 7) | 40 aprobadas; 2 omitidas porque cada una aplica a un solo dispositivo. Falta repetirla completa tras reescribir los ejemplos resueltos, y después publicar con `docker compose up -d --build` |
 | Extremo a extremo en Firefox y WebKit (motor de Safari), escritorio | Antes del rediseño; falta repetirla. Firefox: todas aprobadas. WebKit: todas menos «navegar solo con el teclado», porque Safari no lleva a los enlaces con Tab salvo que se active en sus ajustes o se use Option+Tab |
 | Accesibilidad (axe, WCAG 2 A/AA) | Sin incumplimientos en los tres roles, claro y oscuro |
 | Instalación desde cero con Docker | Correcta, también en modo producción |
@@ -38,7 +38,7 @@ Las pantallas existentes de los tres roles siguen el diseño **«Telar»** (rama
 
 ### 1. Pantallas del diseño que aún no existen
 
-El paquete `MathPro-Telar (2).zip`, el más reciente, no está en el repositorio: guárdalo, porque contiene las imágenes y las instrucciones.
+El paquete `MathPro-Telar (3).zip`, el más reciente, no está en el repositorio: guárdalo, porque contiene las imágenes y las instrucciones.
 
 | Pantalla | Qué necesita |
 |---|---|
@@ -61,7 +61,8 @@ El paquete `MathPro-Telar (2).zip`, el más reciente, no está en el repositorio
 
 ### 4. Contenido y funciones anteriores
 
-- Validación pedagógica por docentes de preguntas, lecciones, pretest y postest.
+- Validación pedagógica por docentes de preguntas, lecciones, pretest y postest. Incluye los 80 ejemplos resueltos, reescritos paso a paso.
+- Las soluciones del banco de preguntas conservan su explicación breve; solo los ejemplos de las lecciones se ampliaron.
 - Mostrar al docente lo que el estudiante hace en cada paso guiado y las revisiones de fotos.
 - Ejercicios por pasos para C2.3 y C4.3.
 - Probar con un proveedor de IA real el tutor, la lectura de fotos y la posición de los recuadros.

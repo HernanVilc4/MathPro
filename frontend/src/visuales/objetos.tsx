@@ -23,8 +23,9 @@ export function Fraccion({ num, den, forma }: De<'fraccion'>) {
   const lado = forma === 'circulo' ? 130 : 150
   const columnas = den > 25 ? 10 : den % 5 === 0 ? 5 : Math.ceil(Math.sqrt(den))
   const filas = Math.ceil(den / columnas)
+  const alto = forma === 'circulo' ? lado : ((lado - 14) / Math.max(columnas, filas)) * filas + 8
   return (
-    <svg viewBox={`0 0 ${unidades * lado} ${lado}`} className="mx-auto max-h-44 w-full">
+    <svg viewBox={`0 0 ${unidades * lado} ${alto}`} className="mx-auto max-h-44 w-full">
       {Array.from({ length: unidades * den }, (_, i) => {
         const [u, j] = [Math.floor(i / den), i % den]
         if (forma === 'circulo') {
@@ -44,12 +45,12 @@ export function Tabla({ titulo, columnas, filas }: De<'tabla'>) {
     <table className="mx-auto border-separate border-spacing-0 border text-sm">
       {titulo && <caption className="pb-2 font-medium">{titulo}</caption>}
       <thead className="bg-accent text-accent-foreground">
-        <tr>{columnas.map((c, i) => <th key={i} scope="col" className="px-4 py-2 text-left font-medium"><Texto linea>{c}</Texto></th>)}</tr>
+        <tr>{columnas.map((c, i) => <th key={i} scope="col" className="px-3 py-2 text-left sm:px-4 font-medium"><Texto linea>{c}</Texto></th>)}</tr>
       </thead>
       <tbody>
         {filas.map((f, i) => (
           <tr key={i} className="bg-card">
-            {f.map((c, j) => <td key={j} className={cn('border-t px-4 py-2 tabular-nums', j === 0 && 'font-medium')}><Texto linea>{String(c)}</Texto></td>)}
+            {f.map((c, j) => <td key={j} className={cn('border-t px-3 py-2 tabular-nums sm:px-4', j === 0 && 'font-medium')}><Texto linea>{String(c)}</Texto></td>)}
           </tr>
         ))}
       </tbody>

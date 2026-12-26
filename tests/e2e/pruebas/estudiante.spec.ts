@@ -78,7 +78,7 @@ test('diagnóstico, ruta, lección, práctica y examen final', async ({ browser,
 
   await test.step('lección: avanza y recuerda el paso', async () => {
     await page.goto('/lecciones?desempeno=C1.1')
-    await page.getByRole('main').getByRole('link').filter({ hasText: /fracción al porcentaje/i }).first().click()
+    await page.getByRole('main').getByRole('link').filter({ hasText: 'Fracciones y porcentajes' }).first().click()
     await page.getByRole('button', { name: /^Entendido/ }).click()
     const paso = page.getByRole('navigation', { name: 'Partes de la lección' }).locator('[aria-current="step"]')
     await expect(paso).toContainText('En la vida diaria')

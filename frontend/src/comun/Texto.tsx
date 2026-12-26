@@ -13,8 +13,8 @@ function EnLinea({ texto }: { texto: string }) {
       return <span key={i} dangerouslySetInnerHTML={{ __html: html }} />
     }
     if (t.startsWith('**')) return <strong key={i}><EnLinea texto={t.slice(2, -2)} /></strong>
-    // Espacio fijo para que «40 %», «S/ 12.50» y «1 250» no se partan entre líneas.
-    return <Fragment key={i}>{t.replace(/(\d|S\/) (?=%|\d)/g, '$1\u00a0')}</Fragment>
+    // Espacio fijo para que «40 %», «S/ 12.50», «1 250», «3 × 4» y «= 12» no se partan entre líneas.
+    return <Fragment key={i}>{t.replace(/(\d|S\/|=) (?=%|\d)/g, '$1\u00a0').replace(/(\d) ([×÷]) (?=\d)/g, '$1\u00a0$2\u00a0')}</Fragment>
   })
 }
 

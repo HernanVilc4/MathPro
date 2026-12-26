@@ -184,6 +184,7 @@ Los textos admiten **negrita**, listas con guion y expresiones KaTeX entre signo
 | `leccion_id` | bigint | Sí | Referencia a `contenidos_leccion`, se elimina junto con ella |
 | `orden` | smallint | Sí | Posición en la lista |
 | `enunciado` | text | Sí | Texto con Markdown y LaTeX |
+| `visual` | jsonb | No | Figura en JSON (ver guía de contenidos) |
 | `pasos` | jsonb | Sí | Pasos resueltos o completados |
 | `respuesta` | text | Sí | Respuesta |
 

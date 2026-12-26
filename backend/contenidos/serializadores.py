@@ -55,11 +55,12 @@ def validar_visual(visual):
 
 
 class EjemploSerializer(serializers.ModelSerializer):
+    visual = serializers.JSONField(required=False, allow_null=True, validators=[validar_visual])
     pasos = serializers.ListField(child=serializers.CharField(), min_length=1)
 
     class Meta:
         model = EjemploResuelto
-        fields = ["enunciado", "pasos", "respuesta"]
+        fields = ["enunciado", "visual", "pasos", "respuesta"]
 
 
 class LeccionSerializer(serializers.ModelSerializer):

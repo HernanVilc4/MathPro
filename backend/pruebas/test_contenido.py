@@ -1,5 +1,11 @@
 """Coherencia matemática del banco inicial y estructura de las lecciones."""
+import ast
+import hashlib
 import importlib
+import json
+import operator
+import re
+from fractions import Fraction
 
 import pytest
 
@@ -44,6 +50,51 @@ def revisar_visual(v):
     if v["tipo"] in ("cubos", "vista"):
         matriz = v.get("alturas") or v["celdas"]
         assert len({len(f) for f in matriz}) == 1, v
+
+
+def revisar_pasos(pasos):
+    """Entender, resolver explicando el porqué y comprobar. Cada paso es una línea: el editor los separa por línea."""
+    assert len(pasos) >= 4 and all("\n" not in p and re.match(r"\*\*[^*]+[.:?]\*\* \S", p) for p in pasos), pasos
+    assert pasos[0].startswith("**Entiende el problema.**") and pasos[-1].startswith("**Comprueba.**"), pasos
+
+
+OPERACIONES = {ast.Add: operator.add, ast.Sub: operator.sub, ast.Mult: operator.mul, ast.Div: operator.truediv, ast.Pow: operator.pow}
+
+
+def _valor(nodo):
+    if isinstance(nodo, ast.BinOp):
+        return OPERACIONES[type(nodo.op)](_valor(nodo.left), _valor(nodo.right))
+    if isinstance(nodo, ast.UnaryOp):
+        return -_valor(nodo.operand) if isinstance(nodo.op, ast.USub) else _valor(nodo.operand)
+    return Fraction(str(nodo.value))
+
+
+def cuentas_malas(texto):
+    """Igualdades entre números que no se cumplen. No revisa las que llevan letras, un resultado aproximado (≈) o residuo, ni «3 = 8», que muestra una ecuación sin solución."""
+    t = re.sub(r"(?<=\d)(?: |\\,)(?=\d{3}(?!\d))", "", texto).replace("\\%", "%")
+    for a, b in (("\\times", "*"), ("\\cdot", "*"), ("\\div", "/"), ("×", "*"), ("÷", "/"), ("−", "-"), ("S/", ""), ("$", ""), ("²", "**2"), ("³", "**3")):
+        t = t.replace(a, b)
+    t = re.sub(r"\^\{?(\d)\}?", r"**\1", re.sub(r"\\d?frac\{([^{}]+)\}\{([^{}]+)\}", r"((\1)/(\2))", t))
+    malas = []
+    for m in re.finditer(r"[-\d.+*/() %]*\d[-\d.+*/() %]*(?:=[-\d.+*/() %]*\d[-\d.+*/() %]*)+", t):
+        antes, despues = t[:m.start()].rstrip()[-1:], t[m.end():][:1]
+        if m[0].lstrip()[:1] in "+*/)" or antes in ("=", "≈") or (antes.isalpha() and m[0].lstrip()[:1] == "-") or (despues.isalpha() and t[m.end() - 1] != " ") or (despues and despues in "=^\\≈…") or t[m.end():].lstrip().startswith("con residuo") or re.fullmatch(r" *\d+ *= *\d+[ .]*", m[0]):
+            continue
+        for cien in ("", "/100"):  # «0.35 × 100 = 35 %» y «40 % = 40/100» son correctas las dos
+            try:
+                lados = [_valor(ast.parse(re.sub(r"\s*%", cien, x).strip(" ."), mode="eval").body) for x in m[0].split("=")]
+            except (SyntaxError, KeyError, AttributeError, ValueError):
+                break
+            if len(set(lados)) == 1:
+                break
+        else:
+            malas.append(m[0])
+    return malas
+
+
+def test_la_revision_de_cuentas_detecta_errores():
+    assert not cuentas_malas(r"14 ÷ 40 = 0.35 y 0.35 × 100 = 35 %. $\frac{40}{100} = \frac{2}{5}$, 1 250 + 50 = 1 300, x + 5 = 12, 10 ÷ 3 ≈ 3.33")
+    assert cuentas_malas("80 − 20 = 50") and cuentas_malas(r"$3 \times 4 = 13$") and cuentas_malas("El 25 % de 80: 80 × 25 ÷ 100 = 25")
 
 
 @pytest.mark.parametrize("codigo", CODIGOS)
@@ -97,9 +148,15 @@ def test_leccion(codigo):
             assert v["titulo"] and v["texto"]
             revisar_visual(v["visual"])
         for e in leccion["ejemplos"]:
-            assert e["enunciado"] and len(e["pasos"]) >= 2 and e["respuesta"]
+            assert e["enunciado"] and e["respuesta"]
+            revisar_pasos(e["pasos"])
+            if e.get("visual"):
+                revisar_visual(e["visual"])
+                assert e["visual"].get("alt") or e["visual"]["tipo"] == "tabla", e["enunciado"]
         textos = [leccion["explicacion"], leccion["resumen"], *(p for e in leccion["ejemplos"] for p in [e["enunciado"], *e["pasos"], e["respuesta"]])]
         assert all(t.count("$") % 2 == 0 for t in textos)
+        for t in textos:
+            assert not cuentas_malas(t), (codigo, cuentas_malas(t), t)
 
 
 @pytest.mark.parametrize(
@@ -144,3 +201,34 @@ def test_temas_del_estudiante_coinciden_con_el_catalogo():
     fuente = (Path(__file__).resolve().parents[2] / "frontend/src/comun/competencias.tsx").read_text(encoding="utf-8")
     temas = dict(re.findall(r"'(C\d\.\d)': \{ nombre: '([^']+)', idea: '[^']+' \}", fuente))
     assert temas == {codigo: datos[1] for codigo, datos in DESEMPENOS.items()}
+
+
+def test_los_ejemplos_nuevos_no_pisan_lo_editado_ni_lo_revisado(db, monkeypatch):
+    from django.apps import apps
+
+    from contenidos.models import EjemploResuelto, Leccion
+
+    migracion = importlib.import_module("contenidos.migrations.0003_ejemplos_explicados")
+    viejo = {"enunciado": "¿Cuánto es 2 + 3?", "pasos": ["Suma."], "respuesta": "5."}
+    monkeypatch.setattr(migracion, "ANTERIORES", {hashlib.sha256(json.dumps([list(viejo.values())]).encode()).hexdigest()[:16]})
+    intacta, editada, revisada = Leccion.objects.all()[:3]
+    for leccion, datos in ((intacta, viejo), (editada, {**viejo, "respuesta": "Es 5."}), (revisada, viejo)):
+        leccion.ejemplos.all().delete()
+        EjemploResuelto.objects.create(leccion=leccion, orden=1, **datos)
+    Leccion.objects.filter(pk=revisada.pk).update(estado_revision="aprobado")
+    migracion.explicar(apps, None)
+    nuevos = next(u for u in cargar(intacta.unidad.desempeno.codigo) if u["desempeno"] == intacta.unidad.desempeno.codigo)
+    clave = "alternativa" if intacta.es_alternativa else "leccion"
+    assert list(intacta.ejemplos.values_list("enunciado", flat=True)) == [e["enunciado"] for e in nuevos[clave]["ejemplos"]]
+    assert editada.ejemplos.get().respuesta == "Es 5." and revisada.ejemplos.get().respuesta == "5."
+
+
+def test_editar_una_leccion_conserva_el_dibujo_de_sus_ejemplos(colegio, api):
+    from contenidos.models import Leccion
+
+    ruta = f"/api/lecciones/{Leccion.objects.filter(ejemplos__visual__isnull=False).first().pk}"
+    c = api(colegio.admin)
+    ejemplos = c.get(ruta).json()["ejemplos"]
+    ejemplos[0]["respuesta"] = "Otra respuesta."
+    guardada = c.patch(ruta, {"ejemplos": ejemplos}, format="json").json()
+    assert guardada["ejemplos"] == ejemplos and any(e["visual"] for e in ejemplos) and guardada["estado_revision"] == "pendiente"

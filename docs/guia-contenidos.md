@@ -71,7 +71,7 @@ UNIDADES = [
             "cotidianos": "...",             # lista de 3 situaciones peruanas
             "visuales": [{"titulo": "...", "visual": {...}, "texto": "qué observar"}],   # 2 o más
             "simulador": "fracciones",
-            "ejemplos": [{"enunciado": "...", "pasos": ["...", "..."], "respuesta": "..."}],  # 3
+            "ejemplos": [{"enunciado": "...", "visual": {...}, "pasos": ["...", "..."], "respuesta": "..."}],  # 3; ver «Ejemplos resueltos»
             "resumen": "...",                # 3 a 5 viñetas
             "repaso": "...",                 # qué repasar y cuándo
         },
@@ -84,6 +84,19 @@ UNIDADES = [
     },
 ]
 ```
+
+### Ejemplos resueltos
+
+Los lee alguien que todavía **no** entiende el tema: cada paso dice qué se hace, con qué números y **por qué**.
+
+1. Cada paso es **una sola línea** (el editor los separa por línea) y empieza con un título corto en negrita que dice la acción: `**Halla cuánto vale una parte.** 150 ÷ 5 = 30 páginas. Dividimos entre 5 porque el libro se partió en 5 partes iguales.` La pantalla muestra el título en su propia línea.
+2. El primero es siempre `**Entiende el problema.**`: qué datos hay, qué piden y qué idea se va a usar. El último es `**Comprueba.**`, por un camino distinto o devolviendo el resultado a la situación. Mínimo cuatro.
+3. Una sola idea nueva por paso y sin saltos: si aparece un número, se ve de dónde salió. Las palabras del curso (numerador, razón, hipotenusa) se recuerdan con palabras sencillas la primera vez.
+4. Si hay un error frecuente, se advierte en el paso donde ocurre: «Ojo: …».
+5. `respuesta` contesta la pregunta con una oración completa y su unidad.
+6. `visual` es opcional y se dibuja junto al enunciado: úsalo cuando ver la situación ayude (figuras, gráficos, tablas, balanzas). Muestra los datos, no la respuesta, y lleva `alt`. El enunciado debe entenderse también sin el dibujo, porque el tutor lo muestra solo como texto.
+
+La prueba de contenido recalcula las igualdades numéricas de estos textos: un resultado redondeado se escribe con `≈`, no con `=`.
 
 Simulador de cada desempeño: C1.1 `fracciones`, C1.2 `descuentos`, C1.3 `conversor`, C1.4 `mercado`, C1.5 `razones`, C2.1 `sistemas`, C2.2 `funciones`, C2.3 `baldosas`, C2.4 `balanza`, C2.5 `proporcionalidad`, C3.1 `figuras`, C3.2 `volumenes`, C3.3 `triangulos`, C3.4 `secciones`, C3.5 `vistas`, C4.1 `ruleta`, C4.2 `tablas`, C4.3 `monedas`, C4.4 `lineas`, C4.5 `dados`.
 

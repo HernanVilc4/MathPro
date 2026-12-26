@@ -20,7 +20,7 @@ import { Visual } from '@/visuales/Visual'
 import type { LeccionFila } from './Contenidos'
 import { Revision } from './comunes'
 
-interface Ejemplo { enunciado: string; pasos: string[]; respuesta: string }
+interface Ejemplo { enunciado: string; visual?: DatosVisual | null; pasos: string[]; respuesta: string }
 interface Leccion extends LeccionFila {
   unidad_titulo: string; objetivo: string; explicacion: string; ejemplos_cotidianos: string; visuales: { titulo: string; texto: string; visual: DatosVisual }[]
   simulador: string; resumen: string; repaso: string; ejemplos: Ejemplo[]; revisado_por_nombre: string | null; fecha_revision: string | null; nota_revision: string
@@ -48,7 +48,7 @@ function Edicion({ l, alTerminar }: { l: Leccion; alTerminar: () => void }) {
         <fieldset key={i} className="grid gap-3 border-2 border-border p-4">
           <legend className="px-1 font-bold">Ejemplo resuelto {i + 1}</legend>
           <Campo etiqueta="Enunciado" error={error[`ejemplos.${i}.enunciado`]}>{(p) => <Textarea {...p} required rows={2} value={e.enunciado} onChange={(x) => ejemplo(i, { enunciado: x.target.value })} />}</Campo>
-          <Campo etiqueta="Pasos, uno por línea" error={error[`ejemplos.${i}.pasos`]}>{(p) => <Textarea {...p} required rows={5} value={e.pasos.join('\n')} onChange={(x) => ejemplo(i, { pasos: x.target.value.split('\n') })} />}</Campo>
+          <Campo etiqueta="Pasos, uno por línea" ayuda="Empieza cada uno con lo que se hace, en negrita, y sigue con la cuenta y el porqué: **Suma las partes.** 3 + 2 = 5, porque…" error={error[`ejemplos.${i}.pasos`]}>{(p) => <Textarea {...p} required rows={12} value={e.pasos.join('\n')} onChange={(x) => ejemplo(i, { pasos: x.target.value.split('\n') })} />}</Campo>
           <Campo etiqueta="Respuesta" error={error[`ejemplos.${i}.respuesta`]}>{(p) => <Input {...p} required value={e.respuesta} onChange={(x) => ejemplo(i, { respuesta: x.target.value })} />}</Campo>
           <Button type="button" variant="ghost" className="justify-self-start" onClick={() => setEjemplos(ejemplos.filter((_, j) => j !== i))}><Trash2 /> Quitar ejemplo</Button>
         </fieldset>
@@ -97,7 +97,7 @@ function Vista({ l }: { l: Leccion }) {
               <Seccion titulo="Objetivo"><Texto>{l.objetivo}</Texto></Seccion>
               {TEXTOS.slice(0, 2).map(([c, t]) => <Seccion key={c} titulo={t}><Texto>{l[c]}</Texto></Seccion>)}
               <Seccion titulo="Representaciones"><div className="grid grid-cols-[repeat(auto-fit,minmax(min(19rem,100%),1fr))] gap-6">{l.visuales.map((v) => <div key={v.titulo} className="grid min-w-0 content-start gap-2"><h3 className="font-sans font-bold [font-stretch:100%]"><Texto linea>{v.titulo}</Texto></h3><Visual datos={v.visual} /><Texto>{v.texto}</Texto></div>)}</div></Seccion>
-              <Seccion titulo="Ejemplos resueltos"><ol className="grid gap-6">{l.ejemplos.map((e, i) => <li key={i}><Texto>{e.enunciado}</Texto><ol className="my-2.5 grid list-decimal gap-1.5 pl-6">{e.pasos.map((p, j) => <li key={j}><Texto linea>{p}</Texto></li>)}</ol><Texto>{`**Respuesta:** ${e.respuesta}`}</Texto></li>)}</ol></Seccion>
+              <Seccion titulo="Ejemplos resueltos"><ol className="grid gap-6">{l.ejemplos.map((e, i) => <li key={i}><Texto>{e.enunciado}</Texto>{e.visual && <Visual datos={e.visual} className="mt-2.5 justify-items-start" />}<ol className="my-2.5 grid list-decimal gap-1.5 pl-6">{e.pasos.map((p, j) => <li key={j}><Texto linea>{p}</Texto></li>)}</ol><Texto>{`**Respuesta:** ${e.respuesta}`}</Texto></li>)}</ol></Seccion>
               {simulador && <Seccion titulo={`Laboratorio: ${simulador.titulo}`}><p>{simulador.resumen}</p></Seccion>}
               {TEXTOS.slice(2).map(([c, t]) => <Seccion key={c} titulo={t}><Texto>{l[c]}</Texto></Seccion>)}
             </Panel>

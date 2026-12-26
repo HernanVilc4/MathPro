@@ -19,7 +19,7 @@ import { EmpezarPractica } from './acciones'
 import type { Lugar } from './datos'
 
 interface Recurso { id: number; tipo: string; titulo: string; descripcion: string; fuente: string; url: string }
-interface Ejemplo { enunciado: string; pasos: string[]; respuesta: string }
+interface Ejemplo { enunciado: string; visual: DatosVisual | null; pasos: string[]; respuesta: string }
 interface DatosLeccion {
   id: number
   titulo: string
@@ -82,6 +82,18 @@ function Material({ r }: { r: Recurso }) {
   )
 }
 
+/** «**Título.** explicación»: el título va en su propia línea. Un paso sin título se muestra tal cual. */
+function PasoExplicado({ children }: { children: string }) {
+  const [, titulo, resto] = /^\*\*([^*]+?)\.?\*\*\s+(.+)$/.exec(children) ?? []
+  if (!titulo) return <Texto className="min-w-0 flex-1">{children}</Texto>
+  return (
+    <div className="min-w-0 flex-1">
+      <p className="text-[1.05rem] font-bold lg:text-lg"><Texto linea>{titulo}</Texto></p>
+      <Texto className="mt-0.5 max-w-prose lg:text-[1.05rem]">{resto}</Texto>
+    </div>
+  )
+}
+
 function EjemploResuelto({ ejemplo, numero }: { ejemplo: Ejemplo; numero: number }) {
   const [vistos, setVistos] = useState(0)
   const total = ejemplo.pasos.length
@@ -89,19 +101,23 @@ function EjemploResuelto({ ejemplo, numero }: { ejemplo: Ejemplo; numero: number
     <article className="grid gap-4 border-t-3 border-foreground py-5">
       <h3 className="font-bold text-muted-foreground [font-stretch:100%]">Ejemplo {numero}</h3>
       <Texto className="text-[1.05rem] font-semibold lg:text-lg">{ejemplo.enunciado}</Texto>
-      <ol className="grid gap-3.5 empty:hidden" aria-live="polite">
+      {ejemplo.visual && <Visual datos={ejemplo.visual} className="bg-card p-4" />}
+      <ol className="grid gap-5 empty:hidden" aria-live="polite">
         {ejemplo.pasos.slice(0, vistos).map((p, i) => (
           <li key={i} className="flex gap-3">
             <span className="grid size-7 shrink-0 place-items-center border-2 border-foreground text-sm font-extrabold">{i + 1}</span>
-            <Texto className="min-w-0 flex-1">{p}</Texto>
+            <PasoExplicado>{p}</PasoExplicado>
           </li>
         ))}
         {vistos > total && <li className="bg-exito-suave px-4 py-3 text-exito"><Texto>{`**Respuesta:** ${ejemplo.respuesta}`}</Texto></li>}
       </ol>
       {vistos <= total && (
-        <Button variant="outline" className="justify-self-start text-base max-sm:w-full" onClick={() => setVistos(vistos + 1)}>
-          {vistos === 0 ? 'Ver el primer paso' : vistos < total ? 'Siguiente paso' : 'Ver la respuesta'}
-        </Button>
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-1">
+          <Button variant="outline" className="text-base max-sm:w-full" onClick={() => setVistos(vistos + 1)}>
+            {vistos === 0 ? 'Ver el primer paso' : vistos < total ? `Siguiente paso (${vistos + 1} de ${total})` : 'Ver la respuesta'}
+          </Button>
+          {vistos < total && <Button variant="link" className="px-0 text-base" onClick={() => setVistos(total + 1)}>Ver todos los pasos</Button>}
+        </div>
       )}
     </article>
   )

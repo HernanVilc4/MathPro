@@ -109,6 +109,7 @@ class EjemploResuelto(models.Model):
     leccion = models.ForeignKey(Leccion, models.CASCADE, related_name="ejemplos")
     orden = models.PositiveSmallIntegerField()
     enunciado = models.TextField()
+    visual = models.JSONField(null=True, blank=True)
     pasos = models.JSONField()
     respuesta = models.TextField()
 

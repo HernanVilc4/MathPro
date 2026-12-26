@@ -156,6 +156,7 @@ erDiagram
         bigint leccion_id FK
         smallint orden
         text enunciado
+        jsonb visual
         jsonb pasos
         text respuesta
     }

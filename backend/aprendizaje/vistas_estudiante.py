@@ -185,7 +185,7 @@ def leccion(request, pk):
         "id": le.pk, "titulo": le.titulo, "es_alternativa": le.es_alternativa, "desempeno": _desempeno(desempeno),
         "unidad": unidad.titulo, "objetivo": unidad.objetivo, "previos": unidad.conocimientos_previos,
         "explicacion": le.explicacion, "cotidianos": le.ejemplos_cotidianos, "visuales": le.visuales,
-        "ejemplos": [{"enunciado": e.enunciado, "pasos": e.pasos, "respuesta": e.respuesta} for e in le.ejemplos.all()],
+        "ejemplos": [{"enunciado": e.enunciado, "visual": e.visual, "pasos": e.pasos, "respuesta": e.respuesta} for e in le.ejemplos.all()],
         "simulador": le.simulador, "resumen": le.resumen, "repaso": le.repaso,
         "recursos": [
             {"id": r.pk, "tipo": r.tipo, "titulo": r.titulo, "descripcion": r.descripcion, "fuente": r.fuente, "url": r.url}
