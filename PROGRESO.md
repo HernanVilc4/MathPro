@@ -6,7 +6,7 @@ Después del plan se agregó la **práctica guiada paso a paso**: el estudiante 
 
 También se simplificó el lenguaje de las pantallas del estudiante: «tema» en lugar de «desempeño», «avance» en lugar de «dominio», una frase sencilla por tema en vez de la descripción del currículo (`TEMAS` en `frontend/src/comun/competencias.tsx`), qué significa cada nivel y cada tipo de práctica, y el motivo de cada recomendación dicho con la regla a la vista. El docente conserva sus términos.
 
-Las pantallas existentes de los tres roles siguen el diseño **«Telar»** (rama `rediseno-telar`): una sola página adaptable por pantalla, en claro y oscuro. No cambió ninguna regla pedagógica ni la base de datos. También se agregaron la **revisión con IA de la foto del procedimiento**, con el error marcado sobre la imagen; los **grupos de apoyo** y el **resumen semanal** del docente; la **bienvenida**, los minutos estimados, el avance de las insignias y el **avatar de seis partes** del estudiante; la **hoja de claves** para imprimir tras una importación; el **reporte por evaluación**; y los filtros y la exportación de Auditoría.
+Las pantallas existentes de los tres roles siguen el diseño **«Telar»**: una sola página adaptable por pantalla, en claro y oscuro. No cambió ninguna regla pedagógica ni la base de datos. También se agregaron la **revisión con IA de la foto del procedimiento**, con el error marcado sobre la imagen; los **grupos de apoyo** y el **resumen semanal** del docente; la **bienvenida**, los minutos estimados, el avance de las insignias y el **avatar de seis partes** del estudiante; la **hoja de claves** para imprimir tras una importación; el **reporte por evaluación**; y los filtros y la exportación de Auditoría.
 
 ## Última verificación
 
@@ -69,7 +69,6 @@ El paquete `Telarmislecciones.zip`, el más reciente (agrega las explicaciones i
 
 ### 5. Entrega
 
-- Revisar la rama `rediseno-telar` y unirla a `main`.
 
 ## Cómo retomar
 

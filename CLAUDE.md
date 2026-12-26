@@ -123,7 +123,7 @@ Las 15 fases del plan están completas, más la práctica guiada paso a paso. Re
 
 - Validación pedagógica por docentes (preguntas, lecciones, pretest y postest).
 - Mostrar al docente lo que el estudiante hace en cada paso guiado (ya se guarda en `EjercicioPractica.pasos`).
-- Rediseño «Telar»: aplicado a todas las pantallas existentes, en la rama `rediseno-telar`. Las pantallas del diseño que aún no existen (mantos y ejercicios táctiles) y lo demás por hacer están en «Pendiente» de `PROGRESO.md`.
+- Rediseño «Telar»: aplicado a todas las pantallas existentes. Las pantallas del diseño que aún no existen (mantos y ejercicios táctiles) y lo demás por hacer están en «Pendiente» de `PROGRESO.md`.
 - C2.3 y C4.3 no tienen ejercicios por pasos.
 - Mostrar al docente las revisiones de fotos y las explicaciones interactivas (en su vista de la lección solo ve la escrita).
 - Sin probar: tutor y lectura de fotos con IA real, carga con muchos usuarios y dispositivos físicos.
