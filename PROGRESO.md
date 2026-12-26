@@ -13,8 +13,8 @@ Las pantallas existentes de los tres roles siguen el diseño **«Telar»** (rama
 | Prueba | Resultado |
 |---|---|
 | Backend (Pytest con PostgreSQL) | 188 aprobadas |
-| Frontend (Vitest) | 68 aprobadas; TypeScript y ESLint sin errores |
-| Extremo a extremo (Playwright, escritorio y Pixel 7) | 40 aprobadas; 2 omitidas porque cada una aplica a un solo dispositivo. Falta repetirla completa tras reescribir los ejemplos resueltos, y después publicar con `docker compose up -d --build` |
+| Frontend (Vitest) | 218 aprobadas; TypeScript y ESLint sin errores |
+| Extremo a extremo (Playwright, escritorio y Pixel 7) | 40 aprobadas; 2 omitidas porque cada una aplica a un solo dispositivo |
 | Extremo a extremo en Firefox y WebKit (motor de Safari), escritorio | Antes del rediseño; falta repetirla. Firefox: todas aprobadas. WebKit: todas menos «navegar solo con el teclado», porque Safari no lleva a los enlaces con Tab salvo que se active en sus ajustes o se use Option+Tab |
 | Accesibilidad (axe, WCAG 2 A/AA) | Sin incumplimientos en los tres roles, claro y oscuro |
 | Instalación desde cero con Docker | Correcta, también en modo producción |
@@ -38,7 +38,7 @@ Las pantallas existentes de los tres roles siguen el diseño **«Telar»** (rama
 
 ### 1. Pantallas del diseño que aún no existen
 
-El paquete `MathPro-Telar (3).zip`, el más reciente, no está en el repositorio: guárdalo, porque contiene las imágenes y las instrucciones.
+El paquete `Telarmislecciones.zip`, el más reciente (agrega las explicaciones interactivas), no está en el repositorio: guárdalo, porque contiene las imágenes y las instrucciones.
 
 | Pantalla | Qué necesita |
 |---|---|
@@ -61,9 +61,9 @@ El paquete `MathPro-Telar (3).zip`, el más reciente, no está en el repositorio
 
 ### 4. Contenido y funciones anteriores
 
-- Validación pedagógica por docentes de preguntas, lecciones, pretest y postest. Incluye los 80 ejemplos resueltos, reescritos paso a paso.
+- Validación pedagógica por docentes de preguntas, lecciones, pretest y postest. Incluye los 80 ejemplos resueltos, reescritos paso a paso, y las 40 explicaciones interactivas.
 - Las soluciones del banco de preguntas conservan su explicación breve; solo los ejemplos de las lecciones se ampliaron.
-- Mostrar al docente lo que el estudiante hace en cada paso guiado y las revisiones de fotos.
+- Mostrar al docente lo que el estudiante hace en cada paso guiado, las revisiones de fotos y las explicaciones interactivas. Estas no se editan desde la aplicación: si corrige una lección, hay que revisar su escena en `frontend/src/explicaciones/`.
 - Ejercicios por pasos para C2.3 y C4.3.
 - Probar con un proveedor de IA real el tutor, la lectura de fotos y la posición de los recuadros.
 

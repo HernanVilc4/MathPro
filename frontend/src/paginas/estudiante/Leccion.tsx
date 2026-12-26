@@ -8,6 +8,9 @@ import { Tutor } from '@/comun/Tutor'
 import { Barra, BOTON_PORTADA, Volver } from '@/comun/bloques'
 import { CodigoDesempeno } from '@/comun/competencias'
 import { Datos } from '@/comun/estados'
+import { Explicacion } from '@/explicaciones/Explicacion'
+import { escenasDe } from '@/explicaciones'
+import type { Escena } from '@/explicaciones/tipos'
 import { Simular } from '@/laboratorio/MarcoSimulador'
 import { api } from '@/lib/api'
 import { PRACTICAS, porc } from '@/lib/formato'
@@ -123,27 +126,45 @@ function EjemploResuelto({ ejemplo, numero }: { ejemplo: Ejemplo; numero: number
   )
 }
 
-function Contenido({ l, paso }: { l: DatosLeccion; paso: string }): ReactNode {
+/** Primero se entiende moviendo; el texto completo queda a un toque para quien quiera leerlo o repasarlo. */
+function Teoria({ l, titulo, alTerminar }: { l: DatosLeccion; titulo: ReactNode; alTerminar: () => void }) {
+  const [escenas, setEscenas] = useState<Escena[] | null>()
+  const { codigo } = l.desempeno
+  useEffect(() => {
+    let vigente = true
+    escenasDe(codigo, l.es_alternativa).catch(() => null).then((e) => { if (vigente) setEscenas(e) })
+    return () => { vigente = false }
+  }, [codigo, l.es_alternativa])
+  const escrita = (
+    <div className="grid gap-6">
+      <div className={FRANJA}>
+        <p className="text-[0.95rem] font-bold">Qué vas a lograr</p>
+        <Texto className="mt-1 text-lg leading-snug lg:text-xl">{l.objetivo}</Texto>
+      </div>
+      {l.previos.length > 0 && (
+        <div className="bg-muted px-4 py-3.5">
+          <p className="font-bold">Qué necesitas recordar</p>
+          <ul className="mt-1 list-disc pl-5">{l.previos.map((p) => <li key={p}><Texto linea>{p}</Texto></li>)}</ul>
+        </div>
+      )}
+      <Texto className={LECTURA_AMPLIA}>{l.explicacion}</Texto>
+    </div>
+  )
+  return (
+    <div className="grid min-w-0 gap-6">
+      {titulo}
+      {escenas === undefined && <p className="py-16 text-center text-muted-foreground" role="status">Preparando la explicación…</p>}
+      {escenas && <Explicacion codigo={codigo} escenas={escenas} alTerminar={alTerminar} />}
+      {escenas === null ? escrita : <details className="border-t-3 border-foreground pt-1"><summary className="min-h-11 cursor-pointer py-2.5 text-lg font-bold">Leer la explicación escrita</summary><div className="pt-3">{escrita}</div></details>}
+      {l.recursos.length > 0 && <div className="grid gap-3"><h3 className={SUBTITULO}>Materiales de tu docente</h3>{l.recursos.map((r) => <Material key={r.id} r={r} />)}</div>}
+    </div>
+  )
+}
+
+function Contenido({ l, paso, alTerminar }: { l: DatosLeccion; paso: string; alTerminar: () => void }): ReactNode {
   const titulo = <h2 className="text-2xl leading-8 font-extrabold tracking-tight">{TITULOS[paso]}</h2>
   switch (paso) {
-    case 'teoria':
-      return (
-        <div className="grid gap-6">
-          <div className={FRANJA}>
-            {titulo}
-            <p className="mt-4 text-[0.95rem] font-bold">Qué vas a lograr</p>
-            <Texto className="mt-1 text-lg leading-snug lg:text-xl">{l.objetivo}</Texto>
-          </div>
-          {l.previos.length > 0 && (
-            <div className="bg-muted px-4 py-3.5">
-              <p className="font-bold">Qué necesitas recordar</p>
-              <ul className="mt-1 list-disc pl-5">{l.previos.map((p) => <li key={p}><Texto linea>{p}</Texto></li>)}</ul>
-            </div>
-          )}
-          <Texto className={LECTURA_AMPLIA}>{l.explicacion}</Texto>
-          {l.recursos.length > 0 && <div className="grid gap-3"><h3 className={SUBTITULO}>Materiales de tu docente</h3>{l.recursos.map((r) => <Material key={r.id} r={r} />)}</div>}
-        </div>
-      )
+    case 'teoria': return <Teoria l={l} titulo={titulo} alTerminar={alTerminar} />
     case 'cotidianos': return <div className="grid gap-4">{titulo}<Texto className={LECTURA_AMPLIA}>{l.cotidianos}</Texto></div>
     case 'visuales':
       return (
@@ -184,12 +205,14 @@ function Contenido({ l, paso }: { l: DatosLeccion; paso: string }): ReactNode {
 const LECTURA = ['teoria', 'cotidianos', 'visuales', 'ejemplos', 'resumen']
 
 function Vista({ l }: { l: DatosLeccion }) {
+  const [entendida, setEntendida] = useState(false)
   const [paso, setPaso] = useState(() => l.pasos.find((p) => !l.hechos.includes(p)) ?? l.pasos[0])
   const lista = useRef<HTMLOListElement>(null)
   const indice = l.pasos.indexOf(paso)
   useEffect(() => { lista.current?.children[indice].scrollIntoView({ block: 'nearest', inline: 'center' }) }, [indice])
   useEffect(() => { document.title = `${l.titulo} · MathPro` }, [l.titulo])
   const siguiente = l.pasos[indice + 1]
+  const ancho = paso === 'actividad' || paso === 'teoria'
   const ir = (p: string) => { setPaso(p); document.getElementById('contenido')?.scrollIntoView() }
   const marcar = useAccion(() => api.post<{ hechos: string[]; porcentaje: number; minutos: number }>(`/mi/lecciones/${l.id}/paso`, { paso }), {
     alTerminar: (r) => {
@@ -229,10 +252,10 @@ function Vista({ l }: { l: DatosLeccion }) {
           </ol>
           <div className="flex items-center gap-3 text-[0.95rem] font-semibold lg:pl-3"><Barra valor={l.porcentaje} etiqueta="Avance de la lección" className="h-3.5 flex-1" /><span className="tabular-nums">{porc(l.porcentaje)}</span></div>
         </nav>
-        <section className={cn('min-w-0', paso === 'actividad' && 'xl:col-span-2')}><Contenido key={paso} l={l} paso={paso} /></section>
-        <div className={cn('grid min-w-0 gap-3 lg:col-start-2', paso === 'actividad' ? 'xl:grid-cols-2' : 'xl:sticky xl:top-6 xl:col-start-3')}>
+        <section className={cn('min-w-0', ancho && 'xl:col-span-2')}><Contenido key={paso} l={l} paso={paso} alTerminar={() => setEntendida(true)} /></section>
+        <div className={cn('grid min-w-0 gap-3 lg:col-start-2', ancho ? 'xl:grid-cols-2' : 'xl:sticky xl:top-6 xl:col-start-3')}>
           {LECTURA.includes(paso) && !l.hechos.includes(paso)
-            ? <Button size="lg" className="h-15 justify-between" disabled={marcar.isPending} onClick={() => marcar.mutate()}>Entendido{siguiente && ', continuar'} {siguiente ? <ArrowRight /> : <Check />}</Button>
+            ? <Button size="lg" variant={paso === 'teoria' && !entendida ? 'outline' : 'default'} className="h-15 justify-between" disabled={marcar.isPending} onClick={() => marcar.mutate()}>Entendido{siguiente && ', continuar'} {siguiente ? <ArrowRight /> : <Check />}</Button>
             : siguiente && <Button size="lg" variant={l.hechos.includes(paso) ? 'default' : 'outline'} className="h-auto min-h-15 justify-between py-2 text-left leading-snug whitespace-normal" onClick={() => ir(siguiente)}>Siguiente: {TITULOS[siguiente]} <ArrowRight /></Button>}
           {!siguiente && l.hechos.includes(paso) && <Button asChild size="lg" className="h-15 justify-between"><Link to="/ruta">Volver a mi ruta <ArrowRight /></Link></Button>}
           <div className="contents *:h-13 *:w-full *:text-[1.05rem]"><Tutor desempeno={l.desempeno} /></div>

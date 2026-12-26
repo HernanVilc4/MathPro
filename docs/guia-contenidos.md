@@ -102,6 +102,16 @@ Simulador de cada desempeño: C1.1 `fracciones`, C1.2 `descuentos`, C1.3 `conver
 
 No se incluyen videos ni enlaces: los agrega el docente desde «Contenidos».
 
+## Explicaciones interactivas (`frontend/src/explicaciones/cN.tsx`)
+
+Son lo primero que ve el estudiante en «La idea»; el texto `explicacion` queda debajo, en «Leer la explicación escrita». Hay una por lección (`C1.1`) y otra por alternativa (`C1.1b`). Cada escena tiene:
+
+- `t`, una o dos frases, y `v`, el dibujo.
+- Un reto: `haz` (qué hacer), `e` (valores iniciales), `c` (controles), `ok` (cuándo está logrado) y `sol` (lo que hace «Muéstrame cómo»); o una pregunta: `op`, con una sola correcta y el porqué de cada opción.
+- `i`, la idea que se descubre.
+
+Todo valor que cumpla lo pedido en `haz` debe cumplir `ok`, y el dibujo debe ser verdadero también en los extremos de cada control. `explicaciones.test.tsx` comprueba la estructura, no la matemática.
+
 ## Comprobación
 
 ```

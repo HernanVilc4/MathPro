@@ -69,6 +69,7 @@ Patrón: `models.py` → `servicios.py` (lógica) → `vistas.py` (HTTP) → rut
 - `paginas/estudiante/Rendir.tsx` dibuja el examen en curso a pantalla completa; su resultado va dentro del `Marco` (`enMarco`). `/rendir/:id/respuestas` (`Respuestas.tsx`) explica cada pregunta, solo en evaluaciones del docente. El tutor de un ejercicio queda al lado, sin bloquear, desde 1280 px.
 - `paginas/docente/comunes.tsx`: filtros (`FiltroSeccion`, `FiltroCompetencia`, `BarraFiltros`…), paginador, tabla, etiquetas, `Prioridad` y listas del personal. `AccionAlerta` (`Alertas.tsx`) la comparten Panel, Alertas y Ficha. `Grupos.tsx` arma los grupos de apoyo con los datos de `/panel`. El mapa de dominio del panel usa los colores `--nivel-2…4` y los umbrales que envía la API.
 - `visuales/`: dibuja en SVG el JSON `visual` de preguntas y lecciones (`Visual.tsx` elige según `tipo`).
+- `explicaciones/`: el paso «La idea» de las 40 lecciones, en escenas que se mueven. `c1.tsx`…`c4.tsx` tienen el contenido (`C1.1` principal, `C1.1b` alternativa), `Explicacion.tsx` es el reproductor, `dibujos.tsx` las piezas 2D y `Mundo.tsx` los cuerpos 3D. **Está en el código, no en la base**: si cambia `explicacion` de una lección, revisa también su escena.
 - `laboratorio/`: 20 simuladores, uno por desempeño. `catalogo.ts` los lista, `cN*.tsx` los define con `simulador({...})` y 3 retos, `MarcoSimulador.tsx` los ejecuta. `controles.tsx`: `Mesa` pone el dibujo y su `Titular` en la franja y los controles al lado; `Lecturas`/`Lectura` son los datos calculados. Las respuestas escritas se leen con `c1-campo.tsx`.
 - `components/ui/`: shadcn. Colores y temas en `index.css` (`--c1`…`--c4`, `exito`, `aviso`, `peligro`, `maiz`, `petroleo`, `cochinilla`, `portada`).
 - **Estilo**: fuente Archivo (títulos anchos), esquinas rectas y sin sombras (`--radius: 0`; círculos solo con significado propio, como bolas y monedas), enlaces siempre subrayados. Botones y campos miden `--control` (44 px; 48 px para el estudiante, según `data-rol` del marco). Una franja de borde a borde usa la utilidad `sangre`, que compensa `--margen`. El foco visible es una regla global de `index.css`: no poner `outline-none` en controles. Sobre un color de competencia o serie, el texto es `text-card`, no blanco. En el celular del personal, `Panel` va de borde a borde (`enmarcado` lo evita) y `Tabla` se vuelve fichas (`fija` lo evita). Los PDF y Excel repiten la paleta en `analitica/pdf.py` (con la fuente de `analitica/fuentes/`) y `nucleo/excel.py`.
@@ -124,7 +125,7 @@ Las 15 fases del plan están completas, más la práctica guiada paso a paso. Re
 - Mostrar al docente lo que el estudiante hace en cada paso guiado (ya se guarda en `EjercicioPractica.pasos`).
 - Rediseño «Telar»: aplicado a todas las pantallas existentes, en la rama `rediseno-telar`. Las pantallas del diseño que aún no existen (mantos y ejercicios táctiles) y lo demás por hacer están en «Pendiente» de `PROGRESO.md`.
 - C2.3 y C4.3 no tienen ejercicios por pasos.
-- Mostrar al docente las revisiones de fotos.
+- Mostrar al docente las revisiones de fotos y las explicaciones interactivas (en su vista de la lección solo ve la escrita).
 - Sin probar: tutor y lectura de fotos con IA real, carga con muchos usuarios y dispositivos físicos.
 
 ## Documentos por tema
