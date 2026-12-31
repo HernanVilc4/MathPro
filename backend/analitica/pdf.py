@@ -429,7 +429,7 @@ def semanal(filas, alertas, seccion, p):
 
     def motivo(a):
         # El texto de la alerta conserva los días que habían pasado cuando se creó.
-        if a.tipo != "inactividad":
+        if a.referencia != "ingreso":
             return a.motivo
         ultima = por_id[a.estudiante_id]["ultima_conexion"]
         return f"No ingresa desde hace {(timezone.now() - ultima).days} días." if ultima else "Aún no ha ingresado a la plataforma."
@@ -446,7 +446,7 @@ def semanal(filas, alertas, seccion, p):
     urgente = {}
     for a in alertas:
         # Quien acaba de volver a ingresar conserva su alerta hasta la próxima revisión, una hora como máximo.
-        if a.tipo != "inactividad" or not por_id[a.estudiante_id]["activo"]:
+        if a.referencia != "ingreso" or not por_id[a.estudiante_id]["activo"]:
             urgente.setdefault(a.estudiante_id, a)
     for a in list(urgente.values())[: 3 - len(acciones)]:
         acciones.append((f"{VERBOS.get(a.tipo, 'Conversa con')} {por_id[a.estudiante_id]['nombre']}.", motivo(a)))

@@ -29,7 +29,9 @@ def _crear_variantes(desempeno, plantillas, dificultad, cantidad):
     """Genera ejercicios verificados. El bloqueo evita que dos estudiantes creen la misma variante a la vez."""
     Desempeno.objects.select_for_update().get(pk=desempeno.pk)
     existentes = Pregunta.objects.filter(desempeno=desempeno)
-    generadas = existentes.filter(origen=Pregunta.Origen.GENERADA, dificultad=dificultad).count()
+    generadas = existentes.filter(
+        origen=Pregunta.Origen.GENERADA, dificultad=dificultad, banco=Pregunta.Banco.PRACTICA
+    ).count()
     if not plantillas or generadas + cantidad > TOPE_BANCO:
         return []
     try:

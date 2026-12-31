@@ -2,6 +2,7 @@
 import base64
 import io
 import json
+import urllib.error
 from datetime import timedelta
 from unittest import mock
 
@@ -15,6 +16,7 @@ from aprendizaje import alertas, gamificacion, servicios, tiempo, tutor
 from aprendizaje.models import Alerta, ErrorAprendizaje, Practica, SesionAprendizaje
 from contenidos.models import Desempeno, Leccion
 from contenidos.pasos import dividir, pide
+from nucleo.models import Parametro
 
 from .conftest import correcta, incorrecta, practicar, rendir
 
@@ -212,6 +214,25 @@ def test_alertas_de_calendario_sin_duplicar_y_con_cierre(colegio):
     assert set(luis.alertas.values_list("estado", flat=True)) == {"resuelta"}
 
 
+def test_alerta_si_ingresa_pero_no_practica(ana):
+    from cuentas.models import Estudiante
+
+    todos = Estudiante.objects.filter(pk=ana.pk)
+
+    def abiertas(dias):
+        with en(dias):
+            type(ana.usuario).objects.filter(pk=ana.usuario_id).update(last_login=timezone.now())
+            alertas.evaluar(todos, forzar=True)
+        return list(ana.alertas.filter(tipo="inactividad").exclude(estado="resuelta").values_list("referencia", "motivo"))
+
+    assert abiertas(6) == []
+    assert abiertas(8) == [("practica", "Ingresa, pero aún no ha practicado.")]
+    practicar(ana, "C1.1", 8)
+    assert abiertas(1) == [], "se cierra al practicar"
+    [(referencia, motivo)] = abiertas(20)
+    assert referencia == "practica" and motivo.startswith("Ingresa, pero no practica desde el ")
+
+
 def test_tutor_por_reglas(ana, api):
     c = api(ana.usuario)
     for texto in [*tutor.SUGERENCIAS, "hola", "no entiendo nada"]:
@@ -248,6 +269,60 @@ def test_tutor_con_ia_no_envia_datos_personales_y_se_recupera_de_fallas(ana, set
     assert r["modo"] == "reglas" and r["aviso"] and r["texto"]
 
 
+def test_proveedor_de_respaldo(settings):
+    p = tutor.proveedores
+    settings.TUTOR_PROVEEDOR, settings.TUTOR_API_KEY, settings.TUTOR_URL, settings.TUTOR_MODELO = "openai", "clave-1", "https://uno.test/v1", "m1"
+    settings.TUTOR_RESPALDO_URL, settings.TUTOR_RESPALDO_MODELO, settings.TUTOR_RESPALDO_MODELO_FOTO = "https://dos.test/v1", "texto", "foto"
+    pedidos = []
+
+    def abrir(solicitud, timeout):
+        pedidos.append((solicitud.host, json.loads(solicitud.data)["model"], solicitud.get_header("Authorization")))
+        if solicitud.host == "uno.test":
+            raise urllib.error.HTTPError(solicitud.full_url, 429, "sin cupo", {}, None)
+        return io.BytesIO(json.dumps({"choices": [{"message": {"content": "<think>mmm</think>Hola"}}]}).encode())
+
+    mensajes = [{"role": "user", "content": "Hola"}]
+    foto = [{"role": "user", "content": [{"type": "image", "source": {"media_type": "image/jpeg", "data": "x"}}, {"type": "text", "text": "a"}]}]
+    with mock.patch("urllib.request.urlopen", abrir):
+        with pytest.raises(p.ProveedorNoDisponible, match="429"):
+            p.consultar("s", mensajes)
+        assert len(pedidos) == 1, "sin clave de respaldo no se intenta"
+        settings.TUTOR_RESPALDO_API_KEY = "clave-2"
+        assert p.consultar("s", mensajes) == p.consultar("s", foto, espera=30) == "Hola"
+        assert pedidos[2] == ("dos.test", "texto", "Bearer clave-2") and pedidos[4][:2] == ("dos.test", "foto")
+        with pytest.raises(p.ProveedorNoDisponible):
+            p.consultar("s", mensajes, espera=3)
+        assert len(pedidos) == 6, "sin tiempo no se intenta"
+
+
+def test_limite_diario_de_la_ia(ana, api, settings):
+    settings.TUTOR_PROVEEDOR, settings.TUTOR_API_KEY = "anthropic", "clave-falsa"
+    Parametro.objects.create(clave="tutor_mensajes_diarios", valor=2)
+    Parametro.objects.create(clave="tutor_fotos_diarias", valor=1)
+    d, c, archivo = Desempeno.objects.get(codigo="C1.2"), api(ana.usuario), io.BytesIO()
+    e = servicios.crear_practica(ana, d, "independiente").ejercicios.first()
+    Image.new("RGB", (40, 40), "white").save(archivo, "JPEG")
+    proveedor = mock.Mock(return_value="Pensemos juntos.")
+
+    def preguntar(codigo="C1.2"):
+        return c.post("/api/mi/tutor/preguntar", {"desempeno": codigo, "texto": "Explícame el tema"}, format="json").json()
+
+    def foto():
+        return c.post(f"/api/mi/ejercicios/{e.pk}/foto", {"foto": SimpleUploadedFile("f.jpg", archivo.getvalue())})
+
+    with mock.patch.dict(tutor.proveedores.PROVEEDORES, anthropic=proveedor):
+        assert foto().status_code == 200
+        assert (foto().status_code, foto().json()["codigo"]) == (409, "limite_diario")
+        assert [preguntar(t)["modo"] for t in ("C1.2", "C1.1")] == ["ia", "ia"], "las fotos no gastan mensajes"
+        r = preguntar()
+        assert r["modo"] == "reglas" and "2 respuestas" in r["aviso"] and r["texto"] and proveedor.call_count == 3
+        ana.mensajes_tutor.update(fecha=timezone.now() - timedelta(days=1))
+        assert preguntar()["modo"] == "ia" and foto().status_code == 200, "cada día empieza de nuevo"
+    assert c.get("/api/auth/yo").json()["usuario"]["tutor_ia"] is True
+    Parametro.objects.filter(clave="tutor_fotos_diarias").update(valor=0)
+    assert c.get("/api/auth/yo").json()["usuario"]["tutor_ia"] is False
+
+
 def test_foto_del_procedimiento(ana, colegio, api, settings):
     def subir(quien, e, contenido=None):
         if contenido is None:
@@ -274,7 +349,7 @@ def test_foto_del_procedimiento(ana, colegio, api, settings):
         assert e.version.explicacion not in enviado["sistema"] and '"solucion"' not in enviado["sistema"], "aún no está cerrado"
         foto = base64.b64decode(enviado["mensajes"][0]["content"][0]["source"]["data"])
         assert b"MarcaSecreta" not in foto and max(Image.open(io.BytesIO(foto)).size) == tutor.LADO_FOTO
-        assert ana.mensajes_tutor.get().pregunta == tutor.PREGUNTA_FOTO
+        assert ana.mensajes_tutor.get().pregunta == tutor.PREGUNTA_FOTO and e.revisiones.count() == 1
 
         assert subir(ana, corta).status_code == 409, "sin ayudas antes de responder la evaluación corta"
         assert subir(ana, e, b"no es una imagen").status_code == 400
@@ -327,7 +402,7 @@ def test_practica_guiada_por_pasos(ana, api):
     assert "Con eso ya puedes responder" in r["mensaje"]
     assert c.post(ruta, {"valor": "1"}, format="json").status_code == 409
     e.refresh_from_db()
-    assert e.pasos == [{"intentos": 2, "acerto": False}] + [{"intentos": 1, "acerto": True}] * (len(esperados) - 1)
+    assert [(x["intentos"], x["acerto"], x["respuestas"]) for x in e.pasos] == [(2, False, ["999999"] * 2), *((1, True, [v]) for v in esperados[1:])]
     r = c.post(f"/api/mi/ejercicios/{e.pk}/responder", correcta(e.version), format="json").json()
     assert all("texto" in x for x in r["ejercicio"]["pasos"]) and len(r["ejercicio"]["pasos"]) == len(pasos)
     otra = servicios.crear_practica(ana, Desempeno.objects.get(codigo="C1.2"), "independiente").ejercicios.first()
@@ -379,6 +454,7 @@ def test_minutos_y_lugar_de_la_leccion(ana, api, django_assert_max_num_queries):
 def test_foto_con_apartados_y_zonas(ana, api, settings):
     """Las zonas llegan en milésimas de la foto ya girada; lo que no encaja se descarta y sin JSON queda el texto simple."""
     settings.TUTOR_PROVEEDOR, settings.TUTOR_API_KEY, settings.TUTOR_MODELO = "anthropic", "clave-falsa", ""
+    Parametro.objects.create(clave="tutor_fotos_diarias", valor=99)
     e = servicios.crear_practica(ana, Desempeno.objects.get(codigo="C1.2"), "independiente").ejercicios.first()
     exif, archivo = Image.Exif(), io.BytesIO()
     exif[0x0112] = 6  # tomada con el teléfono vertical: 400 × 200 se ve como 200 × 400

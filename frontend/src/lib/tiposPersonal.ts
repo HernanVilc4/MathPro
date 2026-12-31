@@ -33,7 +33,7 @@ export interface DatosPanel {
   desempenos: ({ codigo: string; nombre: string } & Tres)[]
   estudiantes: FilaEstudiante[]
   /** Las cuatro más urgentes. */
-  alertas: Pick<Alerta, 'id' | 'estudiante' | 'nombre' | 'tipo' | 'motivo' | 'recomendacion' | 'prioridad' | 'prioridad_texto' | 'desempeno' | 'competencia'>[]
+  alertas: Pick<Alerta, 'id' | 'estudiante' | 'nombre' | 'tipo' | 'motivo' | 'recomendacion' | 'prioridad' | 'prioridad_texto' | 'desempeno' | 'competencia' | 'whatsapp_apoderado'>[]
   umbrales: Record<Exclude<Nivel, 'inicial'>, number>
   dias_sin_ingresar: number
   evidencia_minima: number
@@ -47,6 +47,8 @@ export interface DatosFicha {
   estudiante: {
     id: number; usuario: number; nombre: string; codigo: string; grado: string | null; seccion: string | null; periodo: string | null
     institucion: string; grupo: string; avatar: AvatarDatos; es_demo: boolean; registro: string; ultima_conexion: string | null
+    /** Vacío si aún no se registra. */
+    whatsapp_apoderado: string
   }
   comparacion: Comparacion; progreso: number; resumen: Resumen; matriz: FilaMatriz[]; competencias: ResumenCompetencia[]; evolucion: Semana[]
   errores_recurrentes: { tipo: string; desempeno: string; cantidad: number }[]
@@ -55,7 +57,7 @@ export interface DatosFicha {
 }
 
 export interface Alerta {
-  id: number; estudiante: number; nombre: string; tipo: string; tipo_texto: string; motivo: string; recomendacion: string
+  id: number; estudiante: number; nombre: string; whatsapp_apoderado: string; tipo: string; tipo_texto: string; motivo: string; recomendacion: string
   prioridad: number; prioridad_texto: string; desempeno: string | null; competencia: CodigoC | null; estado: string; estado_texto: string
   observacion: string; atendida_por: string | null; fecha: string; actualizado: string
 }

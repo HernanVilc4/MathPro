@@ -71,6 +71,7 @@ erDiagram
         jsonb avatar
         boolean autorizacion_familiar
         date fecha_autorizacion
+        varchar whatsapp_apoderado
     }
     cuentas_matricula {
         bigint id PK
@@ -349,6 +350,7 @@ erDiagram
     contenidos_desempeno |o--o{ aprendizaje_observaciondocente : desempeno
     cuentas_estudiante ||--o{ aprendizaje_mensajetutor : estudiante
     contenidos_desempeno ||--o{ aprendizaje_mensajetutor : desempeno
+    aprendizaje_ejerciciopractica |o--o{ aprendizaje_mensajetutor : ejercicio
     aprendizaje_dominiodesempeno {
         bigint id PK
         bigint estudiante_id FK
@@ -532,6 +534,7 @@ erDiagram
         bigint id PK
         bigint estudiante_id FK
         bigint desempeno_id FK
+        bigint ejercicio_id FK
         text pregunta
         text respuesta
         varchar modo

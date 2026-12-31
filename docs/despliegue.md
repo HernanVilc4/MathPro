@@ -4,7 +4,7 @@ Para un servidor de la institución o contratado. No publiques el sistema con da
 
 ## Servidor
 
-Linux con Docker Engine y Compose, 2 núcleos, 4 GB de RAM y 20 GB de disco como punto de partida para una institución. No se hizo una prueba de carga: mide con tu cantidad real de usuarios antes de un examen simultáneo.
+Linux con Docker Engine y Compose, 2 núcleos, 4 GB de RAM y 20 GB de disco como punto de partida para una institución. Prueba de carga del 30/12/2026, simulada en un equipo local con 30 estudiantes que rinden a la vez el pretest de 40 preguntas: con 1 núcleo, entrar todos juntos tarda unos 19 s y entregar juntos hasta 14 s; con 2 núcleos, 8 s y 6 s. Si entran a lo largo de un minuto, 1 núcleo basta (5 s). Nadie perdió respuestas y la memoria no pasó de 0.5 GB. Un servidor contratado puede ser más lento: con un núcleo a poco más de la mitad de esa velocidad, entrar juntos tardó 50 s.
 
 ## Pasos
 
@@ -71,4 +71,4 @@ En Windows, crea las mismas en el Programador de tareas. Sin `generar_alertas` n
 
 Define `TUTOR_PROVEEDOR` y `TUTOR_API_KEY` y reinicia con `docker compose up -d`. Se envían el tema, el nivel y la consulta después de quitar nombre, usuario, correo y números largos. Esa limpieza reduce el riesgo, pero no puede reconocer todo lo que alguien escriba. Si el proveedor falla, responde el tutor por reglas. Tiene costo según el proveedor.
 
-La IA también permite que el estudiante envíe una **foto de su procedimiento**. El modelo elegido debe aceptar imágenes. La foto se reduce, pierde sus metadatos (ubicación, equipo) y se envía junto con el ejercicio; MathPro no la guarda, solo la respuesta. No se puede borrar automáticamente un nombre o un rostro que aparezca en la imagen: inclúyelo en la información a las familias. No hay un tope de fotos por estudiante; fija un límite de gasto en el proveedor.
+La IA también permite que el estudiante envíe una **foto de su procedimiento**. El modelo elegido debe aceptar imágenes. La foto se reduce, pierde sus metadatos (ubicación, equipo) y se envía junto con el ejercicio; MathPro no la guarda, solo la respuesta. No se puede borrar automáticamente un nombre o un rostro que aparezca en la imagen: inclúyelo en la información a las familias. Cada estudiante tiene un límite diario (10 respuestas y 3 fotos, editable en Parámetros); fija además un límite de gasto en el proveedor.

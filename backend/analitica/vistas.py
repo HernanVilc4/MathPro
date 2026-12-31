@@ -3,6 +3,8 @@ import json
 from types import SimpleNamespace
 
 from django.db import transaction
+from django.db.models import Exists, OuterRef, Q
+from django.db.models.functions import Coalesce
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from openpyxl import Workbook
@@ -12,21 +14,25 @@ from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.response import Response
 
 from aprendizaje import alertas, servicios
-from aprendizaje.models import Alerta, Asignacion, AsignacionEstudiante, ObservacionDocente, PasoRuta, Recomendacion
+from aprendizaje.models import (
+    Alerta, Asignacion, AsignacionEstudiante, EjercicioPractica, MensajeTutor, ObservacionDocente, PasoRuta, Recomendacion,
+)
 from contenidos.catalogo import DESEMPENOS
 from contenidos.numeros import num
 from contenidos.serializadores import DesempenoPorCodigo
 from contenidos.servicios import respuesta_correcta
 from contenidos.vistas import desempeno_por_codigo
 from cuentas.models import Estudiante, Rol, Seccion
+from cuentas.servicios import leer_whatsapp
 from nucleo import parametros
 from nucleo.api import endpoint
 from nucleo.auditoria import AuditoriaMixin, auditar
 from nucleo.excel import a_bytes, agregar_hoja, descarga
 from nucleo.models import Auditoria
+from nucleo.paginacion import Paginacion
 from nucleo.permisos import EsAdmin, EsPersonal, de_institucion, estudiantes_visibles, secciones_visibles
 
-from . import exportaciones, pdf
+from . import asistente, exportaciones, pdf
 from .consultas import Filtros, estudiantes_de, filas_estudiantes, panel
 from .estadistica import analizar, comparar_grupos, matriz_correlaciones
 from .ficha import ficha
@@ -49,6 +55,57 @@ def ver_ficha(request, pk):
     return Response(ficha(_estudiante(request, pk)))
 
 
+@endpoint(["POST"], EsPersonal, resumen="Cambiar o borrar el WhatsApp del apoderado", etiqueta="Docente")
+def cambiar_apoderado(request, pk):
+    """Vacío autoriza al estudiante a registrarlo de nuevo."""
+    estudiante, valor = _estudiante(request, pk), request.data.get("whatsapp_apoderado")
+    if valor is None:
+        raise ValidationError({"whatsapp_apoderado": "Escribe el número o déjalo vacío."})
+    estudiante.whatsapp_apoderado = leer_whatsapp(valor) if str(valor).strip() else ""
+    estudiante.save(update_fields=["whatsapp_apoderado"])
+    auditar(request, "apoderado.modificar", f"estudiante #{pk}")  # sin el número: es un dato personal
+    return Response({"whatsapp_apoderado": estudiante.whatsapp_apoderado})
+
+
+@endpoint(["POST"], EsPersonal, resumen="Resumen de un estudiante escrito por la IA", etiqueta="Docente")
+def resumir_estudiante(request, pk):
+    texto = asistente.resumen_estudiante(_estudiante(request, pk))
+    auditar(request, "asistente.resumen", f"estudiante #{pk}")
+    return Response({"texto": texto})
+
+
+@endpoint(["POST"], EsPersonal, resumen="Borrador del mensaje para el apoderado escrito por la IA", etiqueta="Docente")
+def redactar_mensaje(request, pk):
+    """`alerta` (opcional) limita el mensaje a esa alerta. MathPro no lo envía."""
+    texto = asistente.mensaje_apoderado(_estudiante(request, pk), request.user, request.data.get("alerta"))
+    auditar(request, "asistente.mensaje", f"estudiante #{pk}")
+    return Response({"texto": texto})
+
+
+@endpoint(["POST"], EsPersonal, resumen="Errores comunes de la semana resumidos por la IA, con los filtros del panel", etiqueta="Docente")
+def resumir_salon(request):
+    texto = asistente.resumen_salon(Filtros(request))
+    auditar(request, "asistente.salon")
+    return Response({"texto": texto})
+
+
+class ClaseSerializer(serializers.Serializer):
+    desempeno = DesempenoPorCodigo()
+    estudiantes = serializers.ListField(child=serializers.IntegerField(), min_length=1, max_length=100)
+
+
+@endpoint(["POST"], EsPersonal, resumen="Sesión de refuerzo escrita por la IA y ficha de ejercicios de las plantillas", etiqueta="Docente")
+def preparar_clase(request):
+    pedido = ClaseSerializer(data=request.data)
+    pedido.is_valid(raise_exception=True)
+    ids, desempeno = set(pedido.validated_data["estudiantes"]), pedido.validated_data["desempeno"]
+    if estudiantes_visibles(request.user).filter(pk__in=ids).distinct().count() != len(ids):
+        raise ValidationError({"estudiantes": "Hay estudiantes que no están en tus secciones."})
+    resultado = asistente.clase(ids, desempeno)
+    auditar(request, "asistente.clase", desempeno.codigo, estudiantes=len(ids))
+    return Response(resultado)
+
+
 @endpoint(["GET"], EsPersonal, resumen="Respuestas incorrectas de un estudiante", etiqueta="Docente")
 def ver_errores(request, pk):
     errores = _estudiante(request, pk).errores.select_related("desempeno", "version__pregunta").prefetch_related("version__alternativas")
@@ -61,6 +118,29 @@ def ver_errores(request, pk):
         }
         for e in errores[:200]
     ])
+
+
+@endpoint(["GET"], EsPersonal, resumen="Cómo resolvió cada ejercicio de práctica: respuestas, pasos y revisión de su foto", etiqueta="Docente")
+def ver_ejercicios(request, pk):
+    """Del más reciente al más antiguo. `?ver=todos` incluye los que resolvió sin fallar; `?desempeno=C1.2` filtra."""
+    ejercicios = (
+        EjercicioPractica.objects.filter(practica__estudiante=_estudiante(request, pk))
+        .select_related("practica__desempeno", "version__pregunta")
+        .prefetch_related("intentos__alternativa", "version__alternativas", "revisiones")
+        .order_by(Coalesce("resuelto", "practica__inicio").desc(), "-pk")
+    )
+    if request.query_params.get("desempeno"):
+        ejercicios = ejercicios.filter(practica__desempeno=desempeno_por_codigo(request.query_params["desempeno"]))
+    revisado = Exists(MensajeTutor.objects.filter(ejercicio=OuterRef("pk")))
+    if request.query_params.get("ver") == "todos":
+        ejercicios = ejercicios.filter(~Q(estado=EjercicioPractica.Estado.PENDIENTE) | Q(acerto_primera__isnull=False) | ~Q(pasos=[]) | revisado)
+    else:
+        ejercicios = ejercicios.filter(
+            Q(acerto_primera=False) | Q(pasos__contains=[{"acerto": False}]) | Q(pasos__contains=[{"intentos": servicios.INTENTOS_PASO}]) | revisado
+        )
+    paginador = Paginacion()
+    pagina = paginador.paginate_queryset(ejercicios, request)
+    return paginador.get_paginated_response([servicios.ejercicio_para_docente(e) for e in pagina])
 
 
 @endpoint(["GET", "PUT", "DELETE"], EsPersonal, resumen="Ver, reordenar o recalcular la ruta de un estudiante", etiqueta="Docente")
@@ -137,6 +217,7 @@ class ObservacionViewSet(AuditoriaMixin, mixins.CreateModelMixin, mixins.UpdateM
 
 class AlertaSerializer(serializers.ModelSerializer):
     nombre = serializers.StringRelatedField(source="estudiante")
+    whatsapp_apoderado = serializers.CharField(source="estudiante.whatsapp_apoderado", read_only=True)
     desempeno = serializers.CharField(source="desempeno.codigo", read_only=True, default=None)
     competencia = serializers.CharField(source="competencia.codigo", read_only=True, default=None)
     tipo_texto = serializers.CharField(source="get_tipo_display", read_only=True)
@@ -147,7 +228,7 @@ class AlertaSerializer(serializers.ModelSerializer):
     class Meta:
         model = Alerta
         fields = [
-            "id", "estudiante", "nombre", "tipo", "tipo_texto", "motivo", "recomendacion", "prioridad", "prioridad_texto", "desempeno", "competencia",
+            "id", "estudiante", "nombre", "whatsapp_apoderado", "tipo", "tipo_texto", "motivo", "recomendacion", "prioridad", "prioridad_texto", "desempeno", "competencia",
             "estado", "estado_texto", "observacion", "atendida_por", "fecha", "actualizado",
         ]
         read_only_fields = ["estudiante", "tipo", "motivo", "recomendacion", "prioridad"]

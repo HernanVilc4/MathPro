@@ -48,9 +48,9 @@ Siempre actúan sobre quien inició sesión.
 | `GET /mi/evaluaciones` · `POST /mi/evaluaciones/{id}/iniciar` | Evaluaciones disponibles |
 | `GET /mi/intentos/{id}` · `POST …/responder`, `…/entregar` | Rendir |
 | `GET·POST /mi/laboratorio` | Actividades de los simuladores |
-| `GET /mi/tutor` · `POST /mi/tutor/preguntar` | Tutor |
+| `GET /mi/tutor` · `POST /mi/tutor/preguntar` | Tutor. Al llegar al límite diario de IA responde con `modo: reglas` y un `aviso`; la foto (`/mi/ejercicios/{id}/foto`) responde 409 `limite_diario` |
 | `POST /mi/latido` | Tiempo activo |
-| `GET·PATCH /mi/perfil` | Avatar |
+| `GET·PATCH /mi/perfil` | Avatar, o `whatsapp_apoderado`: se registra una vez y después responde 409 |
 
 ## Docente y administrador
 
@@ -59,12 +59,21 @@ Limitado a las secciones o a la institución de quien consulta.
 | Ruta | Uso |
 |---|---|
 | `/panel` | Indicadores del grupo filtrado, las 4 alertas pendientes más urgentes y los umbrales de nivel |
+| `/estudiantes/{id}/ejercicios` | Cómo resolvió cada ejercicio de práctica: respuestas, pasos y revisión de su foto, por páginas. Trae los que tienen errores o foto; `?ver=todos` trae todos y `?desempeno=C1.2` filtra |
 | `/estudiantes/{id}/ficha`, `/errores`, `/ruta`, `/recomendaciones` | Seguimiento individual |
+| `POST /estudiantes/{id}/apoderado` | Cambia `whatsapp_apoderado`; vacío permite que el estudiante lo registre otra vez |
 | `/alertas`, `/asignaciones`, `/observaciones` | Acompañamiento |
 | `/evaluaciones` + `/actualizar-version`, `/preguntas` | Instrumentos |
 | `/aplicaciones` + `/resultados`, `/reporte/{pdf\|xlsx}` | Programación por sección, resultados y su reporte |
 | `/intentos/{id}/detalle` | Respuestas de un examen rendido |
-| `/preguntas` + `/versiones`, `/revisar`, `/revisar-lote` | Banco |
+| `/preguntas` + `/versiones`, `/revisar`, `/revisar-lote` | Banco. `?buscar=` acepta varias palabras, sin importar orden ni tildes, y mira el enunciado, el código y el nombre del tema y la competencia |
+| `POST /preguntas/generar` | Crea preguntas pendientes para las evaluaciones del docente: `desempeno`, `dificultad`, `cantidad` y `modo` (`plantillas`, hasta 20; `ia`, hasta 5). Devuelve `creadas` y `pedidas`: pueden ser menos |
+| `POST /preguntas/{id}/variante` | Con IA, crea otra pregunta pendiente a partir de esta: `cambio` es `facil`, `dificil` o `situacion`. Devuelve su `id` |
+| `POST /preguntas/desde-foto` | Con IA, copia hasta 5 preguntas de una foto (formulario, campo `foto`). Quedan pendientes. Devuelve `creadas` y `leidas` |
+| `POST /estudiantes/{id}/resumen-ia` · `POST /panel/resumen-ia` | Texto de la IA: cómo va el estudiante, o los errores de los últimos 7 días (admite los filtros del panel) |
+| `POST /estudiantes/{id}/mensaje-ia` | Borrador para el apoderado; `alerta` (opcional) lo limita a esa alerta. No envía nada |
+| `POST /grupos/clase-ia` | Sesión de refuerzo para `estudiantes` en un `desempeno`, y 5 `ejercicios` de las plantillas con su respuesta |
+| | Las rutas con IA responden 409: `ia_no_configurada`, `ia_no_disponible` o `sin_datos` |
 | `/lecciones`, `/recursos` + `/revisar`, `/recursos/{id}/archivo` | Contenidos |
 | `/reportes/grupal/{pdf\|xlsx}`, `/reportes/individual/{id}` | Reportes |
 | `/reportes/resumen-semanal?seccion=` | Hoja A4 para imprimir; la sección es obligatoria |

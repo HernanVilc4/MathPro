@@ -1,3 +1,4 @@
+import { AxeBuilder } from '@axe-core/playwright'
 import { expect, test } from '@playwright/test'
 
 import { aviso, como, descargar, elegir, sesion, SECCION } from './ayuda'
@@ -20,8 +21,8 @@ test('el panel filtra y descarga reportes', async ({ page }) => {
   await expect(page.getByRole('columnheader', { name: 'Pretest' }).first()).toBeVisible()
 })
 
-test('una alerta del panel abre la asignación de refuerzo para ese estudiante y tema', async ({ page }) => {
-  await page.goto('/')
+test('una alerta abre la asignación de refuerzo para ese estudiante y tema', async ({ page }) => {
+  await page.goto('/alertas?tipo=errores') // en el panel, las 4 más urgentes pueden ser todas de quien no ingresa
   const boton = page.getByRole('button', { name: /^Asignar refuerzo a / }).first()
   const nombre = (await boton.getAttribute('aria-label'))!.replace('Asignar refuerzo a ', '')
   await boton.click()
@@ -42,8 +43,15 @@ test('ficha individual: PDF, observación, recomendación y prioridad de ruta', 
   await page.getByRole('tab', { name: 'Desempeños' }).click()
   await expect(page.getByRole('main').getByText('C4.5', { exact: true }).first()).toBeVisible()
 
+  await page.getByRole('tab', { name: 'Cómo resuelve' }).click()
+  // Quien solo llenó los pasos aún no tiene respuesta: se abre un ejercicio que sí la tenga.
+  const ejercicio = page.getByRole('main').locator('details').filter({ hasText: 'Lo que respondió' }).first()
+  await ejercicio.getByText('Ver cómo lo resolvió').click()
+  await expect(ejercicio.getByRole('heading', { name: 'Lo que respondió' })).toBeVisible()
+  await expect(ejercicio.getByText('Así se resuelve')).toBeVisible()
+
   await page.getByRole('tab', { name: 'Seguimiento' }).click()
-  await page.getByRole('button', { name: 'Agregar' }).click()
+  await page.getByRole('button', { name: 'Agregar', exact: true }).click()
   await page.getByRole('dialog').getByLabel('Observación').fill(marca)
   await page.getByRole('dialog').getByRole('button', { name: 'Guardar' }).click()
   const nota = page.getByRole('listitem').filter({ hasText: marca })
@@ -90,10 +98,10 @@ test('crea una pregunta con tabla, la edita y arma una evaluación', async ({ pa
 
   await page.goto('/evaluaciones/nueva')
   await page.getByLabel('Título').fill(`Control ${marca}`)
-  await page.getByLabel('Buscar en el enunciado').fill(marca)
+  await page.getByLabel('Buscar').fill(marca)
   await expect(page.getByRole('button', { name: 'Agregar', exact: true })).toHaveCount(1)
   await page.getByRole('button', { name: 'Agregar', exact: true }).click()
-  await page.getByLabel('Buscar en el enunciado').fill('')
+  await page.getByLabel('Buscar').fill('')
   await page.getByRole('button', { name: 'Agregar', exact: true }).first().click()
   await page.getByRole('button', { name: 'Guardar evaluación' }).click()
   await expect(page.getByRole('heading', { level: 1, name: `Control ${marca}` })).toBeVisible()
@@ -109,6 +117,31 @@ test('crea una pregunta con tabla, la edita y arma una evaluación', async ({ pa
   await expect(fila).toContainText(/0 de \d+/)
   await fila.getByRole('link', { name: 'Resultados' }).click()
   await expect(page.getByText('Sin rendir').first()).toBeVisible()
+})
+
+test('genera preguntas con plantillas y aprueba las que ya leyó', async ({ page }) => {
+  await page.goto('/preguntas')
+  await page.getByRole('button', { name: 'Generar preguntas' }).click()
+  const ventana = page.getByRole('dialog')
+  await elegir(ventana.getByLabel('Desempeño'), 'C4.4')
+  await ventana.getByLabel('Cantidad').fill('21')
+  await ventana.getByRole('button', { name: 'Generar' }).click()
+  await expect(ventana.getByText('Pide 20 como máximo por vez.')).toBeVisible()
+  expect((await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze()).violations).toEqual([])
+  await ventana.getByLabel('Cantidad').fill('3')
+  await ventana.getByRole('button', { name: 'Generar' }).click()
+  await aviso(page, '3 preguntas creadas')
+  await expect(ventana).toHaveCount(0)
+  await expect(page).toHaveURL(/estado=pendiente/)
+  await expect(page.getByLabel('Desempeño')).toHaveValue('C4.4')
+  await expect(page.getByRole('main').getByText('3 preguntas', { exact: true })).toBeVisible()
+  await page.getByLabel('Elegir las de esta página').check()
+  await page.getByRole('button', { name: 'Aprobar 3 que ya leí' }).click()
+  await expect(page.getByText('No hay preguntas con estos filtros')).toBeVisible()
+  await page.getByRole('button', { name: 'Quitar filtros' }).click()
+  await page.getByLabel('Buscar').pressSequentially('lineas grafico') // sin tildes, en otro orden y sin pulsar nada más
+  await expect(page).toHaveURL(/buscar=lineas/)
+  await expect(page.getByRole('main').getByRole('listitem').first()).toContainText('C4.4')
 })
 
 test('una pregunta común solo se observa o se copia', async ({ page }) => {

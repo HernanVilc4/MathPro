@@ -1,3 +1,4 @@
+import re
 from pathlib import Path
 
 from django.conf import settings
@@ -14,11 +15,15 @@ from cuentas.models import Rol
 from nucleo.auditoria import AuditoriaMixin, auditar
 from nucleo.permisos import EsAdmin, EsPersonal, de_institucion
 
+from .generar import CAMBIOS, PedidoSerializer, desde_foto, generar, variante
 from .models import Competencia, Desempeno, EstadoRevision, Leccion, Pregunta, RecursoEducativo
 from .serializadores import (
     FORMATOS, CompetenciaSerializer, DesempenoSerializer, LeccionSerializer, PreguntaSerializer, RecursoSerializer,
     puede_editar, revisar,
 )
+
+# «grafico» también encuentra «gráfico».
+SIN_TILDES = str.maketrans({c: f"[{g}]" for g in ("aá", "eé", "ií", "oó", "uúü", "nñ") for c in g})
 
 
 class CompetenciaViewSet(mixins.UpdateModelMixin, viewsets.ReadOnlyModelViewSet):
@@ -144,8 +149,12 @@ class PreguntaViewSet(RevisionMixin, AuditoriaMixin, viewsets.ModelViewSet):
                 consulta = consulta.filter(**{filtro: f[campo]})
         if f.get("dificultad", "").isdecimal():
             consulta = consulta.filter(dificultad=f["dificultad"])
-        if f.get("buscar"):
-            consulta = consulta.filter(version_actual__enunciado__icontains=f["buscar"])
+        for palabra in f.get("buscar", "").lower().split():
+            patron = re.escape(palabra).translate(SIN_TILDES)
+            consulta = consulta.filter(
+                Q(version_actual__enunciado__iregex=patron) | Q(desempeno__codigo__iregex=patron)
+                | Q(desempeno__nombre_corto__iregex=patron) | Q(desempeno__competencia__nombre_corto__iregex=patron)
+            )
         return consulta
 
     def perform_update(self, serializer):
@@ -171,6 +180,32 @@ class PreguntaViewSet(RevisionMixin, AuditoriaMixin, viewsets.ModelViewSet):
             revisar(p, EstadoRevision.APROBADO, request.user)
         auditar(request, "pregunta.revisar_lote", cantidad=len(preguntas), ids=[p.pk for p in preguntas])
         return Response({"aprobadas": len(preguntas)})
+
+    @action(detail=False, methods=["post"])
+    def generar(self, request):
+        """Crea preguntas para las evaluaciones del docente, con plantillas o IA. Quedan pendientes de revisión."""
+        pedido = PedidoSerializer(data=request.data)
+        pedido.is_valid(raise_exception=True)
+        creadas = generar(request, **pedido.validated_data)
+        auditar(request, "pregunta.generar", modo=pedido.validated_data["modo"], ids=[p.pk for p in creadas])
+        return Response({"creadas": len(creadas), "pedidas": pedido.validated_data["cantidad"], "desempeno": pedido.validated_data["desempeno"].codigo}, status=201)
+
+    @action(detail=True, methods=["post"])
+    def variante(self, request, pk=None):
+        """Crea con IA otra pregunta a partir de esta: más fácil, más difícil o con otra situación. Queda pendiente."""
+        original, cambio = self.get_object(), request.data.get("cambio")
+        if not isinstance(cambio, str) or cambio not in CAMBIOS:
+            raise ValidationError({"cambio": "Elige qué quieres cambiar."})
+        nueva = variante(request, original, cambio)
+        auditar(request, "pregunta.generar", f"pregunta #{nueva.pk}", modo="variante", original=original.pk, cambio=CAMBIOS[cambio][0])
+        return Response({"id": nueva.pk}, status=201)
+
+    @action(detail=False, methods=["post"], url_path="desde-foto")
+    def desde_foto(self, request):
+        """Copia con IA las preguntas de una foto (formulario, campo `foto`). Quedan pendientes de revisión."""
+        creadas, leidas = desde_foto(request, request.FILES.get("foto"))
+        auditar(request, "pregunta.generar", modo="foto", ids=[p.pk for p in creadas])
+        return Response({"creadas": len(creadas), "leidas": leidas}, status=201)
 
     @action(detail=False, methods=["get"])
     def resumen(self, request):

@@ -3,13 +3,13 @@ from datetime import timedelta
 
 from django.core.cache import cache
 from django.db import IntegrityError, transaction
-from django.db.models import Count, Q
+from django.db.models import Count, Max, Min, Q
 from django.utils import timezone
 
 from contenidos.models import Competencia
 from nucleo.parametros import todos
 
-from .models import Alerta, ErrorAprendizaje, Practica
+from .models import Alerta, ErrorAprendizaje, PasoRuta, Practica
 
 T, P = Alerta.Tipo, Alerta.Prioridad
 DIAS_SIN_REPETIR = 7
@@ -107,6 +107,16 @@ def por_tiempo(estudiante, p):
             "Contactar al estudiante o a su familia y verificar si tiene acceso a internet o a un equipo.",
             P.ALTA if dias >= 2 * p["dias_sin_ingresar"] else P.MEDIA,
         )
+    elif estudiante.ruta.exclude(estado=PasoRuta.Estado.COMPLETADO).exists():
+        ultima = estudiante.practicas.aggregate(u=Max("ejercicios__resuelto"))["u"]
+        desde = ultima or estudiante.intentos.aggregate(d=Min("fin"))["d"]  # sin prácticas, cuenta desde su diagnóstico
+        if desde and (ahora - desde).days >= p["dias_sin_ingresar"]:
+            vigentes = ["practica"]
+            _crear(
+                estudiante, T.INACTIVIDAD, "practica",
+                f"Ingresa, pero no practica desde el {timezone.localtime(ultima):%d/%m/%Y}." if ultima else "Ingresa, pero aún no ha practicado.",
+                "Conversar con el estudiante o su apoderado y acordar un horario para practicar.", P.MEDIA,
+            )
     _cerrar(estudiante, T.INACTIVIDAD, vigentes)
 
     vencidas = estudiante.asignaciones.filter(completada__isnull=True, asignacion__vence__lt=ahora).select_related("asignacion__desempeno")

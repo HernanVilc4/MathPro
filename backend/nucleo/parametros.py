@@ -24,7 +24,7 @@ PARAMETROS = {
     "repasos_para_superar": ("Repasos", "Repasos correctos en días distintos para dar un error por superado", 2),
     "segundos_inactividad": ("Tiempo activo", "Segundos sin interacción tras los que se pausa el registro", 120),
     "meta_diaria_min": ("Tiempo activo", "Minutos diarios recomendados", 30),
-    "dias_sin_ingresar": ("Alertas", "Días sin ingresar que generan una alerta", 7),
+    "dias_sin_ingresar": ("Alertas", "Días sin ingresar o sin practicar que generan una alerta", 7),
     "errores_recurrentes": ("Alertas", "Errores pendientes en un desempeño que generan una alerta", 5),
     "caida_rendimiento": ("Alertas", "Caída en puntos porcentuales entre prácticas recientes que genera una alerta", 25),
     "sesiones_bajo_progreso": ("Alertas", "Prácticas seguidas sin mejora que generan una alerta", 5),
@@ -34,6 +34,8 @@ PARAMETROS = {
     "dias_retencion": ("Evaluaciones", "Días después del postest para el examen de retención", 15),
     "dominios_video": ("Contenidos", "Dominios autorizados para enlaces de video", ["youtube.com", "youtu.be", "vimeo.com", "perueduca.pe"]),
     "tutor_activo": ("Tutor", "Mostrar el tutor virtual a los estudiantes", True),
+    "tutor_mensajes_diarios": ("Tutor", "Respuestas con IA por estudiante al día; después sigue la ayuda sin IA", 10),
+    "tutor_fotos_diarias": ("Tutor", "Fotos del procedimiento que la IA revisa por estudiante al día (0 oculta el botón)", 3),
     "conservacion_meses": ("Privacidad", "Meses que se conservan sesiones, mensajes del tutor y auditoría", 24),
     "exigir_autorizacion_familiar": ("Privacidad", "Impedir el acceso de estudiantes sin autorización familiar registrada", False),
 }

@@ -254,15 +254,16 @@ class PreguntaSerializer(serializers.ModelSerializer):
     @transaction.atomic
     def create(self, datos):
         usuario, contenido = self.context["request"].user, datos.pop("version_actual")
+        origen = datos.pop("origen", Pregunta.Origen.DOCENTE)
         try:
             pregunta = Pregunta.objects.create(
-                **datos, institucion=usuario.institucion, creada_por=usuario, origen=Pregunta.Origen.DOCENTE,
+                **datos, institucion=usuario.institucion, creada_por=usuario, origen=origen,
                 huella=huella(contenido["enunciado"], contenido.get("visual")),
             )
         except IntegrityError:
             raise serializers.ValidationError({"contenido": {"enunciado": ["Ya existe una pregunta con este enunciado."]}})
         self._guardar_version(pregunta, contenido)
-        if usuario.rol == Rol.DOCENTE:
+        if usuario.rol == Rol.DOCENTE and origen == Pregunta.Origen.DOCENTE:
             revisar(pregunta, EstadoRevision.APROBADO, usuario, "Creada por el docente.")
         return pregunta
 

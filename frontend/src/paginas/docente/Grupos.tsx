@@ -10,6 +10,7 @@ import { fecha, plural, porc } from '@/lib/formato'
 import type { Pagina } from '@/lib/tipos'
 import { TIPOS_ACTIVIDAD, opcionesDe, type Asignacion, type DatosPanel } from '@/lib/tiposPersonal'
 import { cn } from '@/lib/utils'
+import { ClaseIA } from './ConIA'
 import { FiltroSeccion, useFiltros } from './comunes'
 
 interface Grupo { codigo: string; nombre: string; estudiantes: { id: number; nombre: string; dominio: number }[] }
@@ -99,6 +100,7 @@ function Detalle({ g }: { g: Grupo }) {
           </span>
         )}
       </p>
+      <ClaseIA className="mt-2 w-full" desempeno={g.codigo} nombre={g.nombre} estudiantes={marcados.map((e) => e.id)} disabled={!marcados.length} />
       {dialogo}
     </Panel>
   )

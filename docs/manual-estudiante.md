@@ -30,7 +30,7 @@
 | **Evaluaciones** | Exámenes disponibles y resultados. |
 | **Mis logros** | Nivel, insignias y cuánto te falta para cada una, misiones y piezas para tu avatar. |
 | **Mi progreso** | Cómo has avanzado y, al final, tu comparación antes y después. |
-| **Mi perfil** | Tu avatar en seis partes (figura, cara, color, accesorio, compañero y fondo), con «Sorpréndeme» y «Deshacer»; las piezas que abrirás en el siguiente nivel, tus datos y tu contraseña. El tema claro u oscuro se cambia desde el menú. |
+| **Mi perfil** | Tu avatar en seis partes (figura, cara, color, accesorio, compañero y fondo), con «Sorpréndeme» y «Deshacer»; las piezas que abrirás en el siguiente nivel, tus datos, tu contraseña y el WhatsApp de tu apoderado: revísalo bien, porque solo puedes registrarlo una vez y después lo cambia tu docente. El tema claro u oscuro se cambia desde el menú. |
 
 En el teléfono, las secciones que no caben abajo están en el botón «Más».
 
@@ -50,11 +50,11 @@ Los niveles son los del colegio: **Nivel inicial** (recién empiezas), **En proc
 
 ## El tutor
 
-El botón del tutor explica el tema, da ejemplos, muestra pasos, propone un ejercicio parecido o revisa tu último error. No escribas tu nombre, teléfono ni dirección. En una computadora queda al lado del ejercicio y puedes responder sin cerrarlo.
+El botón del tutor explica el tema, da ejemplos, muestra pasos, propone un ejercicio parecido o revisa tu último error. No escribas tu nombre, teléfono ni dirección. En una computadora queda al lado del ejercicio y puedes responder sin cerrarlo. Si tu colegio activó la IA, tienes un número de respuestas con IA por día (10 al inicio); después el tutor sigue ayudándote sin IA.
 
 ### Revisar la foto de tu procedimiento
 
-Si tu colegio activó el asistente con IA, en cada ejercicio verás **Revisar mi procedimiento con una foto**. Resuelve en tu cuaderno, toma una foto clara solo de esa hoja y verás marcado sobre tu foto lo que hiciste bien y dónde está el error, y cómo mejorarlo. A veces la foto aparece sin marcas, solo con la explicación. MathPro no guarda la foto. Mientras no respondas no te dará el resultado. En la evaluación corta aparece después de responder. No cambia tu avance ni tus puntos, y la IA puede equivocarse.
+Si tu colegio activó el asistente con IA, en cada ejercicio verás **Revisar mi procedimiento con una foto**. Resuelve en tu cuaderno, toma una foto clara solo de esa hoja y verás marcado sobre tu foto lo que hiciste bien y dónde está el error, y cómo mejorarlo. A veces la foto aparece sin marcas, solo con la explicación. MathPro no guarda la foto; tu docente puede leer la revisión, pero no ve la foto ni tus preguntas al tutor. Mientras no respondas no te dará el resultado. En la evaluación corta aparece después de responder. No cambia tu avance ni tus puntos, y la IA puede equivocarse. Puedes enviar algunas fotos al día (3 al inicio).
 
 ## Revisar una evaluación de tu docente
 

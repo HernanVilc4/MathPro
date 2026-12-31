@@ -14,6 +14,9 @@ export function num(v: number | null | undefined, decimales = 1) {
 export const porc = (v: number | null | undefined, decimales = 0) => (v === null || v === undefined ? '—' : `${num(v, decimales)}\u00a0%`)
 export const conSigno = (v: number | null | undefined, decimales = 1) => (v === null || v === undefined ? '—' : `${v > 0 ? '+' : ''}${num(v, decimales)}`)
 
+/** «987 654 321». */
+export const celular = (v: string) => v.replace(/(\d{3})(?=\d)/g, '$1\u00a0')
+
 /** Las fechas sin hora («2026-12-16») no deben moverse de día por la zona horaria. */
 const aFecha = (v: string) => new Date(v.length === 10 ? `${v}T12:00:00-05:00` : v)
 

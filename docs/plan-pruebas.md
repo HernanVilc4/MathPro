@@ -38,6 +38,7 @@ Las pruebas del backend crean y eliminan su propia base. **Las de extremo a extr
 | Estadística | Coincide con valores calculados aparte | `test_descriptivos_con_valores_conocidos` |
 | Sin postest | Se informa incompleto, nunca cero | `test_investigacion_separa_completos_e_incompletos` |
 | Exportación | Sin nombre, usuario ni correo | `test_exportacion_anonima` |
+| IA del docente | Sin nombres enviados, solo sus estudiantes, preguntas siempre pendientes | `test_asistente_del_docente_no_envia_nombres`, `test_variante_y_foto_*`, `asistente.spec.ts` |
 | Falla la IA | Responde el tutor por reglas, sin datos personales enviados | `test_tutor_con_ia_no_envia_datos_personales_y_se_recupera_de_fallas` |
 | Foto del procedimiento | Sin solución antes de cerrar, sin metadatos, solo ejercicios propios | `test_foto_del_procedimiento` |
 | Práctica guiada paso a paso | El navegador solo ve hasta el paso que toca; tras dos fallos se muestra el valor | `test_practica_guiada_por_pasos` |
@@ -51,9 +52,9 @@ Las pruebas del backend crean y eliminan su propia base. **Las de extremo a extr
 
 ## Sin comprobar
 
-- Tutor con un proveedor de IA real (se prueba con uno simulado).
+- Proveedor de IA real: las pruebas lo apagan y usan uno simulado, aunque `.env` tenga una clave.
 - Lector de pantalla con una persona, dispositivos físicos y Safari real en Mac o iPhone. Firefox y WebKit se comprobaron una vez con las pruebas de escritorio ([resultados](../PROGRESO.md)).
-- Carga con muchos usuarios simultáneos.
+- Carga en el servidor contratado; en local se simularon 30 estudiantes en examen (`docs/despliegue.md`).
 - Validez pedagógica del banco ([aclaraciones](aclaraciones-pedagogicas.md#validación-pendiente)).
 
 Resultados de la última ejecución: [PROGRESO.md](../PROGRESO.md).

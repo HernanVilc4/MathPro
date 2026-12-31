@@ -110,6 +110,7 @@ class Estudiante(models.Model):
     avatar = models.JSONField(default=dict, blank=True)
     autorizacion_familiar = models.BooleanField(default=False)
     fecha_autorizacion = models.DateField(null=True, blank=True)
+    whatsapp_apoderado = models.CharField("celular de 9 dígitos; el estudiante lo registra una vez y solo el personal lo cambia", max_length=9, blank=True)
 
     class Meta:
         ordering = ["usuario__last_name", "usuario__first_name"]

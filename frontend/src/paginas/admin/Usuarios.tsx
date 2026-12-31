@@ -119,7 +119,7 @@ export default function Usuarios() {
                           {u.rol === 'estudiante' && (
                             <Button
                               size="icon" variant="ghost" aria-label={`Anonimizar a ${u.nombre}`} title="Retirar datos personales"
-                              onClick={() => confirmar({ titulo: 'Retirar datos personales', texto: `Se borrarán el nombre, el usuario, las observaciones y los mensajes de ${u.nombre}. Sus resultados quedarán con un código anónimo. No se puede deshacer.`, aceptar: 'Retirar datos', peligro: true, alAceptar: () => anonimizar.mutate(u.id) })}
+                              onClick={() => confirmar({ titulo: 'Retirar datos personales', texto: `Se borrarán el nombre, el usuario, el WhatsApp del apoderado, las observaciones y los mensajes de ${u.nombre}. Sus resultados quedarán con un código anónimo. No se puede deshacer.`, aceptar: 'Retirar datos', peligro: true, alAceptar: () => anonimizar.mutate(u.id) })}
                             >
                               <ShieldOff />
                             </Button>

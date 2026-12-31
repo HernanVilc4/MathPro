@@ -67,7 +67,7 @@ export function Editor<R = unknown>({ titulo, descripcion, campos, inicial = {},
   /** Datos que se envían sin mostrarse. */
   fijo?: Valores
   refresca: string[]
-  exito?: string
+  exito?: string | ((r: R) => string)
   boton?: string
   alCerrar: () => void
   alGuardar?: (r: R) => void

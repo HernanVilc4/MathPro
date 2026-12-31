@@ -1,14 +1,15 @@
-import { Building2, CalendarDays, ChevronDown, Dices, GraduationCap, Hash, Image, KeyRound, Lock, Palette, PawPrint, Save, Shapes, ShieldCheck, Smile, Undo2, UserRound, type LucideIcon } from 'lucide-react'
-import { useState, type SVGProps } from 'react'
+import { Building2, CalendarDays, ChevronDown, Dices, GraduationCap, Hash, Image, KeyRound, Lock, MessageCircle, Palette, PawPrint, Save, Shapes, ShieldCheck, Smile, Undo2, UserRound, type LucideIcon } from 'lucide-react'
+import { useState, type FormEvent, type SVGProps } from 'react'
 
 import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
 import { EscenaAvatar, PiezaAvatar } from '@/comun/Avatar'
 import { COLORES_AVATAR } from '@/comun/avatarPiezas'
-import { Encabezado } from '@/comun/bloques'
+import { Campo, Encabezado, useConfirmar } from '@/comun/bloques'
 import { Datos, Girando } from '@/comun/estados'
 import { api } from '@/lib/api'
 import { useAccion, useDatos } from '@/lib/datos'
-import { fecha } from '@/lib/formato'
+import { celular, fecha } from '@/lib/formato'
 import type { AvatarDatos } from '@/lib/tipos'
 import { cn } from '@/lib/utils'
 import { FormularioClave } from '../CambiarClave'
@@ -20,6 +21,7 @@ interface DatosPerfil {
   seccion: string | null
   registro: string
   nivel: number
+  whatsapp_apoderado: string
   avatar: Partial<AvatarDatos>
   opciones: Partial<Record<keyof AvatarDatos, Record<string, number>>>
 }
@@ -40,6 +42,30 @@ const NOMBRES: Record<string, string> = {
   lapiz: 'Lápiz', buho: 'Búho', condor: 'Cóndor', plano: 'Plano cartesiano', montanas: 'Montañas',
 }
 const nombreDe = (v: string) => NOMBRES[v] ?? v[0].toUpperCase() + v.slice(1)
+
+/** Se registra una vez: por eso pide confirmar el número antes de guardarlo. */
+function Apoderado() {
+  const [numero, setNumero] = useState('')
+  const { confirmar, dialogo } = useConfirmar()
+  const guardar = useAccion(() => api.patch('/mi/perfil', { whatsapp_apoderado: numero }), { exito: 'Número registrado', silenciarValidacion: true, refresca: ['/mi/perfil'] })
+  const enviar = (e: FormEvent) => {
+    e.preventDefault()
+    confirmar({ titulo: '¿El número es correcto?', texto: `Registrarás el ${celular(numero.trim().replace(/^\+51|[\s-]/g, ''))}. Después, solo tu docente podrá cambiarlo.`, aceptar: 'Sí, registrar', alAceptar: () => guardar.mutate() })
+  }
+  return (
+    <section className="border-2 border-foreground p-4">
+      <h2 className="mb-1 flex items-center gap-3 font-heading text-lg font-extrabold tracking-tight sm:text-xl"><MessageCircle className="size-6" aria-hidden />WhatsApp de tu apoderado</h2>
+      <p className="mb-4">Tu docente lo usará para comunicarse con tu familia si dejas de ingresar o practicar.</p>
+      <form onSubmit={enviar} className="grid gap-4">
+        <Campo etiqueta="Celular de tu mamá, papá o apoderado" error={guardar.error?.campos.whatsapp_apoderado} ayuda="9 dígitos. Solo puedes registrarlo una vez.">
+          {(p) => <Input {...p} type="tel" inputMode="tel" required maxLength={16} placeholder="987 654 321" value={numero} onChange={(e) => setNumero(e.target.value)} />}
+        </Campo>
+        <Button type="submit" className="justify-self-start" disabled={guardar.isPending}>{guardar.isPending && <Girando />} Registrar número</Button>
+      </form>
+      {dialogo}
+    </section>
+  )
+}
 
 function Vista({ d }: { d: DatosPerfil }) {
   const partes = PARTES.filter((p) => d.opciones[p.clave])
@@ -116,20 +142,21 @@ function Vista({ d }: { d: DatosPerfil }) {
         <section>
           <h2 className="mb-3 font-heading text-2xl font-extrabold">Mis datos</h2>
           <dl>
-            {([[UserRound, 'Nombre', d.nombre], [Hash, 'Código', d.codigo], [GraduationCap, 'Sección', d.seccion ?? 'Sin sección'], [Building2, 'Institución', d.institucion], [CalendarDays, 'Desde', fecha(d.registro, 'larga')]] as [LucideIcon, string, string][]).map(([Icono, c, v], i) => (
+            {([[UserRound, 'Nombre', d.nombre], [Hash, 'Código', d.codigo], [GraduationCap, 'Sección', d.seccion ?? 'Sin sección'], [Building2, 'Institución', d.institucion], [CalendarDays, 'Desde', fecha(d.registro, 'larga')], ...(d.whatsapp_apoderado ? [[MessageCircle, 'WhatsApp de tu apoderado (solo tu docente puede cambiarlo)', celular(d.whatsapp_apoderado)]] : [])] as [LucideIcon, string, string][]).map(([Icono, c, v], i) => (
               <div key={c} className="grid grid-cols-[2.75rem_1fr] items-center gap-x-4 border-t py-2.5">
-                <span aria-hidden className={cn('row-span-2 grid size-11 place-items-center text-white', ['bg-petroleo', 'bg-cochinilla', 'bg-[#ad4e06]', 'bg-[#3f6b1f]', 'bg-petroleo'][i])}><Icono className="size-5.5" /></span>
+                <span aria-hidden className={cn('row-span-2 grid size-11 place-items-center text-white', ['bg-petroleo', 'bg-cochinilla', 'bg-[#ad4e06]', 'bg-[#3f6b1f]', 'bg-petroleo', 'bg-cochinilla'][i])}><Icono className="size-5.5" /></span>
                 <dt className="text-sm text-muted-foreground">{c}</dt><dd className="font-semibold">{v}</dd>
               </div>
             ))}
           </dl>
         </section>
         <div className="grid gap-5">
+          {!d.whatsapp_apoderado && <Apoderado />}
           <details className="group border-2 border-foreground">
             <summary className="flex min-h-16 cursor-pointer list-none items-center gap-4 px-4 focus-visible:outline-3 focus-visible:outline-ring [&::-webkit-details-marker]:hidden"><KeyRound className="size-6" aria-hidden /><h2 className="flex-1 font-heading text-lg font-extrabold tracking-tight sm:text-xl">Cambiar contraseña</h2><ChevronDown className="size-6 group-open:rotate-180" aria-hidden /></summary>
             <div className="border-t-2 border-t-foreground p-4"><FormularioClave /></div>
           </details>
-          <p className="flex gap-4 bg-muted p-4"><ShieldCheck className="size-6 shrink-0" aria-hidden /><span>Guardamos solo lo necesario para acompañar tu aprendizaje: tus respuestas, tu avance y el tiempo que usas la plataforma. No usamos cámara, micrófono ni vemos otras páginas.</span></p>
+          <p className="flex gap-4 bg-muted p-4"><ShieldCheck className="size-6 shrink-0" aria-hidden /><span>Guardamos solo lo necesario para acompañar tu aprendizaje: tus respuestas, tu avance, el tiempo que usas la plataforma y el WhatsApp de tu apoderado, que solo ven tú, tu docente y la administración. No usamos cámara, micrófono ni vemos otras páginas.</span></p>
         </div>
       </div>
     </div>

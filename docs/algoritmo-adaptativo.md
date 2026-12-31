@@ -92,6 +92,7 @@ Cada ejercicio fallado entra en «Mis errores» con una causa probable (cálculo
 | Errores recurrentes | 5 sin superar en un desempeño | Media |
 | Sin mejora | 5 prácticas sin mejorar ni llegar a Logrado | Media |
 | Sin ingresar | 7 días (14: prioridad alta) | Media |
+| Ingresa, pero no practica | 7 días sin resolver un ejercicio, si aún tiene temas en su ruta | Media |
 | Actividad vencida o evaluación pendiente | No completada en su plazo | Media |
 
 Las primeras se evalúan al terminar cada práctica; las de calendario, con la tarea diaria `generar_alertas`. Se cierran solas cuando el hecho deja de ocurrir.

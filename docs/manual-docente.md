@@ -16,13 +16,30 @@ Verás únicamente las secciones que administración te asignó.
 
 - Perfil de competencias y los 20 desempeños con entrada, dominio actual y salida.
 - Ruta, con la opción de **Priorizar** un desempeño o volver al **Orden automático**.
+- **Cómo resuelve**: cada ejercicio de práctica con lo que respondió, el paso donde se equivocó y qué escribió, y la revisión de su foto si la envió. Muestra primero los que tienen errores; elige **Todos** para ver el resto. La foto no se guarda y el chat con el tutor es privado.
 - Errores recurrentes, historial, recomendaciones y observaciones.
 - **Indicar otra** reemplaza una recomendación automática por la tuya. El estudiante ve tu mensaje y queda registrado quién la cambió.
 - Reporte individual en PDF y **Restablecer clave**.
+- **WhatsApp del apoderado**: el estudiante lo registra una sola vez en su perfil. Solo tú o la administración pueden cambiarlo con **Cambiar número**; si lo dejas vacío, el estudiante podrá registrarlo de nuevo.
+
+## Ayuda de la inteligencia artificial
+
+Estos botones aparecen solo si la institución configuró la IA. Tocas uno, esperas unos segundos y se abre el resultado:
+
+| Botón | Dónde está | Qué hace |
+|---|---|---|
+| **Resumen con IA** | Ficha del estudiante | Dice cómo va, en qué falla y qué reforzar |
+| **Errores de la semana** | Panel | Los errores más comunes de los últimos 7 días y qué repasar en clase. Respeta los filtros |
+| **Redactar mensaje** | Junto al WhatsApp del apoderado, en la ficha y en las alertas | Escribe el mensaje; lo corriges y **Abrir en WhatsApp** lo deja listo para que lo envíes |
+| **Preparar clase** | Grupos de apoyo | Una sesión de 45 minutos y una ficha de 5 ejercicios con respuestas, para imprimir |
+| **Cambiar con IA** | Al abrir una pregunta | Crea otra más fácil, más difícil o con otra situación. La original no cambia |
+| **Desde una foto** | Banco de preguntas | Copia hasta 5 preguntas de tu libro o examen |
+
+La IA puede equivocarse: lee todo antes de usarlo. Las preguntas quedan *Pendientes* hasta que las apruebes. Los textos no se guardan: usa **Copiar**. MathPro no envía a la IA el nombre de tus estudiantes, pero una foto se envía tal cual: que no salgan nombres ni caras.
 
 ## Atender alertas
 
-**Alertas** explica el hecho y sugiere una acción. **Anotar** registra lo que hiciste y la pone en seguimiento o atendida. Muchas se cierran solas cuando el problema desaparece. Las condiciones están en el [algoritmo](algoritmo-adaptativo.md#alertas-al-docente).
+**Alertas** explica el hecho y sugiere una acción. **Anotar** registra lo que hiciste y la pone en seguimiento o atendida. Muchas se cierran solas cuando el problema desaparece. Si el estudiante lleva 7 días sin ingresar o sin practicar, la alerta muestra el **WhatsApp de su apoderado**: al tocarlo se abre el chat para que escribas tú; MathPro no envía mensajes. Las condiciones están en el [algoritmo](algoritmo-adaptativo.md#alertas-al-docente).
 
 ## Asignar actividades
 
@@ -46,6 +63,8 @@ Las preguntas del pretest, postest y retención no aparecen para las evaluacione
 
 ## Crear preguntas y materiales
 
+- **Buscar** (en **Banco de preguntas** y al elegir preguntas para una evaluación): escribe el tema, el código o palabras del enunciado y la lista cambia mientras escribes, sin importar tildes ni orden. Se suma a los demás filtros; **Quitar filtros** aparece cuando no hay resultados.
+- **Generar preguntas** (en **Banco de preguntas**): elige desempeño, dificultad y cantidad, y si usas las **plantillas** (hasta 20, gratis) o la **inteligencia artificial** (hasta 5; solo aparece si la institución la configuró). Son para tus evaluaciones y quedan *Pendientes*: léelas, corrige o deja inactivas las que no te sirvan y aprueba el resto con **Elegir las de esta página**. La IA resuelve cada pregunta dos veces y se descarta la que no coincide, así que pueden salir menos de las pedidas; aun así puede equivocarse, y no dibuja figuras, solo tablas y gráficos.
 - **Crear pregunta**: enunciado con fórmulas KaTeX entre `$`, alternativas o respuesta numérica con tolerancia, pistas, procedimiento y explicación. Si un paso del procedimiento termina en «= número», en la práctica guiada el estudiante lo calcula paso a paso. La vista previa muestra lo que verá el estudiante. Puedes agregar una tabla, un gráfico de barras o uno de líneas pegando celdas de Excel.
 - Una pregunta común no se modifica: **Crear mi versión** hace una copia para tu institución.
 - **Agregar material**: enlace de YouTube, Vimeo o PerúEduca, video propio, PDF o imagen. Comprueba el enlace antes de aprobarlo; la plataforma no trae videos incluidos.

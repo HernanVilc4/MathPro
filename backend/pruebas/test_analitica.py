@@ -13,8 +13,10 @@ from pypdf import PdfReader
 from analitica import estadistica as est
 from analitica.exportaciones import diccionario
 from analitica.pdf import _semana
-from aprendizaje.models import Alerta, DominioDesempeno
+from aprendizaje import servicios
+from aprendizaje.models import Alerta, DominioDesempeno, MensajeTutor
 from contenidos.models import Desempeno
+from contenidos.pasos import dividir
 from cuentas.models import Usuario
 from nucleo.models import Auditoria
 
@@ -244,3 +246,43 @@ def test_semana_de_lunes_a_viernes():
     assert semana(2026, 12, 20) == "Del 14 al 18 de diciembre de 2026", "el domingo aún es de la semana que termina"
     assert semana(2026, 7, 1) == "Del 29 de junio al 3 de julio de 2026"
     assert semana(2026, 12, 30) == "Del 28 de diciembre de 2026 al 1 de enero de 2027"
+
+
+def test_como_resolvio_cada_ejercicio(colegio, otro, api):
+    """El docente ve lo escrito en cada paso, las respuestas y la revisión de la foto, pero no el chat con el tutor."""
+    ana, c = colegio.ana, api(colegio.docente)
+    rendir(ana, colegio.aplicacion("pretest"))
+    url = f"/api/estudiantes/{ana.pk}/ejercicios"
+    d = Desempeno.objects.get(codigo="C1.2")
+    guiado, viejo, sin_tocar = servicios.crear_practica(ana, d, "guiada").ejercicios.select_related("version")
+    assert c.get(url, {"ver": "todos"}).json()["count"] == 0, "sin empezar no hay nada que mostrar"
+
+    esperados = [p["esperado"] for p in dividir(guiado.version.procedimiento) if "esperado" in p]
+    for valor in ("999", "888", "777", esperados[1]):  # falla el primero; el segundo le sale al segundo intento
+        servicios.responder_paso(ana, guiado.pk, valor)
+    viejo.pasos = [{"intentos": 2, "acerto": False}]
+    viejo.save()
+    MensajeTutor.objects.create(estudiante=ana, desempeno=d, ejercicio=guiado, pregunta="foto", respuesta="Revisa la línea 2.", modo="ia")
+    MensajeTutor.objects.create(estudiante=ana, desempeno=d, pregunta="Es un secreto", respuesta="Privado", modo="reglas")
+
+    r = c.get(url)
+    filas = {f["id"]: f for f in r.json()["results"]}
+    assert filas.keys() == {guiado.pk, viejo.pk} and b"secreto" not in r.content and b"Privado" not in r.content
+    pedidos = [p for p in filas[guiado.pk]["pasos"] if p["pide"]]
+    assert [(p["respuestas"], p["acerto"]) for p in pedidos[:2]] == [(["999", "888"], False), (["777", esperados[1]], True)]
+    assert filas[guiado.pk]["revisiones"][0]["texto"] == "Revisa la línea 2." and filas[guiado.pk]["respuestas"] == []
+    antiguo = next(p for p in filas[viejo.pk]["pasos"] if p["pide"])
+    assert (antiguo["intentos"], antiguo["respuestas"]) == (2, [])
+    assert "999" not in str(servicios.ejercicio_para_estudiante(guiado)["pasos"])
+
+    practicar(ana, "C1.4", 8)
+    con_error = c.get(url, {"desempeno": "C1.4"}).json()
+    assert (con_error["count"], c.get(url, {"desempeno": "C1.4", "ver": "todos"}).json()["count"]) == (2, 10)
+    assert con_error["results"][0]["respuestas"][0]["es_correcta"] is False and con_error["results"][0]["pasos"] == []
+    assert c.get(url, {"desempeno": "X"}).status_code == 404
+    assert api(otro.docente).get(url).status_code == 404 and api(ana.usuario).get(url).status_code == 403
+
+
+def test_la_unidad_no_se_repite():
+    casos = [("35", "%", "35 %"), ("35 %", "%", "35 %"), ("12.50", "soles", "S/ 12.50"), ("S/ 12.50", "soles", "S/ 12.50"), ("-7/2", "", "-7/2")]
+    assert all(servicios._con_unidad(valor, unidad) == texto for valor, unidad, texto in casos)

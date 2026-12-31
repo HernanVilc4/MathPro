@@ -1,4 +1,4 @@
-import { Check, CheckCheck, Search } from 'lucide-react'
+import { Camera, Check, CheckCheck, Sparkles } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router'
 
@@ -7,8 +7,10 @@ import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
 import { Texto } from '@/comun/Texto'
 import { Campo, Encabezado, Panel } from '@/comun/bloques'
+import { Editor } from '@/comun/Editor'
 import { CodigoDesempeno } from '@/comun/competencias'
 import { Datos, Vacio } from '@/comun/estados'
+import { useUsuario } from '@/comun/sesion'
 import { api, consulta as url } from '@/lib/api'
 import { useAccion, useDatos } from '@/lib/datos'
 import { DIFICULTADES, num, plural } from '@/lib/formato'
@@ -20,33 +22,76 @@ import { PreguntaResuelta } from './PreguntaResuelta'
 
 const TAMANO = 20
 
+function Generar({ desempeno = '', alCerrar, alCrear }: { desempeno?: string; alCerrar: () => void; alCrear: (desempeno: string) => void }) {
+  const { tutor_ia } = useUsuario()
+  const desempenos = useOpcionesDesempeno()
+  return (
+    <Editor<{ creadas: number; pedidas: number; desempeno: string }>
+      titulo="Generar preguntas"
+      descripcion="Son para tus evaluaciones y quedan pendientes: revísalas y aprueba las que te sirvan."
+      ruta="/preguntas/generar" boton="Generar" refresca={['/preguntas']}
+      inicial={{ desempeno, dificultad: 1, modo: 'plantillas', cantidad: 5 }}
+      campos={[
+        { clave: 'desempeno', etiqueta: 'Desempeño', tipo: 'lista', opciones: desempenos },
+        { clave: 'dificultad', etiqueta: 'Dificultad', tipo: 'lista', mitad: true, opciones: opcionesDe(DIFICULTADES) },
+        { clave: 'cantidad', etiqueta: 'Cantidad', tipo: 'numero', ayuda: tutor_ia ? 'Hasta 20 con plantillas y 5 con IA.' : 'Hasta 20 por vez.' },
+        {
+          clave: 'modo', etiqueta: 'Cómo crearlas', tipo: 'lista',
+          opciones: [{ valor: 'plantillas', texto: 'Plantillas de MathPro' }, ...(tutor_ia ? [{ valor: 'ia', texto: 'Inteligencia artificial' }] : [])],
+          ayuda: tutor_ia ? 'La IA varía más las situaciones, tiene costo y puede tardar hasta dos minutos. Cada pregunta se resuelve dos veces y se descarta si no coincide.' : 'La opción con IA aparece cuando se configura su clave en el servidor.',
+        },
+      ]}
+      exito={(r) => r.creadas < r.pedidas ? `Se crearon ${r.creadas} de ${r.pedidas} preguntas; las demás se repetían o no pasaron la comprobación` : plural(r.creadas, 'pregunta creada', 'preguntas creadas')}
+      alGuardar={(r) => alCrear(r.desempeno)}
+      alCerrar={alCerrar}
+    />
+  )
+}
+
 export default function Preguntas() {
   const f = useFiltros()
   const consulta = useDatos<Pagina<Pregunta>>(`/preguntas${url({ ...f.valores, tamano: TAMANO })}`, { conservar: true })
   const { data: resumen = {} } = useDatos<Record<string, Partial<Record<EstadoRevision, number>>>>('/preguntas/resumen')
   const desempenos = useOpcionesDesempeno()
   const [elegidas, setElegidas] = useState<number[]>([])
+  const [generando, setGenerando] = useState(false)
+  const [foto, setFoto] = useState(false)
+  const { tutor_ia } = useUsuario()
   const [texto, setTexto] = useState(f.valores.buscar ?? '')
   const aprobar = useAccion((ids: number[]) => api.post<{ aprobadas: number }>('/preguntas/revisar-lote', { ids }), {
     exito: (r) => `${plural(r.aprobadas, 'pregunta aprobada', 'preguntas aprobadas')}`, refresca: ['/preguntas', '/evaluaciones'], alTerminar: (_, ids) => setElegidas((e) => e.filter((id) => !ids.includes(id))),
   })
   const suma = (e: EstadoRevision) => Object.values(resumen).reduce((t, b) => t + (b[e] ?? 0), 0)
+  const verNuevas = (desempeno = '') => { setTexto(''); f.poner({ desempeno, estado: 'pendiente', banco: 'evaluacion', origen: 'generada', tipo: '', dificultad: '', buscar: '' }) }
   return (
     <>
-      <Encabezado titulo="Banco de preguntas" acciones={<Button asChild><Link to="/preguntas/nueva">Crear pregunta</Link></Button>}>
+      <Encabezado titulo="Banco de preguntas" acciones={<>{tutor_ia && <Button variant="outline" onClick={() => setFoto(true)}><Camera /> Desde una foto</Button>}<Button variant="outline" onClick={() => setGenerando(true)}><Sparkles /> Generar preguntas</Button><Button asChild><Link to="/preguntas/nueva">Crear pregunta</Link></Button></>}>
         Revisa cada pregunta antes de usarla en clase. Las iniciales salen de plantillas con comprobación automática: no son instrumentos validados hasta que un docente las apruebe.
       </Encabezado>
+      {generando && (
+        <Generar
+          desempeno={f.valores.desempeno} alCerrar={() => setGenerando(false)}
+          alCrear={verNuevas}
+        />
+      )}
+      {foto && (
+        <Editor<{ creadas: number; leidas: number }>
+          titulo="Preguntas desde una foto" descripcion="Toma una foto a tu libro o examen y la IA copia hasta 5 preguntas al banco. Quedan pendientes: compáralas con el original antes de aprobarlas. Puede tardar hasta dos minutos."
+          ruta="/preguntas/desde-foto" boton="Copiar preguntas" refresca={['/preguntas']} alCerrar={() => setFoto(false)} alGuardar={() => verNuevas()}
+          campos={[{ clave: 'foto', etiqueta: 'Foto', tipo: 'archivo', acepta: 'image/jpeg,image/png,image/webp', ayuda: 'De cerca, con buena luz y sin nombres ni caras de estudiantes. No se guarda.' }]}
+          exito={(r) => r.creadas < r.leidas ? `Se copiaron ${r.creadas} de ${r.leidas} preguntas; en las demás no se pudo comprobar la respuesta` : plural(r.creadas, 'pregunta copiada', 'preguntas copiadas')}
+        />
+      )}
       <Panel className="mb-5 flex flex-wrap items-end gap-3" aria-label="Filtros">
+        <Campo etiqueta="Buscar" className="basis-full">
+          {(p) => <Input {...p} type="search" placeholder="Tema, código o palabras del enunciado" value={texto} onChange={(e) => { setTexto(e.target.value); f.poner({ buscar: e.target.value.trim() }) }} />}
+        </Campo>
         <FiltroLista f={f} clave="desempeno" etiqueta="Desempeño" opciones={desempenos} />
         <FiltroLista f={f} clave="tipo" etiqueta="Tipo" opciones={opcionesDe(TIPOS_PREGUNTA)} />
         <FiltroLista f={f} clave="dificultad" etiqueta="Dificultad" todos="Todas" opciones={opcionesDe(DIFICULTADES)} />
         <FiltroLista f={f} clave="estado" etiqueta="Estado" opciones={(Object.keys(REVISION) as EstadoRevision[]).map((e) => ({ valor: e, texto: `${REVISION[e]} (${num(suma(e), 0)})` }))} />
         <FiltroLista f={f} clave="banco" etiqueta="Banco" opciones={opcionesDe(BANCOS)} />
         <FiltroLista f={f} clave="origen" etiqueta="Origen" opciones={opcionesDe(ORIGENES)} />
-        <form className="flex min-w-56 flex-[2_1_20rem] items-end gap-2" onSubmit={(e) => { e.preventDefault(); f.poner({ buscar: texto.trim() }) }}>
-          <Campo etiqueta="Buscar en el enunciado" className="flex-1">{(p) => <Input {...p} type="search" placeholder="Palabras del enunciado" value={texto} onChange={(e) => setTexto(e.target.value)} />}</Campo>
-          <Button type="submit" variant="outline" size="icon" aria-label="Buscar"><Search /></Button>
-        </form>
       </Panel>
       <Panel aria-label="Preguntas">
         <Datos consulta={consulta}>

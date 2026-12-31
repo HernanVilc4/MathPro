@@ -60,7 +60,7 @@ export function RevisarFoto({ foto }: { foto: Foto }) {
       </Button>
       <ErrorFoto foto={foto} />
       <p id={id} className="mb-1.5 text-sm text-muted-foreground">
-        Fotografía solo tu hoja, sin tu nombre ni tu cara. Se envía a un servicio de inteligencia artificial y MathPro no la guarda.
+        Fotografía solo tu hoja, sin tu nombre ni tu cara. Se envía a un servicio de inteligencia artificial y MathPro no la guarda. Tu docente puede leer la revisión, pero no ve la foto.
       </p>
     </section>
   )

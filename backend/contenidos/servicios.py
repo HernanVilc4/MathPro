@@ -12,11 +12,11 @@ from .numeros import coincide, leer, soles
 
 
 @transaction.atomic
-def guardar_ejercicio(plantilla, semilla, ejercicio, desempeno, banco, origen):
-    """Persiste un ejercicio de plantilla como pregunta con su primera versión."""
+def guardar_ejercicio(plantilla, semilla, ejercicio, desempeno, banco, origen, **propiedad):
+    """Persiste un ejercicio de plantilla como pregunta con su primera versión. `propiedad`: institución y autor, si no es común."""
     pregunta = Pregunta.objects.create(
         desempeno=desempeno, banco=banco, tipo=ejercicio.tipo, dificultad=plantilla.dificultad,
-        familia=plantilla.familia, huella=ejercicio.huella, origen=origen,
+        familia=plantilla.familia, huella=ejercicio.huella, origen=origen, **propiedad,
     )
     con_opciones = isinstance(ejercicio.respuesta, Opcion)
     crear_version(

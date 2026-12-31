@@ -7,6 +7,7 @@ import re
 import unicodedata
 
 from django.conf import settings
+from django.utils import timezone
 from PIL import Image, ImageOps
 from rest_framework.exceptions import ValidationError
 
@@ -170,7 +171,13 @@ def por_ia(estudiante, desempeno, texto, ejercicio):
     return {"texto": proveedores.consultar(_sistema(desempeno, _nivel(estudiante, desempeno), ejercicio), mensajes)}
 
 
-def _preparar_foto(archivo):
+def _agotado(estudiante, limite, foto):
+    """Cada consulta a la IA tiene costo: cuenta las que hoy recibieron respuesta, en todos los temas."""
+    # shortcut: varias solicitudes simultáneas pueden pasar juntas y las fallidas no cuentan; reservar el cupo antes de consultar si el gasto importa más.
+    return estudiante.mensajes_tutor.filter(modo="ia", ejercicio__isnull=not foto, fecha__date=timezone.localdate()).count() >= limite
+
+
+def preparar_foto(archivo):
     """JPEG reducido en base64 y su tamaño. Volver a codificarla comprueba que es una imagen y quita sus metadatos (ubicación, equipo)."""
     if archivo is None or archivo.size > MAXIMO_FOTO_MB * 1024 * 1024:
         raise ValidationError({"foto": f"Elige una foto de hasta {MAXIMO_FOTO_MB} MB."})
@@ -214,16 +221,10 @@ def _zonas(crudas, apartados, ancho, alto):
 def _leer_revision(respuesta, ancho, alto):
     """Apartados y zonas de la respuesta de la IA. Si contestó con texto corriente, se muestra tal cual."""
     simple = {"texto": respuesta, "apartados": None, "zonas": [], "proporcion": ancho / alto}
-    json_escrito = re.search(r'^\{.*|\{\s*".*', respuesta, re.DOTALL)
-    if not json_escrito:
+    datos = proveedores.leer_json(respuesta)
+    if datos is None:
         return simple
-    try:
-        datos, _ = json.JSONDecoder(strict=False).raw_decode(json_escrito.group())
-    except ValueError as e:
-        raise proveedores.ProveedorNoDisponible("revisión incompleta") from e
-    # Con una sola barra, «\times» o «\frac» se leen como tabulación o salto de página y la fórmula pierde su inicio.
-    barras = {8: r"\b", 9: r"\t", 12: r"\f", 13: r"\r"}
-    textos = {c: datos[c].translate(barras).strip() if isinstance(datos.get(c), str) else "" for c in ("aviso", *APARTADOS)}
+    textos = {c: datos[c].strip() if isinstance(datos.get(c), str) else "" for c in ("aviso", *APARTADOS)}
     aviso = textos.pop("aviso")
     if aviso:
         return {**simple, "texto": aviso}
@@ -241,6 +242,8 @@ def revisar_foto(estudiante, ejercicio_id, archivo):
         raise Conflicto("El tutor está desactivado por la institución.", code="tutor_desactivado")
     if not proveedores.configurado():
         raise Conflicto("La revisión de fotos necesita el asistente con IA, que no está activado.", code="ia_no_configurada")
+    if _agotado(estudiante, parametro("tutor_fotos_diarias"), foto=True):
+        raise Conflicto("Ya usaste tus revisiones de foto de hoy. Mañana podrás enviar otra.", code="limite_diario")
     ejercicio = (
         EjercicioPractica.objects.filter(pk=ejercicio_id, practica__estudiante=estudiante)
         .select_related("practica__desempeno", "version__pregunta").first()
@@ -250,7 +253,7 @@ def revisar_foto(estudiante, ejercicio_id, archivo):
     abierto = ejercicio.estado == EjercicioPractica.Estado.PENDIENTE
     if abierto and not con_pistas(ejercicio.practica):
         raise Conflicto("En la evaluación corta podrás revisar tu procedimiento después de responder.")
-    (foto, (ancho, alto)), desempeno, enunciado = _preparar_foto(archivo), ejercicio.practica.desempeno, publica(ejercicio.version)
+    (foto, (ancho, alto)), desempeno, enunciado = preparar_foto(archivo), ejercicio.practica.desempeno, publica(ejercicio.version)
     datos = {c: enunciado[c] for c in ("enunciado", "visual", "unidad")}
     datos["alternativas"] = [{"texto": a["texto"], "visual": a["visual"]} for a in enunciado["alternativas"]]
     if abierto:
@@ -281,7 +284,9 @@ def revisar_foto(estudiante, ejercicio_id, archivo):
         revision = _leer_revision(proveedores.consultar(sistema, [{"role": "user", "content": contenido}], ESQUEMA_FOTO), ancho, alto)
     except proveedores.ProveedorNoDisponible as e:
         raise Conflicto("No pudimos revisar tu foto ahora. Inténtalo en unos minutos.", code="ia_no_disponible") from e
-    MensajeTutor.objects.create(estudiante=estudiante, desempeno=desempeno, pregunta=PREGUNTA_FOTO, respuesta=revision["texto"], modo="ia")
+    MensajeTutor.objects.create(
+        estudiante=estudiante, desempeno=desempeno, ejercicio=ejercicio, pregunta=PREGUNTA_FOTO, respuesta=revision["texto"], modo="ia"
+    )
     return revision
 
 
@@ -294,7 +299,10 @@ def responder(estudiante, desempeno, texto, ejercicio_id=None):
             pk=ejercicio_id, practica__estudiante=estudiante, practica__desempeno=desempeno, estado=EjercicioPractica.Estado.PENDIENTE
         ).select_related("practica", "version").first()
     modo, aviso, salida = "reglas", None, None
-    if proveedores.configurado():
+    limite = parametro("tutor_mensajes_diarios")
+    if proveedores.configurado() and _agotado(estudiante, limite, foto=False):
+        aviso = f"Ya usaste tus {limite} respuestas con IA de hoy; mañana tendrás más." if limite else None
+    elif proveedores.configurado():
         try:
             salida, modo = por_ia(estudiante, desempeno, texto, ejercicio), "ia"
         except proveedores.ProveedorNoDisponible:

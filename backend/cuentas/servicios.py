@@ -1,12 +1,15 @@
 """Altas de usuarios, claves temporales, matrícula y límite de intentos de acceso."""
+import re
 import secrets
 
 from django.core.cache import cache
 from django.db import transaction
 from django.utils import timezone
-from rest_framework.exceptions import Throttled
+from rest_framework.exceptions import Throttled, ValidationError
 
-from .models import Matricula
+from nucleo.errores import Conflicto
+
+from .models import Estudiante, Matricula
 
 ALFABETO = "abcdefghjkmnpqrstuvwxyzABCDEFGHJKMNPQRSTUVWXYZ23456789"  # sin caracteres que se confunden al copiar
 MAX_FALLOS_USUARIO = 5
@@ -33,6 +36,22 @@ def matricular(estudiante, seccion):
     estudiante.matriculas.filter(activa=True).exclude(seccion=seccion).update(activa=False)
     if seccion:
         Matricula.objects.update_or_create(estudiante=estudiante, seccion=seccion, defaults={"activa": True})
+
+
+def leer_whatsapp(valor):
+    """Celular peruano de 9 dígitos. Acepta espacios, guiones y el prefijo +51."""
+    numero = re.sub(r"^\+51|[\s-]", "", str(valor or "").strip())
+    if not re.fullmatch(r"9[0-9]{8}", numero):
+        raise ValidationError({"whatsapp_apoderado": "Escribe un celular de 9 dígitos que empiece con 9."})
+    return numero
+
+
+def registrar_whatsapp(estudiante, valor):
+    """Registro del propio estudiante: solo si está vacío. Para cambiarlo, el docente lo edita o lo borra."""
+    numero = leer_whatsapp(valor)
+    if not Estudiante.objects.filter(pk=estudiante.pk, whatsapp_apoderado="").update(whatsapp_apoderado=numero):
+        raise Conflicto("El número ya está registrado. Pide a tu docente que lo cambie.")
+    estudiante.whatsapp_apoderado = numero
 
 
 def _claves(usuario, ip):

@@ -1,14 +1,21 @@
 """Acceso, roles, aislamiento entre estudiantes, secciones e instituciones."""
+import json
+import re
 from datetime import UTC, datetime
 from io import BytesIO
+from unittest import mock
 
 import pytest
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.urls import get_resolver
 from openpyxl import Workbook, load_workbook
+from PIL import Image
 from rest_framework.test import APIClient
 
-from contenidos.models import Pregunta
+from aprendizaje import proveedores
+from aprendizaje.models import Alerta
+from contenidos.generar import REDACTAR
+from contenidos.models import Pregunta, TipoError
 from cuentas.models import SolicitudAcceso, Usuario
 from nucleo.models import Auditoria
 
@@ -181,13 +188,37 @@ def test_importacion_desde_excel(colegio, api):
     assert [x.value for x in plantilla.worksheets[0][1]] == ["codigo", "nombres", "apellidos", "grupo"]
 
 
+def test_whatsapp_del_apoderado_se_registra_una_vez_y_lo_cambia_el_docente(colegio, otro, api):
+    ana, docente = api(colegio.ana.usuario), api(colegio.docente)
+    mio = lambda n: ana.patch("/api/mi/perfil", {"whatsapp_apoderado": n}, format="json")  # noqa: E731
+    for malo in ["", "12345678", "887654321", "9876543210", "98765432a", "９87654321", None]:
+        assert mio(malo).status_code == 400, malo
+    assert mio("+51 987 654-321").json()["whatsapp_apoderado"] == "987654321"
+    assert mio("912345678").status_code == 409
+
+    url = f"/api/estudiantes/{colegio.ana.pk}/apoderado"
+    cambiar = lambda c, n: c.post(url, {"whatsapp_apoderado": n}, format="json")  # noqa: E731
+    assert cambiar(ana, "912345678").status_code == 403 and cambiar(api(otro.docente), "912345678").status_code == 404
+    assert cambiar(docente, "123").status_code == 400 and docente.post(url, {}, format="json").status_code == 400
+    assert cambiar(docente, "912345678").json()["whatsapp_apoderado"] == "912345678"
+    Alerta.objects.create(estudiante=colegio.ana, tipo="inactividad", referencia="ingreso", motivo="m", recomendacion="r", prioridad=1)
+    for ruta, lista in [("/api/panel", "alertas"), ("/api/alertas?tipo=inactividad", "results")]:
+        assert "912345678" in {a["whatsapp_apoderado"] for a in docente.get(ruta).json()[lista]}, ruta
+    assert docente.get(f"/api/estudiantes/{colegio.ana.pk}/ficha").json()["estudiante"]["whatsapp_apoderado"] == "912345678"
+    assert cambiar(docente, "").status_code == 200 and mio("987654321").status_code == 200, "borrarlo autoriza otro registro"
+    assert "987654321" not in str(list(Auditoria.objects.values())), "la auditoría no guarda el número"
+
+
 def test_anonimizar_retira_los_datos_personales(colegio, api):
+    type(colegio.ana).objects.filter(pk=colegio.ana.pk).update(whatsapp_apoderado="987654321")
     rendir(colegio.ana, colegio.aplicacion("pretest"))
     api(colegio.docente).post("/api/observaciones", {"estudiante": colegio.ana.pk, "texto": "Observación privada"}, format="json")
     ingresar(APIClient(), "andes.ana", CLAVE)
     c = api(colegio.admin)
     assert c.post(f"/api/usuarios/{colegio.ana.usuario_id}/anonimizar").status_code == 200
     volcado = str(list(Usuario.objects.values())) + str(list(Auditoria.objects.values()))
+    colegio.ana.refresh_from_db()
+    assert colegio.ana.whatsapp_apoderado == ""
     assert "andes.ana" not in volcado and colegio.ana.observaciones.count() == 0
     assert colegio.ana.intentos.count() == 1, "los resultados se conservan para estadística"
 
@@ -287,3 +318,170 @@ def test_filtros_extranos_en_la_direccion_no_rompen(colegio, api):
             assert c.get(f"/api/{ruta}", q).status_code == 400, (ruta, q)
     for ruta, campo in [("usuarios", "seccion"), ("usuarios", "institucion"), ("alertas", "estudiante"), ("aplicaciones", "seccion"), ("preguntas", "dificultad")]:
         assert c.get(f"/api/{ruta}", {campo: "²"}).status_code == 200, (ruta, campo)
+
+
+def test_generar_preguntas_con_plantillas(colegio, otro, api):
+    c, pedido = api(colegio.docente), {"desempeno": "C4.4", "dificultad": 2, "modo": "plantillas", "cantidad": 6}
+    assert c.post("/api/preguntas/generar", pedido, format="json").json() == {"creadas": 6, "pedidas": 6, "desempeno": "C4.4"}
+    nuevas = Pregunta.objects.filter(creada_por=colegio.docente)
+    assert {(p.banco, p.origen, p.estado_revision, p.institucion_id, p.dificultad) for p in nuevas} == {
+        ("evaluacion", "generada", "pendiente", colegio.institucion.pk, 2)
+    }
+    filtro = {"origen": "generada", "banco": "evaluacion"}
+    assert c.get("/api/preguntas", filtro).json()["count"] == 6 and api(otro.docente).get("/api/preguntas", filtro).json()["count"] == 0
+    ids = [p.pk for p in nuevas]
+    assert c.post("/api/preguntas/revisar-lote", {"ids": ids}, format="json").json() == {"aprobadas": 6}
+    for malo in ({"cantidad": 21}, {"cantidad": 0}, {"modo": "ia", "cantidad": 6}, {"modo": "otro"}, {"desempeno": "C9.9"}, {"dificultad": 4}):
+        assert c.post("/api/preguntas/generar", {**pedido, **malo}, format="json").status_code == 400, malo
+    assert api(colegio.ana.usuario).post("/api/preguntas/generar", pedido, format="json").status_code == 403
+
+
+def test_buscar_en_el_banco(colegio, api):
+    c = api(colegio.docente)
+
+    def temas(buscar):
+        return {p["desempeno"] for p in c.get("/api/preguntas", {"buscar": buscar, "tamano": 500}).json()["results"]}
+
+    assert temas("c4.4") == {"C4.4"} and "C4.4" in temas("LINEAS grafico") and temas("LINEAS grafico") == temas("gráficos líneas")
+    assert temas("c4.4 zzz") == set() and "C4.4" in temas("  ") and temas("(") is not None and temas("[a\\") == set()
+
+
+def test_generar_preguntas_con_ia_descarta_lo_que_no_coincide(colegio, api, settings):
+    c, pedido = api(colegio.docente), {"desempeno": "C4.4", "dificultad": 1, "modo": "ia", "cantidad": 5}
+    settings.TUTOR_PROVEEDOR = ""
+    assert c.post("/api/preguntas/generar", pedido, format="json").json()["codigo"] == "ia_no_configurada"
+    settings.TUTOR_PROVEEDOR, settings.TUTOR_API_KEY = "anthropic", "clave-falsa"
+    assert c.get("/api/auth/yo").json()["usuario"]["tutor_ia"] is True
+
+    def cruda(enunciado, respuesta, distractores=(), datos=None, **cambio):
+        return {
+            "enunciado": enunciado, "datos": datos, "respuesta": respuesta, "unidad": "" if distractores else "soles",
+            "distractores": [{"texto": t, "tipo_error": "calculo"} for t in distractores],
+            "procedimiento": ["$2\\times 3=6$", f"Suma: {respuesta}."], "explicacion": "Idea.", "pistas": ["Mira."], **cambio,
+        }
+
+    barras = {"tipo": "barras", "titulo": "Ventas", "columnas": ["Día", "Unidades"], "filas": [["Lunes", "4"], ["Martes", "7.5"]]}
+    preguntas = [
+        cruda("Con gráfico", "11.5", datos=barras), cruda("Con alternativas", "seis", ["siete", "ocho", "nueve"]),
+        cruda("Mal resuelta", "10"), cruda("Fórmula abierta $x", "3"), cruda("Con gráfico", "11.5", datos=barras),
+    ]
+    vistos = []
+    assert all(t in REDACTAR for t in TipoError.values) and "TIPOS_ERROR" not in REDACTAR, "hay proveedores que no reciben el esquema"
+
+    def proveedor(sistema, mensajes, esquema, espera):
+        texto = mensajes[0]["content"]
+        vistos.append(sistema + texto)
+        if len(vistos) == 1:
+            return json.dumps({"preguntas": preguntas})
+        problemas = json.loads(texto)
+        assert [p["numero"] for p in problemas] == [1, 2, 3, 4] and "Idea." not in texto and "es_correcta" not in texto
+        letra = next(k for k, v in problemas[1]["alternativas"].items() if v == "seis")
+        return json.dumps({"respuestas": [{"numero": n, "respuesta": r} for n, r in enumerate(["23/2", f"{letra})", "9", "11.5"], 1)]})
+
+    with mock.patch.dict(proveedores.PROVEEDORES, anthropic=proveedor):
+        assert c.post("/api/preguntas/generar", pedido, format="json").json() == {"creadas": 2, "pedidas": 5, "desempeno": "C4.4"}
+    grafico, opcion = Pregunta.objects.filter(creada_por=colegio.docente).order_by("pk")
+    assert {(p.origen, p.estado_revision, p.banco) for p in (grafico, opcion)} == {("generada", "pendiente", "evaluacion")}
+    assert (grafico.tipo, opcion.tipo) == ("grafico", "opcion") and grafico.version_actual.visual["series"][0]["valores"] == [4, 7.5]
+    assert opcion.version_actual.alternativas.get(es_correcta=True).texto == "seis"
+    enviado = " ".join(vistos)
+    assert not any(dato in enviado for dato in (colegio.docente.username, colegio.docente.first_name, colegio.institucion.nombre, "clave-falsa"))
+
+    for respuesta in ("Lo siento, no puedo.", '{"preguntas": [{"enunciado": 3}, "x"]}', '{"preguntas": [{"enun', "[]"):
+        with mock.patch.dict(proveedores.PROVEEDORES, anthropic=mock.Mock(return_value=respuesta)):
+            r = c.post("/api/preguntas/generar", pedido, format="json")
+        assert (r.status_code, r.json()["codigo"]) == (409, "ia_no_disponible"), respuesta
+    assert Pregunta.objects.filter(creada_por=colegio.docente).count() == 2
+
+
+@pytest.fixture
+def ia(settings):
+    """Proveedor simulado: `ia.respuestas` se entregan en orden y `ia.enviado` guarda lo que recibió."""
+    settings.TUTOR_PROVEEDOR, settings.TUTOR_API_KEY = "anthropic", "clave-falsa"
+    simulada = mock.Mock(respuestas=[], enviado=[])
+
+    def proveedor(sistema, mensajes, esquema=None, espera=None):
+        simulada.enviado.append(sistema + json.dumps(mensajes, ensure_ascii=False))
+        return simulada.respuestas.pop(0)
+
+    with mock.patch.dict(proveedores.PROVEEDORES, anthropic=proveedor):
+        yield simulada
+
+
+def test_leer_json_con_formulas_mal_escapadas():
+    assert proveedores.leer_json(r'{"a": "$15\%$, $6 \div 2$, $\\frac{1}{2}$, \"hola\", \u00e1"}') == {"a": r'$15\%$, $6 \div 2$, $\frac{1}{2}$, "hola", á'}
+
+
+def test_variante_y_foto_crean_preguntas_pendientes(colegio, api, ia):
+    c = api(colegio.docente)
+    base = {"datos": None, "unidad": "", "procedimiento": ["$2+3=5$", "Listo."], "explicacion": "Idea.", "pistas": ["Mira."]}
+    original = Pregunta.objects.filter(desempeno__codigo="C1.2", dificultad=3, banco="practica").first()
+    ruta = f"/api/preguntas/{original.pk}/variante"
+    assert c.post(ruta, {"cambio": "otra"}, format="json").status_code == c.post(ruta, {"cambio": ["facil"]}, format="json").status_code == 400
+    ia.respuestas = [json.dumps({"preguntas": [{**base, "enunciado": "Clave mal puesta", "respuesta": "S/ 1.75", "distractores": []}]})]
+    assert c.post(ruta, {"cambio": "facil"}, format="json").json()["codigo"] == "ia_no_disponible", "su procedimiento da 5"
+    ia.respuestas = [
+        json.dumps({"preguntas": [{**base, "enunciado": "Variante de prueba", "respuesta": "5", "distractores": []}]}),
+        json.dumps({"respuestas": [{"numero": 1, "respuesta": "5"}]}),
+    ]
+    r = c.post(ruta, {"cambio": "facil"}, format="json")
+    nueva = Pregunta.objects.get(pk=r.json()["id"])
+    assert (nueva.dificultad, nueva.banco, nueva.estado_revision, nueva.desempeno) == (2, "evaluacion", "pendiente", original.desempeno)
+    assert "más fácil" in ia.enviado[0] and "Idea." not in ia.enviado[-1]
+
+    def subir(datos):
+        return c.post("/api/preguntas/desde-foto", {"foto": SimpleUploadedFile("f.png", datos, "image/png")})
+
+    imagen = BytesIO()
+    Image.new("RGB", (40, 30), "white").save(imagen, "PNG")
+    assert subir(b"no es una foto").status_code == c.post("/api/preguntas/desde-foto").status_code == 400
+    ia.respuestas = ['{"preguntas": []}']
+    assert "foto" in subir(imagen.getvalue()).json()
+    otras = [{"texto": t, "tipo_error": "calculo"} for t in ("uno", "dos", "tres", "cuatro")]
+    ia.respuestas = [
+        json.dumps({"preguntas": [
+            {**base, "enunciado": "Del libro", "respuesta": "cinco", "distractores": otras, "desempeno": "C3.1", "dificultad": 2},
+            {**base, "enunciado": "Sin tema", "respuesta": "5", "distractores": [], "desempeno": None, "dificultad": 2},
+        ]}),
+        json.dumps({"respuestas": [{"numero": 1, "respuesta": "A"}]}),
+    ]
+    with mock.patch("contenidos.generar.random.shuffle", lambda x: x.reverse()):  # la correcta queda primera
+        assert subir(imagen.getvalue()).json() == {"creadas": 1, "leidas": 2}
+    copiada = Pregunta.objects.get(desempeno__codigo="C3.1", creada_por=colegio.docente)
+    assert copiada.version_actual.alternativas.count() == 5 and copiada.estado_revision == "pendiente"
+
+
+def test_asistente_del_docente_no_envia_nombres(colegio, otro, api, ia, settings):
+    c, ana = api(colegio.docente), colegio.ana
+    rutas = [f"/api/estudiantes/{ana.pk}/resumen-ia", f"/api/estudiantes/{ana.pk}/mensaje-ia", "/api/panel/resumen-ia"]
+    assert [c.post(r).json()["codigo"] for r in rutas] == ["sin_datos"] * 3 and not ia.enviado, "sin datos no se gasta una consulta"
+    rendir(ana, colegio.aplicacion("pretest"), 10)
+    practicar(ana, "C1.2", 2)
+    ia.respuestas = ["## Cómo va\n**Bien**", "Soy [DOCENTE]. [ESTUDIANTE] no ingresa.", "Salón", "Clase"]
+    assert c.post(rutas[0]).json() == {"texto": "**Cómo va**\n**Bien**"}
+    alerta = Alerta.objects.create(estudiante=ana, tipo="inactividad", motivo="No ingresa desde hace 9 días. Falta C2.4 y C1.2 (Otro).", recomendacion="Escribe.", prioridad=1)
+    texto = c.post(rutas[1], {"alerta": alerta.pk}, format="json").json()["texto"]
+    assert texto == f"Soy {colegio.docente}. {ana.usuario.first_name} no ingresa." and "9 días" in ia.enviado[1]
+    assert not re.search(r"C\d\.\d|Otro", ia.enviado[1]), "el apoderado no conoce los códigos"
+    assert c.post(rutas[2] + f"?seccion={colegio.seccion.pk}").json()["texto"] == "Salón"
+    pedido = {"desempeno": "C1.2", "estudiantes": [ana.pk, colegio.luis.pk]}
+    r = c.post("/api/grupos/clase-ia", pedido, format="json").json()
+    assert r["texto"] == "Clase" and len(r["ejercicios"]) == 5 and all(e["respuesta"] and e["enunciado"] for e in r["ejercicios"])
+    enviado = " ".join(ia.enviado)
+    personas = (ana.usuario, colegio.luis.usuario, colegio.docente)
+    assert not any(dato in enviado for u in personas for dato in (u.username, str(u))) and colegio.institucion.nombre not in enviado
+
+    ajeno = otro.ana.pk
+    assert {c.post(f"/api/estudiantes/{ajeno}/{r}").status_code for r in ("resumen-ia", "mensaje-ia")} == {404}
+    assert c.post("/api/grupos/clase-ia", {**pedido, "estudiantes": [ajeno]}, format="json").status_code == 400
+    assert c.post(rutas[1], {"alerta": 0}, format="json").status_code == 400
+    assert {api(ana.usuario).post(r).status_code for r in (*rutas, "/api/grupos/clase-ia")} == {403}
+    settings.TUTOR_PROVEEDOR = ""
+    assert c.post(rutas[0]).json()["codigo"] == "ia_no_configurada" and len(ia.enviado) == 4
+
+
+def test_ficha_de_refuerzo_en_los_veinte_desempenos(colegio):
+    from analitica.asistente import _ejercicios
+    from contenidos.models import Desempeno
+
+    assert all(len(_ejercicios(d)) == 5 for d in Desempeno.objects.all())

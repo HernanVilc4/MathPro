@@ -146,6 +146,11 @@ TUTOR_PROVEEDOR = os.environ.get("TUTOR_PROVEEDOR", "").strip().lower()
 TUTOR_API_KEY = os.environ.get("TUTOR_API_KEY", "").strip()
 TUTOR_MODELO = os.environ.get("TUTOR_MODELO", "").strip()
 TUTOR_URL = os.environ.get("TUTOR_URL", "").strip()
+# Segundo proveedor, con la API de chat de OpenAI: responde cuando el primero falla o agota su cupo.
+TUTOR_RESPALDO_API_KEY = os.environ.get("TUTOR_RESPALDO_API_KEY", "").strip()
+TUTOR_RESPALDO_URL = os.environ.get("TUTOR_RESPALDO_URL", "").strip()
+TUTOR_RESPALDO_MODELO = os.environ.get("TUTOR_RESPALDO_MODELO", "").strip()
+TUTOR_RESPALDO_MODELO_FOTO = os.environ.get("TUTOR_RESPALDO_MODELO_FOTO", "").strip()
 
 LOGGING = {
     "version": 1,

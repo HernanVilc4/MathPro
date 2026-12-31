@@ -15,6 +15,7 @@ import type { Nivel as TipoNivel } from '@/lib/tipos'
 import type { DatosPanel } from '@/lib/tiposPersonal'
 import { cn } from '@/lib/utils'
 import { AccionAlerta } from './Alertas'
+import { ResumenIA } from './ConIA'
 import { AVANZADOS, BarraFiltros, FiltroCompetencia, FiltroSeccion, Prioridad, Solicitudes, TONO_NIVEL, Tabla, temasIniciales, useFiltros, useSecciones } from './comunes'
 
 const corto = (c: keyof typeof COMPETENCIAS) => COMPETENCIAS[c].nombre.split(' ')[0]
@@ -267,6 +268,7 @@ export default function PanelDocente() {
             <Button variant="outline" disabled={bajar.isPending} onClick={() => bajar.mutate(`grupal/pdf${f.query}`)}>{bajar.isPending ? <Girando /> : <FileDown />} Reporte PDF</Button>
             <Button variant="outline" disabled={bajar.isPending} onClick={() => bajar.mutate(`grupal/xlsx${f.query}`)}><FileSpreadsheet /> Excel</Button>
             <Button variant="outline" disabled={bajar.isPending} onClick={() => bajar.mutate(semanal)}><FileDown /> Resumen semanal</Button>
+            <ResumenIA ruta={`/panel/resumen-ia${f.query}`} texto="Errores de la semana" titulo="Errores de la semana y qué repasar" />
           </div>
         )}
       >

@@ -1,4 +1,4 @@
-import { Check, Eye, Flag } from 'lucide-react'
+import { Check, Eye, Flag, MessageCircle } from 'lucide-react'
 import { useState, type ComponentProps, type ReactNode } from 'react'
 import { Link } from 'react-router'
 
@@ -9,21 +9,31 @@ import { CodigoDesempeno } from '@/comun/competencias'
 import { Datos, Vacio } from '@/comun/estados'
 import { api, consulta as url } from '@/lib/api'
 import { useAccion, useDatos } from '@/lib/datos'
-import { fecha, plural } from '@/lib/formato'
+import { celular, fecha, plural } from '@/lib/formato'
 import type { Pagina } from '@/lib/tipos'
 import { opcionesDe, type Alerta } from '@/lib/tiposPersonal'
 import { NuevaActividad } from './Actividades'
+import { MensajeIA } from './ConIA'
 import { FiltroLista, FiltroSeccion, Paginador, Prioridad, useFiltros } from './comunes'
 
 const ESTADOS = { pendiente: 'Pendiente', revisada: 'Revisada', seguimiento: 'En seguimiento', resuelta: 'Resuelta' }
 const TIPOS = {
-  inactividad: 'Sin ingresar', desaprobadas: 'Prácticas desaprobadas seguidas', errores: 'Errores recurrentes', caida: 'Caída del rendimiento', asignacion: 'Actividad sin completar',
+  inactividad: 'Sin ingresar o practicar', desaprobadas: 'Prácticas desaprobadas seguidas', errores: 'Errores recurrentes', caida: 'Caída del rendimiento', asignacion: 'Actividad sin completar',
   competencia: 'Dificultad en una competencia', bajo_progreso: 'Bajo progreso', evaluacion: 'Evaluación pendiente',
 }
 
-/** Refuerzo solo cuando el problema es de un tema; asignar otra actividad no ayuda a quien no entra o ya tiene una vencida. */
-export function AccionAlerta({ a, sinFicha, ...boton }: { a: Pick<Alerta, 'estudiante' | 'nombre' | 'tipo' | 'desempeno' | 'competencia'>; sinFicha?: boolean } & Pick<ComponentProps<typeof Button>, 'className' | 'size'>) {
+/** Abre el chat con el apoderado. 51 es el código de Perú. */
+export function WhatsApp({ numero, nombre, ...boton }: { numero: string; nombre: string } & Pick<ComponentProps<typeof Button>, 'className' | 'size' | 'variant'>) {
+  return <Button {...boton} asChild><a href={`https://wa.me/51${numero}`} target="_blank" rel="noreferrer" aria-label={`WhatsApp ${celular(numero)}, apoderado de ${nombre}. Se abre en otra pestaña`}><MessageCircle /> WhatsApp {celular(numero)}</a></Button>
+}
+
+/** Quien no entra o no practica necesita que llamen a su familia. Refuerzo solo cuando el problema es de un tema; asignar otra actividad no ayuda a quien no entra o ya tiene una vencida. */
+export function AccionAlerta({ a, sinFicha, ...boton }: { a: Pick<Alerta, 'id' | 'estudiante' | 'nombre' | 'tipo' | 'desempeno' | 'competencia' | 'whatsapp_apoderado'>; sinFicha?: boolean } & Pick<ComponentProps<typeof Button>, 'className' | 'size'>) {
   const [asignar, setAsignar] = useState(false)
+  if (a.tipo === 'inactividad') {
+    if (a.whatsapp_apoderado) return <><WhatsApp numero={a.whatsapp_apoderado} nombre={a.nombre} {...boton} /><MensajeIA estudiante={a.estudiante} nombre={a.nombre} numero={a.whatsapp_apoderado} alerta={a.id} {...boton} /></>
+    return sinFicha ? null : <Button variant="outline" {...boton} asChild><Link to={`/estudiantes/${a.estudiante}`} aria-label={`Agregar el WhatsApp del apoderado de ${a.nombre}`}>Agregar WhatsApp</Link></Button>
+  }
   if (a.tipo === 'asignacion' || !(a.desempeno ?? a.competencia)) return sinFicha ? null : <Button variant="outline" {...boton} asChild><Link to={`/estudiantes/${a.estudiante}`} aria-label={`Ver ficha de ${a.nombre}`}>Ver ficha</Link></Button>
   return (
     <>

@@ -150,6 +150,7 @@ def ficha(estudiante):
             "periodo": matricula and matricula.seccion.periodo.nombre, "institucion": usuario.institucion.nombre,
             "grupo": estudiante.get_grupo_display(), "avatar": estudiante.avatar, "es_demo": usuario.institucion.es_demo,
             "registro": usuario.date_joined, "ultima_conexion": usuario.last_login,
+            "whatsapp_apoderado": estudiante.whatsapp_apoderado,
         },
         "comparacion": comparar(estudiante),
         "progreso": round(sum(f["avance"] for f in filas) / len(filas), 1),

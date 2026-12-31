@@ -124,7 +124,7 @@ sequenceDiagram
 | Archivos maliciosos | Tipo comprobado por contenido, tamaño máximo, nombre aleatorio y descarga con permiso |
 | Copiar el examen | El navegador nunca recibe respuestas ni procedimientos antes de entregar |
 | Contraseñas | Cifradas por Django; claves temporales de un solo uso con cambio obligatorio |
-| Datos de menores | Sin DNI; exportación de investigación con códigos aleatorios; anonimización; retención configurable |
+| Datos de menores | Sin DNI; el WhatsApp del apoderado solo lo ven el estudiante y su personal, y no se exporta; exportación de investigación con códigos aleatorios; anonimización; retención configurable |
 | Trazabilidad | Auditoría de acciones, sin guardar contraseñas |
 
 La recuperación de acceso no usa correo, porque muchos estudiantes no tienen uno: la solicitud llega al docente o administrador, que entrega una clave temporal. La pantalla responde igual exista o no el usuario.

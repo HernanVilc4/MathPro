@@ -274,8 +274,9 @@ def panel(filtros):
                 "id": a.pk, "estudiante": a.estudiante_id, "nombre": nombres[a.estudiante_id], "tipo": a.tipo, "prioridad": a.prioridad,
                 "prioridad_texto": a.get_prioridad_display(), "motivo": a.motivo, "recomendacion": a.recomendacion,
                 "desempeno": a.desempeno and a.desempeno.codigo, "competencia": a.competencia and a.competencia.codigo,
+                "whatsapp_apoderado": a.estudiante.whatsapp_apoderado,
             }
-            for a in alertas.select_related("desempeno", "competencia")[:4]
+            for a in alertas.select_related("estudiante", "desempeno", "competencia")[:4]
         ],
         "radar": radar,
         "niveles": {

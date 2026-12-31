@@ -1,4 +1,5 @@
 """Flujo de aprendizaje: ruta, prácticas, dominio, memoria de errores y repasos."""
+import re
 from datetime import timedelta
 from math import ceil
 
@@ -7,10 +8,10 @@ from django.db.models import Q
 from django.utils import timezone
 from rest_framework.exceptions import ValidationError
 
-from contenidos.models import Desempeno, Leccion
+from contenidos.models import Desempeno, Leccion, TipoError
 from contenidos.numeros import coincide
 from contenidos.pasos import dividir, pide
-from contenidos.servicios import calificar, exigir_numero, publica, solucion
+from contenidos.servicios import calificar, exigir_numero, publica, solucion, texto_de
 from nucleo.errores import Conflicto
 from nucleo.parametros import todos
 
@@ -249,6 +250,42 @@ def ejercicio_para_estudiante(ejercicio):
     return datos
 
 
+def _con_unidad(valor, unidad):
+    if re.search(r"[^\d\s.,/−-]", valor):  # ya escribió la unidad: «35 %», «S/ 12.50»
+        return valor
+    return f"S/ {valor}" if unidad == "soles" else f"{valor} {unidad}".strip()
+
+
+def ejercicio_para_docente(ejercicio):
+    """Qué respondió el estudiante, en qué paso falló y qué dijo la revisión de su foto."""
+    version, pasos, k = ejercicio.version, [], 0
+    for paso in _pasos(ejercicio) or []:
+        fila = {"texto": paso["texto"], "pide": "esperado" in paso}
+        if fila["pide"]:
+            r = ejercicio.pasos[k] if k < len(ejercicio.pasos) else {"intentos": 0, "acerto": False}
+            k += 1
+            # Los registros anteriores a este dato no guardaron lo que escribió: solo cuántas veces lo intentó.
+            fila.update(intentos=r["intentos"], acerto=r["acerto"], respuestas=r.get("respuestas", []))
+        pasos.append(fila)
+    return {
+        "id": ejercicio.pk, "desempeno": ejercicio.practica.desempeno.codigo, "practica": ejercicio.practica.get_tipo_display(),
+        "fecha": ejercicio.resuelto or ejercicio.practica.inicio, "enunciado": version.enunciado, "visual": version.visual,
+        "estado": ejercicio.estado, "estado_texto": ejercicio.get_estado_display(), "pistas": ejercicio.pistas_usadas,
+        "respuestas": [
+            {
+                "texto": texto_de(i.alternativa) if i.alternativa else _con_unidad(i.valor, version.unidad),
+                "visual": i.alternativa.visual if i.alternativa else None,
+                "es_correcta": i.es_correcta,
+                "tipo_error": i.get_tipo_error_display() if i.tipo_error and i.tipo_error != TipoError.NO_IDENTIFICADO else None,
+            }
+            for i in ejercicio.intentos.all()
+        ],
+        "pasos": pasos,
+        "revisiones": [{"texto": m.respuesta, "fecha": m.fecha} for m in ejercicio.revisiones.all()],
+        "solucion": solucion(version),
+    }
+
+
 def _bloquear(estudiante, ejercicio_id):
     ejercicio = (
         EjercicioPractica.objects.select_for_update(of=("self",))
@@ -286,9 +323,10 @@ def responder_paso(estudiante, ejercicio_id, valor=""):
         raise Conflicto("Ya completaste los pasos. Ahora escribe tu respuesta.")
     exigir_numero(None, valor)
     if k == len(registros):
-        registros.append({"intentos": 0, "acerto": False})
+        registros.append({"intentos": 0, "acerto": False, "respuestas": []})
     r = registros[k]
     r["intentos"] += 1
+    r.setdefault("respuestas", []).append(str(valor).strip()[:40])
     r["acerto"] = coincide(valor, esperados[k], ejercicio.version.tolerancia)
     ejercicio.save(update_fields=["pasos"])
     sigue = "Con eso ya puedes responder." if k == len(esperados) - 1 else "Sigue con el siguiente paso."

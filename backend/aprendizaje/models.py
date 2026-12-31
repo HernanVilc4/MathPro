@@ -151,7 +151,7 @@ class EjercicioPractica(models.Model):
     estado = models.CharField(max_length=14, choices=Estado.choices, default=Estado.PENDIENTE)
     acerto_primera = models.BooleanField("primera respuesta correcta, con o sin pista", null=True)
     pistas_usadas = models.PositiveSmallIntegerField(default=0)
-    pasos = models.JSONField("intentos y acierto en cada valor intermedio de la práctica guiada", default=list, blank=True)
+    pasos = models.JSONField("respuestas, intentos y acierto en cada valor intermedio de la práctica guiada", default=list, blank=True)
     error = models.ForeignKey("ErrorAprendizaje", models.SET_NULL, null=True, blank=True, related_name="repasos")
     resuelto = models.DateTimeField(null=True, blank=True, db_index=True)
 
@@ -309,7 +309,7 @@ class MovimientoXP(models.Model):
 
 class Alerta(models.Model):
     class Tipo(models.TextChoices):
-        INACTIVIDAD = "inactividad", "Sin ingresar"
+        INACTIVIDAD = "inactividad", "Sin ingresar o practicar"
         DESAPROBADAS = "desaprobadas", "Prácticas desaprobadas seguidas"
         ERRORES = "errores", "Errores recurrentes"
         CAIDA = "caida", "Caída del rendimiento"
@@ -373,6 +373,10 @@ class ObservacionDocente(models.Model):
 class MensajeTutor(models.Model):
     estudiante = models.ForeignKey(ESTUDIANTE, models.CASCADE, related_name="mensajes_tutor")
     desempeno = models.ForeignKey(DESEMPENO, models.PROTECT, related_name="+")
+    ejercicio = models.ForeignKey(
+        EjercicioPractica, models.SET_NULL, null=True, blank=True, related_name="revisiones",
+        verbose_name="ejercicio de la foto revisada; vacío en el chat, que es privado",
+    )
     pregunta = models.TextField()
     respuesta = models.TextField()
     modo = models.CharField(max_length=10, choices=[("reglas", "Ayuda sin IA"), ("ia", "Asistente con IA")])

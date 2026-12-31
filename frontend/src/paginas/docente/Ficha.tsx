@@ -1,6 +1,6 @@
 import { FileDown } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
-import { useParams } from 'react-router'
+import { useParams, useSearchParams } from 'react-router'
 
 import { Button, buttonVariants } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
@@ -25,7 +25,9 @@ import type { Alerta, DatosFicha } from '@/lib/tiposPersonal'
 import { cn } from '@/lib/utils'
 import { Visual } from '@/visuales/Visual'
 import { NuevaActividad } from './Actividades'
-import { AccionAlerta } from './Alertas'
+import { AccionAlerta, WhatsApp } from './Alertas'
+import { ComoResuelve } from './ComoResuelve'
+import { MensajeIA, ResumenIA } from './ConIA'
 import { Etiqueta, TONO_NIVEL, Tabla, useOpcionesDesempeno, useRestablecer } from './comunes'
 
 interface PasoRuta { orden: number; codigo: string; nombre: string; estado: string; motivo: string; fijado: boolean }
@@ -35,7 +37,7 @@ interface ErrorEstudiante {
   tipo_error: string; intentos: number; estado: string; estado_texto: string; fecha: string; dificultad: number
 }
 const enMinuscula = (texto: string) => texto.charAt(0).toLowerCase() + texto.slice(1)
-const PESTANAS = [['resumen', 'Resumen'], ['desempenos', 'Desempeños'], ['errores', 'Errores'], ['seguimiento', 'Seguimiento'], ['historial', 'Historial']]
+const PESTANAS = [['resumen', 'Resumen'], ['desempenos', 'Desempeños'], ['errores', 'Errores'], ['resuelve', 'Cómo resuelve'], ['seguimiento', 'Seguimiento'], ['historial', 'Historial']]
 
 function EditorRuta({ id, pasos, alCerrar }: { id: number; pasos: PasoRuta[]; alCerrar: () => void }) {
   const [elegidos, setElegidos] = useState(() => pasos.filter((p) => p.fijado).map((p) => p.codigo))
@@ -408,6 +410,9 @@ function Actividad({ d }: { d: DatosFicha }) {
 function Vista({ d }: { d: DatosFicha }) {
   const e = d.estudiante
   const [asignar, setAsignar] = useState(false)
+  const [apoderado, setApoderado] = useState(false)
+  const [params, setParams] = useSearchParams()
+  const pestana = PESTANAS.find(([v]) => v === params.get('pestana'))?.[0] ?? 'resumen'
   const { restablecer, dialogos } = useRestablecer()
   const pdf = useAccion(() => descargar(`/reportes/individual/${e.id}`))
   return (
@@ -419,6 +424,7 @@ function Vista({ d }: { d: DatosFicha }) {
           <>
             <Button variant="outline" onClick={() => restablecer(e.usuario, e.nombre)}>Restablecer clave</Button>
             <Button variant="outline" disabled={pdf.isPending} onClick={() => pdf.mutate()}>{pdf.isPending ? <Girando /> : <FileDown />} Ficha en PDF</Button>
+            <ResumenIA ruta={`/estudiantes/${e.id}/resumen-ia`} texto="Resumen con IA" titulo={`Cómo va ${e.nombre}`} />
             <Button onClick={() => setAsignar(true)}>Asignar actividad</Button>
           </>
         )}
@@ -428,17 +434,31 @@ function Vista({ d }: { d: DatosFicha }) {
           <p>{e.codigo}, {e.seccion ?? 'sin sección'}, {e.periodo ? `periodo ${e.periodo}` : 'sin periodo'}.<span className="block text-sm">{e.institucion}. Registro: {fecha(e.registro, 'larga')}. Grupo: {e.grupo}.</span></p>
         </div>
       </Encabezado>
-      <Tabs defaultValue="resumen">
+      <section aria-label="Apoderado" className="mb-4 flex flex-wrap items-center gap-x-4 gap-y-2">
+        <p className="font-semibold">{e.whatsapp_apoderado ? 'Apoderado' : 'Falta el WhatsApp del apoderado'}</p>
+        {e.whatsapp_apoderado && <WhatsApp numero={e.whatsapp_apoderado} nombre={e.nombre} variant="outline" />}
+        {e.whatsapp_apoderado && <MensajeIA estudiante={e.id} nombre={e.nombre} numero={e.whatsapp_apoderado} />}
+        <Button variant="outline" onClick={() => setApoderado(true)}>{e.whatsapp_apoderado ? 'Cambiar número' : 'Agregar número'}</Button>
+      </section>
+      <Tabs value={pestana} onValueChange={(v) => setParams(v === 'resumen' ? {} : { pestana: v }, { replace: true })}>
         <div className="overflow-x-auto overflow-y-hidden max-lg:-mx-(--margen)">
           <TabsList className="w-full justify-start border-b-3 max-lg:w-max max-lg:min-w-full max-lg:px-(--margen)">{PESTANAS.map(([v, t]) => <TabsTrigger key={v} value={v} className="flex-none sm:px-5">{t}</TabsTrigger>)}</TabsList>
         </div>
         <TabsContent value="resumen" className="grid gap-5 pt-3 text-base"><ResumenFicha d={d} /></TabsContent>
         <TabsContent value="desempenos" className="pt-3 text-base"><VeinteDesempenos d={d} /></TabsContent>
         <TabsContent value="errores" className="pt-3 text-base"><Errores d={d} /></TabsContent>
+        <TabsContent value="resuelve" className="pt-3 text-base"><ComoResuelve id={e.id} /></TabsContent>
         <TabsContent value="seguimiento" className="pt-3 text-base"><Seguimiento d={d} /></TabsContent>
         <TabsContent value="historial" className="pt-3 text-base"><Actividad d={d} /></TabsContent>
       </Tabs>
       {asignar && <NuevaActividad estudiante={e} alCerrar={() => setAsignar(false)} />}
+      {apoderado && (
+        <Editor
+          titulo="WhatsApp del apoderado" descripcion="El estudiante lo registra una sola vez. Si lo dejas vacío, podrá registrarlo de nuevo desde su perfil."
+          ruta={`/estudiantes/${e.id}/apoderado`} inicial={e} refresca={[`/estudiantes/${e.id}`, '/alertas', '/panel']} alCerrar={() => setApoderado(false)}
+          campos={[{ clave: 'whatsapp_apoderado', etiqueta: 'Celular', ayuda: '9 dígitos, por ejemplo 987 654 321.', opcional: true }]}
+        />
+      )}
       {dialogos}
     </>
   )

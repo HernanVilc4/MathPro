@@ -53,7 +53,8 @@ def perfil(usuario):
         "evidencia_minima": p["evidencia_minima"],
         "segundos_inactividad": p["segundos_inactividad"],
         "tutor_activo": p["tutor_activo"],
-        "tutor_ia": p["tutor_activo"] and proveedores.configurado(),
+        # Al personal le sirve para generar preguntas, aunque los estudiantes no tengan tutor.
+        "tutor_ia": proveedores.configurado() and (usuario.rol != Rol.ESTUDIANTE or (p["tutor_activo"] and p["tutor_fotos_diarias"] > 0)),
     }
     if usuario.rol == Rol.ESTUDIANTE:
         matricula = usuario.estudiante.matricula
@@ -277,6 +278,8 @@ class UsuarioViewSet(AuditoriaMixin, viewsets.ModelViewSet):
             usuario.set_unusable_password()
             usuario.save()
             usuario.solicitudes.all().delete()
+            e.whatsapp_apoderado = ""
+            e.save(update_fields=["whatsapp_apoderado"])
             e.observaciones.all().delete()
             e.mensajes_tutor.all().delete()
         return Response(self.get_serializer(usuario).data)

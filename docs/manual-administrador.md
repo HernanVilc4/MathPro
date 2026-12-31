@@ -14,7 +14,7 @@ En **Instituciones y secciones**, en este orden: institución → periodo (con f
 - **Exportar**: lista en Excel con los filtros puestos, sin contraseñas.
 - **Restablecer clave**: atiende también las solicitudes de quienes olvidaron la suya. Verifica la identidad antes de entregarla.
 - Al **desactivar** a alguien se cierra su acceso y se conserva su historial.
-- **Retirar datos personales** (anonimizar) elimina nombre, usuario y demás datos personales y conserva los resultados con su código. No se puede deshacer.
+- **Retirar datos personales** (anonimizar) elimina nombre, usuario, WhatsApp del apoderado y demás datos personales y conserva los resultados con su código. No se puede deshacer.
 
 No registres DNI: el sistema no lo necesita.
 
@@ -36,10 +36,10 @@ Cada uno indica qué hace. Los más usados:
 | Motor adaptativo | Reglas de refuerzo, práctica y avance; evidencia mínima; ejercicios por práctica |
 | Repasos | Días entre repasos; repasos para superar un error |
 | Tiempo activo | Segundos de inactividad; meta diaria |
-| Alertas | Días sin ingresar, errores recurrentes, caída |
+| Alertas | Días sin ingresar o sin practicar, errores recurrentes, caída |
 | Evaluaciones | Exigir diagnóstico; **impedir evaluaciones con preguntas sin aprobar**; días para la retención |
 | Contenidos | Sitios de video permitidos |
-| Tutor | Activarlo o desactivarlo |
+| Tutor | Activarlo o desactivarlo. Con IA, cuántas respuestas (10) y fotos (3) puede usar cada estudiante al día; con 0 no se usa la IA |
 | Privacidad | Meses de conservación; exigir autorización familiar |
 
 Un cambio rige desde ese momento y no recalcula notas anteriores. Para un estudio, fíjalos antes del pretest y no los cambies hasta el postest.

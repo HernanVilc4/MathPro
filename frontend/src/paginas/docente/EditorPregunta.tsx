@@ -1,4 +1,4 @@
-import { Check, CircleAlert, Copy, MessageSquareWarning, Plus, Trash2 } from 'lucide-react'
+import { Check, CircleAlert, Copy, MessageSquareWarning, Plus, Sparkles, Trash2 } from 'lucide-react'
 import { useId, useState } from 'react'
 import { useLocation, useNavigate, useParams } from 'react-router'
 
@@ -16,7 +16,7 @@ import { api } from '@/lib/api'
 import { useAccion, useDatos } from '@/lib/datos'
 import { DIFICULTADES, fecha } from '@/lib/formato'
 import type { DatosVisual } from '@/lib/tipos'
-import { BANCOS, ERRORES, ORIGENES, TIPOS_PREGUNTA, type AlternativaEdicion, type Contenido, type Pregunta } from '@/lib/tiposPersonal'
+import { BANCOS, ERRORES, ORIGENES, TIPOS_PREGUNTA, opcionesDe, type AlternativaEdicion, type Contenido, type Pregunta } from '@/lib/tiposPersonal'
 import { Visual } from '@/visuales/Visual'
 import { PreguntaResuelta } from './PreguntaResuelta'
 import { Etiqueta, Revision, useOpcionesDesempeno } from './comunes'
@@ -182,6 +182,8 @@ function Vista({ p }: { p: Pregunta }) {
   const navegar = useNavigate()
   const [editar, setEditar] = useState(false)
   const [observar, setObservar] = useState(false)
+  const [mejorar, setMejorar] = useState(false)
+  const { tutor_ia } = useUsuario()
   const versiones = useDatos<Contenido[]>(`/preguntas/${p.id}/versiones`)
   const aprobar = useAccion(() => api.post(`/preguntas/${p.id}/revisar`, { estado: 'aprobado', nota: '' }), { exito: 'Pregunta aprobada', refresca: ['/preguntas', '/evaluaciones'] })
   const copiar = () => navegar('/preguntas/nueva', { state: { ...p, banco: p.banco === 'evaluacion' ? p.banco : 'practica', activa: true } })
@@ -193,6 +195,7 @@ function Vista({ p }: { p: Pregunta }) {
         acciones={(
           <>
             <Button variant="outline" onClick={copiar}><Copy /> Crear mi versión</Button>
+            {tutor_ia && <Button variant="outline" onClick={() => setMejorar(true)}><Sparkles /> Cambiar con IA</Button>}
             {p.propia && <Button variant="outline" onClick={() => setEditar(true)}>Editar</Button>}
             <Button variant="outline" onClick={() => setObservar(true)}><MessageSquareWarning /> Observar</Button>
             {p.estado_revision !== 'aprobado' && <Button disabled={aprobar.isPending} onClick={() => aprobar.mutate()}><Check /> Aprobar</Button>}
@@ -208,6 +211,13 @@ function Vista({ p }: { p: Pregunta }) {
           <Datos consulta={versiones} filas={1}>{(filas) => <ol>{filas.map((v) => <li key={v.id} className="border-t"><details><summary className="cursor-pointer py-2.5">Versión {v.numero} · {fecha(v.creada, 'hora')}{v.autor && ` · ${v.autor}`}</summary><Texto className="mb-3 bg-muted p-3">{v.enunciado}</Texto></details></li>)}</ol>}</Datos>
         </Panel>
       </div>
+      {mejorar && (
+        <Editor<{ id: number }>
+          titulo="Cambiar con IA" descripcion="Crea otra pregunta a partir de esta, que no cambia. La nueva queda pendiente para que la revises. Puede tardar un minuto." ruta={`/preguntas/${p.id}/variante`}
+          inicial={{ cambio: 'situacion' }} refresca={['/preguntas']} boton="Crear pregunta" exito="Pregunta creada: revísala antes de aprobarla" alCerrar={() => setMejorar(false)} alGuardar={(r) => navegar(`/preguntas/${r.id}`)}
+          campos={[{ clave: 'cambio', etiqueta: '¿Cómo la quieres?', tipo: 'lista', opciones: opcionesDe({ situacion: 'Con otra situación y otros números', facil: 'Más fácil', dificil: 'Más difícil' }) }]}
+        />
+      )}
       {observar && (
         <Editor
           titulo="Observar la pregunta" descripcion="Explica qué debería corregirse. Quedará marcada como observada." ruta={`/preguntas/${p.id}/revisar`} fijo={{ estado: 'observado' }} refresca={['/preguntas', '/evaluaciones']} exito="Observación registrada" alCerrar={() => setObservar(false)}

@@ -51,7 +51,7 @@ function Elegir({ tipo, elegidas, agregar }: { tipo: string; elegidas: Elegida[]
             </Selector>
           )}
         </Campo>
-        <Campo etiqueta="Buscar en el enunciado">{(p) => <Input {...p} type="search" placeholder="Palabras del enunciado" value={buscar} onChange={(e) => poner({ buscar: e.target.value })} />}</Campo>
+        <Campo etiqueta="Buscar">{(p) => <Input {...p} type="search" placeholder="Tema, código o palabras" value={buscar} onChange={(e) => poner({ buscar: e.target.value })} />}</Campo>
       </div>
       <Datos consulta={consulta} filas={2}>
         {({ results, count }) => results.length

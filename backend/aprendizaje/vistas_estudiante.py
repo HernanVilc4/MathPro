@@ -9,8 +9,10 @@ from analitica.ficha import evolucion, matriz, por_competencia
 from contenidos.models import Leccion, RecursoEducativo
 from contenidos.servicios import solucion
 from contenidos.vistas import desempeno_por_codigo
+from cuentas.servicios import registrar_whatsapp
 from evaluaciones.servicios import comparar, diagnostico_pendiente, intento_en_curso, pendientes
 from nucleo.api import endpoint
+from nucleo.auditoria import auditar
 from nucleo.errores import Conflicto
 from nucleo.parametros import parametro, todos
 from nucleo.permisos import EsEstudiante
@@ -324,11 +326,14 @@ def logros(request):
     })
 
 
-@endpoint(["GET", "PATCH"], EsEstudiante, resumen="Mi perfil y avatar", etiqueta=ETIQUETA)
+@endpoint(["GET", "PATCH"], EsEstudiante, resumen="Mi perfil, avatar y WhatsApp de mi apoderado (se registra una vez)", etiqueta=ETIQUETA)
 def perfil(request):
     estudiante = request.user.estudiante
     nivel = gamificacion.estado_xp(estudiante)["nivel"]
-    if request.method == "PATCH":
+    if request.method == "PATCH" and "whatsapp_apoderado" in request.data:
+        registrar_whatsapp(estudiante, request.data["whatsapp_apoderado"])
+        auditar(request, "apoderado.registrar", f"estudiante #{estudiante.pk}")
+    elif request.method == "PATCH":
         avatar = gamificacion.validar_avatar(request.data.get("avatar"), nivel)
         if avatar is None:
             raise ValidationError({"avatar": "Elige piezas que ya hayas desbloqueado."})
@@ -339,6 +344,7 @@ def perfil(request):
         "nombre": str(estudiante), "codigo": request.user.username, "institucion": request.user.institucion.nombre,
         "seccion": str(matricula.seccion) if matricula else None, "registro": request.user.date_joined, "nivel": nivel,
         "avatar": estudiante.avatar or gamificacion.AVATAR_INICIAL, "opciones": gamificacion.AVATAR,
+        "whatsapp_apoderado": estudiante.whatsapp_apoderado,
     })
 
 

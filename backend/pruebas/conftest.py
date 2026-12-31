@@ -26,6 +26,12 @@ def django_db_setup(django_db_setup, django_db_blocker):
         call_command("sembrar_contenido", verbosity=0, stdout=io.StringIO())
 
 
+@pytest.fixture(autouse=True)
+def sin_ia_real(settings):
+    """Aunque `.env` tenga una clave, ninguna prueba consulta a un proveedor de verdad."""
+    settings.TUTOR_PROVEEDOR = settings.TUTOR_API_KEY = settings.TUTOR_RESPALDO_API_KEY = ""
+
+
 def crear_usuario(nombre, rol, institucion, **datos):
     u = Usuario(username=nombre, rol=rol, institucion=institucion, first_name=datos.get("nombres", nombre.title()), last_name="Prueba")
     u.password = CIFRADA

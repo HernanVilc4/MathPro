@@ -88,6 +88,7 @@ Las columnas de la exportación de investigación tienen su propio diccionario d
 | `avatar` | jsonb | No | Figura, color, cara, accesorio, compañero y fondo elegidos |
 | `autorizacion_familiar` | boolean | Sí | Si la institución registró el consentimiento de la familia |
 | `fecha_autorizacion` | date | No | Fecha del consentimiento familiar |
+| `whatsapp_apoderado` | varchar(9) | No | Celular de 9 dígitos; el estudiante lo registra una vez y solo el personal lo cambia |
 
 ### `cuentas_matricula`
 
@@ -475,7 +476,7 @@ Decisión del motor adaptativo, con la regla aplicada, el motivo y los datos que
 | `estado` | varchar(14) | Sí | Valores: `pendiente` (Pendiente), `primer_intento` (Correcto al primer intento), `con_ayuda` (Correcto con ayuda), `no_resuelto` (No resuelto) |
 | `acerto_primera` | boolean | No | Primera respuesta correcta, con o sin pista |
 | `pistas_usadas` | smallint | Sí | Pistas mostradas antes de resolver |
-| `pasos` | jsonb | No | Intentos y acierto en cada valor intermedio de la práctica guiada |
+| `pasos` | jsonb | No | Respuestas, intentos y acierto en cada valor intermedio de la práctica guiada |
 | `error_id` | bigint | No | Referencia a `aprendizaje_erroraprendizaje`, queda vacío si se elimina |
 | `resuelto` | timestamp with time zone | No | Momento en que se cerró el ejercicio |
 
@@ -621,7 +622,7 @@ Puntos de motivación, independientes de las notas. `clave` impide premiar dos v
 |---|---|---|---|
 | `id` | bigint PK | No | Id |
 | `estudiante_id` | bigint | Sí | Referencia a `cuentas_estudiante`, se elimina junto con ella |
-| `tipo` | varchar(14) | Sí | Valores: `inactividad` (Sin ingresar), `desaprobadas` (Prácticas desaprobadas seguidas), `errores` (Errores recurrentes), `caida` (Caída del rendimiento), `asignacion` (Actividad asignada sin completar), `competencia` (Dificultad persistente en una competencia), `bajo_progreso` (Bajo progreso), `evaluacion` (Evaluación pendiente) |
+| `tipo` | varchar(14) | Sí | Valores: `inactividad` (Sin ingresar o practicar), `desaprobadas` (Prácticas desaprobadas seguidas), `errores` (Errores recurrentes), `caida` (Caída del rendimiento), `asignacion` (Actividad asignada sin completar), `competencia` (Dificultad persistente en una competencia), `bajo_progreso` (Bajo progreso), `evaluacion` (Evaluación pendiente) |
 | `referencia` | varchar(40) | No | Identifica el problema para no duplicarlo |
 | `motivo` | varchar(300) | Sí | Razón mostrada o registrada |
 | `recomendacion` | varchar(300) | Sí | Sugerencia para el docente |
@@ -655,6 +656,7 @@ Puntos de motivación, independientes de las notas. `clave` impide premiar dos v
 | `id` | bigint PK | No | Id |
 | `estudiante_id` | bigint | Sí | Referencia a `cuentas_estudiante`, se elimina junto con ella |
 | `desempeno_id` | bigint | Sí | Referencia a `contenidos_desempeno`, impide eliminarla |
+| `ejercicio_id` | bigint | No | Referencia a `aprendizaje_ejerciciopractica`, queda vacío si se elimina |
 | `pregunta` | text | Sí | Consulta del estudiante |
 | `respuesta` | text | Sí | Respuesta |
 | `modo` | varchar(10) | Sí | Valores: `reglas` (Ayuda sin IA), `ia` (Asistente con IA) |

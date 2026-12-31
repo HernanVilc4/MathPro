@@ -15,12 +15,13 @@ import { FiltroFechas, FiltroLista, Paginador, Tabla, useFiltros } from '../doce
 interface Registro { id: number; usuario: string | null; accion: string; objeto: string; detalle: Record<string, unknown>; ip: string | null; fecha: string }
 const AREAS = {
   acceso: 'Acceso', usuario: 'Usuarios', pregunta: 'Preguntas', leccion: 'Lecciones', recurso: 'Materiales', evaluacion: 'Evaluaciones', aplicacion: 'Programación de evaluaciones', asignacion: 'Actividades', alerta: 'Alertas',
-  observacion: 'Observaciones', ruta: 'Rutas', recomendacion: 'Recomendaciones', reporte: 'Reportes', parametro: 'Parámetros', seccion: 'Secciones', institucion: 'Instituciones', periodo: 'Periodos', grado: 'Grados', desempeno: 'Desempeños', auditoria: 'Auditoría',
+  observacion: 'Observaciones', ruta: 'Rutas', recomendacion: 'Recomendaciones', reporte: 'Reportes', parametro: 'Parámetros', seccion: 'Secciones', institucion: 'Instituciones', periodo: 'Periodos', grado: 'Grados', desempeno: 'Desempeños', auditoria: 'Auditoría', asistente: 'Asistente con IA',
 }
 const VERBOS: Record<string, string> = {
   ingreso: 'Ingresó', salida: 'Cerró sesión', fallido: 'Ingreso fallido', cambio_clave: 'Cambió su clave', crear: 'Creó', modificar: 'Modificó', eliminar: 'Eliminó', revisar: 'Revisó', revisar_lote: 'Revisó un lote',
   version: 'Creó una versión', recalcular: 'Recalculó', restablecer_clave: 'Restableció una clave', anonimizar: 'Retiró datos personales', importar: 'Importó', exportar: 'Exportó',
   investigacion: 'Descargó el de investigación', grupal: 'Descargó el grupal', individual: 'Descargó el individual', evaluacion: 'Descargó el de una evaluación', semanal: 'Descargó el semanal',
+  generar: 'Generó preguntas', resumen: 'Pidió el resumen de un estudiante', salon: 'Pidió el resumen del salón', mensaje: 'Pidió un mensaje para el apoderado', clase: 'Pidió una clase de refuerzo',
 }
 const TAMANO = 50
 

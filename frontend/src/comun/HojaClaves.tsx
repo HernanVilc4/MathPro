@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 
 import { Isotipo } from './Logo'
@@ -13,14 +14,16 @@ const IMPRESION = `
 }
 `
 
+/** Contenido que en pantalla no se ve: es lo único que sale al imprimir. */
+export const Hoja = ({ children }: { children: ReactNode }) => createPortal(<div className="hoja-claves"><style>{IMPRESION}</style>{children}</div>, document.body)
+
 /**
  * Hoja A4 con un recorte por estudiante. En pantalla no se ve: solo aparece al imprimir.
  * Cada recorte lleva una sola clave, para que nadie reciba la de otra persona.
  */
 export function HojaClaves({ creados }: { creados: { codigo: string; nombre: string; clave_temporal: string }[] }) {
-  return createPortal(
-    <div className="hoja-claves">
-      <style>{IMPRESION}</style>
+  return (
+    <Hoja>
       <p style={{ margin: '0 0 5mm' }}><strong>Claves temporales de MathPro.</strong> Recorta y entrega cada una en persona. Destruye las que sobren.</p>
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr' }}>
         {creados.map((c) => (
@@ -34,7 +37,6 @@ export function HojaClaves({ creados }: { creados: { codigo: string; nombre: str
           </div>
         ))}
       </div>
-    </div>,
-    document.body,
+    </Hoja>
   )
 }
