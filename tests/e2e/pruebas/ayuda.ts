@@ -13,6 +13,9 @@ export async function ingresar(page: Page, usuario: string, clave = CLAVE) {
   await page.getByRole('button', { name: 'Ingresar' }).click()
 }
 
+/** Cierra el recorrido del primer ingreso, que tapa la pantalla. */
+export const saltarRecorrido = (page: Page) => page.getByRole('button', { name: 'Saltar' }).click()
+
 export async function como(browser: Browser, rol: Rol) {
   const contexto = await browser.newContext({ storageState: sesion(rol) })
   return contexto.newPage()

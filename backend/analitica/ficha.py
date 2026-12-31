@@ -138,6 +138,32 @@ def historial(estudiante, limite=60):
     ]
 
 
+def para_familia(estudiante, semanas=4):
+    """Lo que se cuenta al apoderado: sin observaciones internas, comparaciones con otros ni datos de contacto."""
+    p, desde = todos(), timezone.localdate() - timedelta(weeks=semanas) + timedelta(days=1)
+    filas, matricula = matriz(estudiante, p), estudiante.matricula
+    resueltos = EjercicioPractica.objects.filter(practica__estudiante=estudiante, resuelto__date__gte=desde).count()
+    intentos = estudiante.intentos.filter(nota__isnull=False).select_related("aplicacion__evaluacion")
+    if matricula:
+        intentos = intentos.filter(aplicacion__seccion__periodo=matricula.seccion.periodo_id)
+    notas = {}
+    for i in intentos.order_by("numero"):  # cuenta el primer intento, igual que en los resultados
+        notas.setdefault(i.aplicacion_id, {"titulo": i.aplicacion.evaluacion.titulo, "nota": i.nota, "fecha": i.fin})
+    con_dato = sorted((f for f in filas if f["dominio"] is not None), key=lambda f: f["dominio"])
+    return {
+        "nombre": str(estudiante), "nombres": estudiante.usuario.first_name, "seccion": str(matricula.seccion) if matricula else None,
+        "institucion": estudiante.usuario.institucion.nombre, "es_demo": estudiante.usuario.institucion.es_demo,
+        "competencias": [{**c, "nivel": nivel(c["dominio"], p)} for c in por_competencia(filas)],
+        "logrados": sum(f["estado"] == "completado" for f in filas), "total": len(filas),
+        "domina": [f["nombre"] for f in reversed(con_dato) if f["estado"] == "completado"][:4],
+        "reforzar": [f["nombre"] for f in con_dato if f["dominio"] < p["umbral_logrado"]][:3],
+        "dias": len(dias_de_estudio(estudiante, desde)), "ejercicios": resueltos,
+        "minutos": round((estudiante.sesiones.filter(inicio__date__gte=desde).aggregate(t=Sum("segundos"))["t"] or 0) / 60),
+        "notas": sorted(notas.values(), key=lambda n: n["fecha"], reverse=True)[:5],
+        "repasos": estudiante.errores.exclude(estado=ErrorAprendizaje.Estado.SUPERADO).exists(),
+    }
+
+
 def ficha(estudiante):
     """Ficha académica completa para el docente y el reporte PDF."""
     p = todos()

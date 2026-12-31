@@ -66,7 +66,8 @@ Limitado a las secciones o a la institución de quien consulta.
 | `/estudiantes/{id}/ficha`, `/errores`, `/ruta`, `/recomendaciones` | Seguimiento individual |
 | `POST /estudiantes/{id}/apoderado` | Cambia `whatsapp_apoderado`; vacío permite que el estudiante lo registre otra vez |
 | `/alertas`, `/asignaciones`, `/observaciones` | Acompañamiento. `/alertas/por-estudiante` admite los mismos filtros y pagina estudiantes |
-| `/evaluaciones` + `/actualizar-version`, `/preguntas` | Instrumentos |
+| `/evaluaciones` + `/actualizar-version`, `/preguntas` | Instrumentos. `POST` con `seccion` y los campos de `/aplicaciones` también la programa; si algo no es válido, no guarda nada |
+| `POST /evaluaciones/proponer` | Preguntas al azar con solución, sin guardar: `desempenos`, `cantidad` (hasta 40), `dificultad` y `excluir` opcionales. Pueden ser menos que las pedidas |
 | `/aplicaciones` + `/resultados`, `/reporte/{pdf\|xlsx}` | Programación por sección, resultados y su reporte |
 | `/intentos/{id}/detalle` | Respuestas de un examen rendido |
 | `/preguntas` + `/versiones`, `/revisar`, `/revisar-lote` | Banco. `?buscar=` acepta varias palabras, sin importar orden ni tildes, y mira el enunciado, el código y el nombre del tema y la competencia |
@@ -79,6 +80,7 @@ Limitado a las secciones o a la institución de quien consulta.
 | | Las rutas con IA responden 409: `ia_no_configurada`, `ia_no_disponible` o `sin_datos` |
 | `/lecciones`, `/recursos` + `/revisar`, `/recursos/{id}/archivo` | Contenidos |
 | `/reportes/grupal/{pdf\|xlsx}`, `/reportes/individual/{id}` | Reportes |
+| `/reportes/familia/{id}` | Hoja en lenguaje sencillo para el apoderado, sin observaciones internas |
 | `/reportes/resumen-semanal?seccion=` | Hoja A4 para imprimir; la sección es obligatoria |
 | `/investigacion`, `/investigacion/diccionario`, `/investigacion/exportar/{xlsx\|csv\|spss}` | Análisis anónimo |
 

@@ -1,11 +1,11 @@
 import { AxeBuilder } from '@axe-core/playwright'
 import { expect, test } from '@playwright/test'
 
-import { ingresar, sesion, type Rol } from './ayuda'
+import { ingresar, saltarRecorrido, sesion, type Rol } from './ayuda'
 
 const RUTAS: Record<Rol, string[]> = {
   estudiante: ['/', '/ruta', '/competencias', '/lecciones', '/practicas', '/laboratorio', '/laboratorio/fracciones', '/juego', '/errores', '/evaluaciones', '/logros', '/progreso', '/perfil'],
-  docente: ['/', '/estudiantes', '/estudiantes/primero', '/alertas', '/actividades', '/actividades/grupos', '/evaluaciones', '/preguntas', '/preguntas/nueva', '/contenidos', '/investigacion'],
+  docente: ['/', '/estudiantes', '/estudiantes/primero', '/alertas', '/actividades', '/actividades/grupos', '/evaluaciones', '/evaluaciones/crear', '/evaluaciones/nueva', '/preguntas', '/preguntas/nueva', '/contenidos', '/investigacion'],
   admin: ['/usuarios', '/organizacion', '/desempenos', '/parametros', '/auditoria'],
 }
 
@@ -58,6 +58,7 @@ test('se puede ingresar y navegar solo con el teclado', async ({ page, isMobile 
 test('el menú del celular llega a todas las secciones', async ({ page, isMobile }) => {
   test.skip(!isMobile, 'solo en celular')
   await ingresar(page, 'demo21')
+  await saltarRecorrido(page)
   await page.getByRole('button', { name: 'Más' }).click()
   await page.getByRole('dialog').getByRole('link', { name: 'Laboratorio' }).click()
   await expect(page.getByRole('heading', { level: 1, name: /Laboratorio/ })).toBeVisible()

@@ -35,7 +35,7 @@ from nucleo.permisos import EsAdmin, EsPersonal, de_institucion, estudiantes_vis
 from . import asistente, exportaciones, pdf
 from .consultas import Filtros, estudiantes_de, filas_estudiantes, panel
 from .estadistica import analizar, comparar_grupos, matriz_correlaciones
-from .ficha import ficha
+from .ficha import ficha, para_familia
 
 
 # --- Panel y fichas -------------------------------------------------------------------------------------------------
@@ -415,6 +415,13 @@ def reporte_individual(request, pk):
     estudiante = _estudiante(request, pk)
     auditar(request, "reporte.individual", f"estudiante #{pk}")
     return descarga(pdf.individual(ficha(estudiante)), f"ficha_{estudiante.usuario.username}.pdf", "application/pdf")
+
+
+@endpoint(["GET"], EsPersonal, resumen="Informe de una hoja para el apoderado, en PDF", etiqueta="Reportes")
+def reporte_familia(request, pk):
+    estudiante = _estudiante(request, pk)
+    auditar(request, "reporte.familia", f"estudiante #{pk}")
+    return descarga(pdf.familia(para_familia(estudiante), str(request.user)), f"informe_{estudiante.usuario.username}.pdf", "application/pdf")
 
 
 @endpoint(["GET"], EsPersonal, resumen="Resumen semanal de una sección en PDF, para imprimir", etiqueta="Reportes")

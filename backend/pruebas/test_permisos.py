@@ -77,7 +77,7 @@ def test_un_estudiante_no_ve_datos_de_otro(colegio, api):
     c = api(colegio.ana.usuario)
     for ruta in (
         f"/api/mi/intentos/{intento.pk}", f"/api/mi/practicas/{practica.pk}", f"/api/estudiantes/{colegio.luis.pk}/ficha",
-        f"/api/reportes/individual/{colegio.luis.pk}", f"/api/intentos/{intento.pk}/detalle",
+        f"/api/reportes/individual/{colegio.luis.pk}", f"/api/reportes/familia/{colegio.luis.pk}", f"/api/intentos/{intento.pk}/detalle",
     ):
         assert c.get(ruta).status_code in (403, 404), ruta
     assert c.post(f"/api/mi/ejercicios/{ejercicio.pk}/responder", {"valor": "1"}, format="json").status_code == 400

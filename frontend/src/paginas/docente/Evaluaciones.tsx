@@ -14,7 +14,7 @@ import { fecha } from '@/lib/formato'
 import type { Aplicacion, Evaluacion } from '@/lib/tiposPersonal'
 import { Etiqueta, Tabla, useSecciones } from './comunes'
 
-const CONDICIONES: CampoDef[] = [
+export const CONDICIONES: CampoDef[] = [
   { clave: 'desde', etiqueta: 'Abre', tipo: 'fechahora', opcional: true },
   { clave: 'hasta', etiqueta: 'Cierra', tipo: 'fechahora', opcional: true },
   { clave: 'duracion_min', etiqueta: 'Duración en minutos', tipo: 'numero' },
@@ -38,7 +38,7 @@ export default function Evaluaciones() {
         titulo="Evaluaciones"
         acciones={(
           <>
-            <Button variant="outline" asChild><Link to="/evaluaciones/nueva">Crear evaluación</Link></Button>
+            <Button variant="outline" asChild><Link to="/evaluaciones/crear">Crear evaluación</Link></Button>
             <Button onClick={() => setProgramar(true)}>Programar</Button>
           </>
         )}

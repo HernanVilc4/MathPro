@@ -28,6 +28,7 @@ import { NuevaActividad } from './Actividades'
 import { AccionAlerta, WhatsApp } from './Alertas'
 import { ComoResuelve } from './ComoResuelve'
 import { MensajeIA, ResumenIA } from './ConIA'
+import { InformeFamilia } from './InformeFamilia'
 import { Etiqueta, TONO_NIVEL, Tabla, useOpcionesDesempeno, useRestablecer } from './comunes'
 
 interface PasoRuta { orden: number; codigo: string; nombre: string; estado: string; motivo: string; fijado: boolean }
@@ -424,6 +425,7 @@ function Vista({ d }: { d: DatosFicha }) {
           <>
             <Button variant="outline" onClick={() => restablecer(e.usuario, e.nombre)}>Restablecer clave</Button>
             <Button variant="outline" disabled={pdf.isPending} onClick={() => pdf.mutate()}>{pdf.isPending ? <Girando /> : <FileDown />} Ficha en PDF</Button>
+            <InformeFamilia d={d} />
             <ResumenIA ruta={`/estudiantes/${e.id}/resumen-ia`} texto="Resumen con IA" titulo={`Cómo va ${e.nombre}`} />
             <Button onClick={() => setAsignar(true)}>Asignar actividad</Button>
           </>

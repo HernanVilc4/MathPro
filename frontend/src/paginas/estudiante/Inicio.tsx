@@ -1,11 +1,12 @@
 import { ArrowRight, BellRing, CalendarClock } from 'lucide-react'
-import { useEffect, type ReactNode } from 'react'
-import { Link } from 'react-router'
+import { useEffect, useState, type ReactNode } from 'react'
+import { Link, useLocation } from 'react-router'
 
 import { Button } from '@/components/ui/button'
 import { Semana } from '@/comun/Semana'
 import { CodigoDesempeno, CODIGOS, COMPETENCIAS, Nivel } from '@/comun/competencias'
 import { useUsuario } from '@/comun/sesion'
+import { guardar, leer, Recorrido, type PasoRecorrido } from '@/comun/Recorrido'
 import { Banda, Tejido } from '@/comun/Tejido'
 import { Portada as Franja } from '@/comun/bloques'
 import { fecha, num, plural, porc, vence } from '@/lib/formato'
@@ -30,7 +31,7 @@ function portada(d: DatosInicio) {
 function Portada({ datos: d }: { datos: DatosInicio }) {
   const p = portada(d)
   return (
-    <Franja className="py-0">
+    <Franja className="py-0" data-recorrido="hoy">
       <div className="sangre px-0">{[3, 2].map((n) => <Banda key={n} rombos={n} pasos={d.ruta} actual={d.siguiente?.desempeno.codigo} className={n === 3 ? 'sm:hidden' : 'max-sm:hidden'} />)}</div>
       <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-5 pt-4.5 pb-6 sm:pt-6 sm:pb-8">
         <div className="min-w-0 flex-[1_1_20rem]">
@@ -93,6 +94,16 @@ function Avisos({ datos: d }: { datos: DatosInicio }) {
   )
 }
 
+const RECORRIDO: PasoRecorrido[] = [
+  { titulo: 'Tu ruta ya está lista', texto: 'En menos de un minuto te muestro dónde está cada cosa.' },
+  { busca: '[data-recorrido="hoy"]', titulo: 'Lo que toca hoy', texto: 'Si no sabes por dónde empezar, toca este botón: te lleva a tu siguiente paso.' },
+  { busca: 'nav a[href="/ruta"]', titulo: 'Tu ruta y tu progreso', texto: 'Mira tus 20 temas en el orden que más te conviene y cuánto has avanzado.' },
+  { busca: 'nav a[href="/practicas"]', titulo: 'Practica', texto: 'Elige un tema y resuelve. Pedir una pista no te quita puntos.' },
+  { busca: 'nav a[href="/juego"], nav[aria-label="Accesos rápidos"] button', titulo: 'Juega, prueba y repasa', texto: 'Crucinúmeros, el laboratorio y tus errores por corregir. En el celular están en «Más».' },
+  { busca: 'section[aria-label="Nivel y racha"]', titulo: 'Un poco cada día', texto: 'Estudiar varios días seguidos hace crecer tu racha. No hace falta mucho tiempo.' },
+  { titulo: 'Y no tengas miedo a fallar', texto: 'Cada error vuelve como un ejercicio parecido hasta que lo domines. Puedes ver este recorrido otra vez desde Mi perfil.' },
+]
+
 const PASOS = [
   ['Muestras lo que sabes hoy', 'Se guarda solo. Puedes dejar preguntas en blanco.'],
   ['Recibes tu ruta', '20 temas ordenados según lo que más te ayuda.'],
@@ -128,15 +139,18 @@ function Bienvenida() {
 }
 
 export default function Inicio({ datos: d }: { datos: DatosInicio }) {
-  const { umbrales: u } = useUsuario()
+  const { umbrales: u, id, nombres } = useUsuario()
+  const pedido = Boolean(useLocation().state?.recorrido)
   const nivelDe = (v: number | null): TipoNivel | null => (v === null ? null : v >= u.destacado ? 'destacado' : v >= u.logrado ? 'logrado' : v >= u.en_proceso ? 'en_proceso' : 'inicial')
   const reto = d.misiones.find((m) => m.tipo === 'diario')
   const r = d.recomendacion
   const nuevo = d.diagnostico_pendiente
+  const [recorrido, setRecorrido] = useState(() => !nuevo && !d.intento_en_curso && (pedido || leer(`recorrido-${id}`) === null))
   useEffect(() => { document.title = 'Inicio · MathPro' }, [])
   return (
     <>
       <Portada datos={d} />
+      {recorrido && <Recorrido pasos={RECORRIDO} nombre={nombres} alTerminar={() => { guardar(`recorrido-${id}`, '1'); setRecorrido(false) }} />}
       {!nuevo && <section aria-label="Nivel y racha" className="sangre grid grid-cols-2 px-0">
         <Marcador titulo={`Nivel ${d.nivel}`} detalle={`${num(d.xp_nivel, 0)} de ${num(d.xp_meta, 0)} puntos`} className="bg-petroleo">
           <div role="progressbar" aria-label="Avance al siguiente nivel" aria-valuenow={d.xp_nivel} aria-valuemin={0} aria-valuemax={d.xp_meta} className="h-4 w-full max-w-65 border-2 border-white">

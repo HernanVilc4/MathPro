@@ -5,11 +5,11 @@ from datetime import timedelta
 from decimal import ROUND_HALF_UP, Decimal
 
 from django.db import IntegrityError, transaction
-from django.db.models import Q
+from django.db.models import F, Q
 from django.utils import timezone
 from rest_framework.exceptions import ValidationError
 
-from contenidos.models import EstadoRevision
+from contenidos.models import EstadoRevision, Pregunta
 from contenidos.servicios import calificar, publica, solucion, texto_de
 from nucleo.errores import Conflicto
 from nucleo.parametros import parametro, todos
@@ -37,6 +37,34 @@ def sin_aprobar(evaluacion):
     """Cantidad de preguntas de la versión vigente que ningún docente ha aprobado."""
     version = evaluacion.versiones.first()
     return version.preguntas.exclude(version_pregunta__pregunta__estado_revision=EstadoRevision.APROBADO).count() if version else 0
+
+
+def proponer(preguntas, codigos, cantidad, dificultad=None, excluir=()):
+    """Elige al azar repartiendo por igual entre los temas: primero las aprobadas y sin repetir plantilla mientras alcance.
+
+    `excluir`: las que ya están en la evaluación. Devuelve menos si no hay suficientes.
+    """
+    usadas = set(Pregunta.objects.filter(pk__in=excluir).values_list("familia", flat=True))
+    candidatas = preguntas.filter(desempeno__codigo__in=codigos).exclude(pk__in=excluir).exclude(estado_revision=EstadoRevision.OBSERVADO)
+    if dificultad:
+        candidatas = candidatas.filter(dificultad=dificultad)
+    por_tema = defaultdict(list)
+    for p in candidatas.values("pk", "familia", "estado_revision", codigo=F("desempeno__codigo")):
+        por_tema[p["codigo"]].append(p)
+    for lista in por_tema.values():
+        random.shuffle(lista)
+        lista.sort(key=lambda p: p["estado_revision"] != EstadoRevision.APROBADO)
+    elegidas = []
+    while len(elegidas) < cantidad and any(por_tema.values()):
+        for codigo in codigos:
+            lista = por_tema[codigo]
+            if not lista or len(elegidas) == cantidad:
+                continue
+            nueva = next((i for i, p in enumerate(lista) if not p["familia"] or p["familia"] not in usadas), 0)
+            p = lista.pop(nueva)
+            usadas.add(p["familia"])
+            elegidas.append(p["pk"])
+    return elegidas
 
 
 def aplicaciones_de(estudiante):

@@ -59,6 +59,7 @@ api = [
     path("reportes/grupal/<str:formato>", personal.reporte_grupal),
     path("reportes/resumen-semanal", personal.reporte_semanal),
     path("reportes/individual/<int:pk>", personal.reporte_individual),
+    path("reportes/familia/<int:pk>", personal.reporte_familia),
     path("parametros", personal.ver_parametros),
     # Estudiante
     path("mi/inicio", estudiante.inicio),

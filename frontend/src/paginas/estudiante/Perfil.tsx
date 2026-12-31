@@ -1,5 +1,6 @@
-import { Building2, CalendarDays, ChevronDown, Dices, GraduationCap, Hash, Image, KeyRound, Lock, MessageCircle, Palette, PawPrint, Save, Shapes, ShieldCheck, Smile, Undo2, UserRound, type LucideIcon } from 'lucide-react'
+import { Building2, CalendarDays, ChevronDown, Compass, Dices, GraduationCap, Hash, Image, KeyRound, Lock, MessageCircle, Palette, PawPrint, Save, Shapes, ShieldCheck, Smile, Undo2, UserRound, type LucideIcon } from 'lucide-react'
 import { useState, type FormEvent, type SVGProps } from 'react'
+import { Link } from 'react-router'
 
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -156,6 +157,7 @@ function Vista({ d }: { d: DatosPerfil }) {
             <summary className="flex min-h-16 cursor-pointer list-none items-center gap-4 px-4 focus-visible:outline-3 focus-visible:outline-ring [&::-webkit-details-marker]:hidden"><KeyRound className="size-6" aria-hidden /><h2 className="flex-1 font-heading text-lg font-extrabold tracking-tight sm:text-xl">Cambiar contraseña</h2><ChevronDown className="size-6 group-open:rotate-180" aria-hidden /></summary>
             <div className="border-t-2 border-t-foreground p-4"><FormularioClave /></div>
           </details>
+          <Button asChild variant="outline" className="h-13 text-base"><Link to="/" state={{ recorrido: true }}><Compass /> Ver el recorrido de MathPro</Link></Button>
           <p className="flex gap-4 bg-muted p-4"><ShieldCheck className="size-6 shrink-0" aria-hidden /><span>Guardamos solo lo necesario para acompañar tu aprendizaje: tus respuestas, tu avance, el tiempo que usas la plataforma y el WhatsApp de tu apoderado, que solo ven tú, tu docente y la administración. No usamos cámara, micrófono ni vemos otras páginas.</span></p>
         </div>
       </div>

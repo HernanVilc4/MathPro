@@ -45,14 +45,16 @@ export function ResumenIA({ ruta, titulo, texto, ...boton }: { ruta: string; tit
   )
 }
 
-function Mensaje({ inicial, numero }: { inicial: string; numero: string }) {
+/** `children`: otros botones del pie. Sin `numero` no se ofrece WhatsApp. */
+export function Mensaje({ inicial, numero, children }: { inicial: string; numero: string; children?: ReactNode }) {
   const [texto, setTexto] = useState(inicial)
   return (
     <>
       <Campo etiqueta="Mensaje">{(p) => <Textarea {...p} rows={9} value={texto} onChange={(e) => setTexto(e.target.value)} />}</Campo>
       <DialogFooter>
         <Copiar texto={texto} />
-        <Button asChild><a href={`https://wa.me/51${numero}?text=${encodeURIComponent(texto)}`} target="_blank" rel="noreferrer" aria-label="Abrir en WhatsApp, en otra pestaña"><MessageCircle /> Abrir en WhatsApp</a></Button>
+        {children}
+        {numero && <Button asChild><a href={`https://wa.me/51${numero}?text=${encodeURIComponent(texto)}`} target="_blank" rel="noreferrer" aria-label="Abrir en WhatsApp, en otra pestaña"><MessageCircle /> Abrir en WhatsApp</a></Button>}
       </DialogFooter>
     </>
   )

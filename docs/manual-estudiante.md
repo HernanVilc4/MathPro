@@ -5,6 +5,7 @@
 1. Abre la dirección que te dio tu docente y escribe tu usuario y tu contraseña temporal.
 2. Crea una contraseña propia de 8 caracteres o más. No la compartas.
 3. Verás una bienvenida. Toca **Empezar** y haz el **examen diagnóstico**: 40 preguntas para saber por dónde empezar. No necesitas estudiar antes y no es para ponerte una nota de castigo.
+4. Al terminar el diagnóstico, un recorrido corto te muestra dónde está cada cosa. Puedes verlo otra vez en **Mi perfil → Ver el recorrido de MathPro**.
 
 ¿Olvidaste tu contraseña? Toca **Olvidé mi contraseña**, escribe tu usuario y avisa a tu docente: te dará una temporal.
 

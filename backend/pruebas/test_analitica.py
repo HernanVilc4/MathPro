@@ -170,6 +170,21 @@ def test_reportes(con_datos, api):
     assert c.get("/api/reportes/grupal/pdf", {"grupo": "control"}).status_code == 400
 
 
+def test_informe_para_la_familia(con_datos, api):
+    """Una hoja, sin datos internos, y también para quien todavía no empieza."""
+    c = api(con_datos.docente)
+    con_datos.ana.observaciones.create(docente=con_datos.docente, texto="Nota interna")
+    con_datos.ana.whatsapp_apoderado = "987654321"
+    con_datos.ana.save()
+    for e in (con_datos.ana, con_datos.luis):
+        r = c.get(f"/api/reportes/familia/{e.pk}")
+        assert r["Content-Type"] == "application/pdf"
+        paginas = PdfReader(BytesIO(r.content)).pages
+        texto = " ".join(paginas[0].extract_text().split())
+        assert len(paginas) == 1 and str(e) in texto and "Cómo ayudar en casa" in texto and str(con_datos.docente) in texto
+        assert "Nota interna" not in texto and "987654321" not in texto and "Uso interno" not in texto and "C1.1" not in texto
+
+
 def test_ficha_y_acciones_del_docente(con_datos, api):
     c, pk = api(con_datos.docente), con_datos.ana.pk
     f = c.get(f"/api/estudiantes/{pk}/ficha").json()

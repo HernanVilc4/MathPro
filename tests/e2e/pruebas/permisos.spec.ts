@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 
-import { como, ingresar } from './ayuda'
+import { como, ingresar, saltarRecorrido } from './ayuda'
 
 test('sin sesión no se entrega ningún dato', async ({ request }) => {
   for (const ruta of ['/api/panel', '/api/estudiantes/1/ficha', '/api/usuarios', '/api/mi/inicio', '/api/preguntas', '/api/investigacion/exportar/csv']) expect((await request.get(ruta)).status(), ruta).toBe(401)
@@ -34,6 +34,7 @@ test('clave incorrecta, recuperación y cierre de sesión', async ({ page }) => 
   await page.getByRole('button', { name: 'Pedir una clave temporal' }).click()
   await expect(page.getByRole('status')).toBeVisible() // no revela si la cuenta existe
   await ingresar(page, 'demo20')
+  await saltarRecorrido(page)
   await expect(page.getByRole('navigation').first()).toBeVisible()
   await page.getByRole('button', { name: 'Cerrar sesión' }).click()
   await page.getByRole('alertdialog').getByRole('button', { name: 'Cerrar sesión' }).click()

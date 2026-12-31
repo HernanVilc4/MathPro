@@ -18,6 +18,7 @@ const Alertas = lazy(() => import('./Alertas'))
 const Actividades = lazy(() => import('./Actividades'))
 const Grupos = lazy(() => import('./Grupos'))
 const Evaluaciones = lazy(() => import('./Evaluaciones'))
+const CrearEvaluacion = lazy(() => import('./CrearEvaluacion'))
 const Instrumento = lazy(() => import('./Instrumento'))
 const Resultados = lazy(() => import('./Resultados'))
 const Intento = lazy(() => import('./Intento'))
@@ -85,6 +86,7 @@ export default function Espacio() {
         <Route path="actividades/grupos" element={<Grupos />} />
         <Route path="evaluaciones" element={<Evaluaciones />} />
         <Route path="evaluaciones/aplicaciones/:id" element={<Resultados />} />
+        <Route path="evaluaciones/crear" element={<CrearEvaluacion />} />
         <Route path="evaluaciones/:id" element={<Instrumento />} />
         <Route path="intentos/:id" element={<Intento />} />
         <Route path="preguntas" element={<Preguntas />} />

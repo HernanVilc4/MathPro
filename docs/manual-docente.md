@@ -27,6 +27,7 @@ La guía no usa inteligencia artificial. El recorrido se recuerda en cada navega
 - **Cómo resuelve**: cada ejercicio de práctica con lo que respondió, el paso donde se equivocó y qué escribió, y la revisión de su foto si la envió. Muestra primero los que tienen errores; elige **Todos** para ver el resto. La foto no se guarda y el chat con el tutor es privado.
 - Errores recurrentes, historial, recomendaciones y observaciones.
 - **Indicar otra** reemplaza una recomendación automática por la tuya. El estudiante ve tu mensaje y queda registrado quién la cambió.
+- **Informe para la familia**: una hoja en PDF, sin códigos ni términos técnicos, con cómo va, qué domina, qué debe practicar, sus notas y cómo ayudar en casa. No incluye tus observaciones. Trae un mensaje que puedes corregir. En el celular, **Compartir PDF** lo envía por WhatsApp; si ese botón no aparece, descárgalo, toca **Abrir en WhatsApp** y adjúntalo.
 - Reporte individual en PDF y **Restablecer clave**.
 - **WhatsApp del apoderado**: el estudiante lo registra una sola vez en su perfil. Solo tú o la administración pueden cambiarlo con **Cambiar número**; si lo dejas vacío, el estudiante podrá registrarlo de nuevo.
 
@@ -61,7 +62,7 @@ Una actividad se marca como completada cuando el estudiante la termina en la pla
 
 | Acción | Dónde |
 |---|---|
-| Crear una evaluación propia | **Evaluaciones → Crear evaluación**, agrega preguntas del banco de práctica o crea otras |
+| Crear una evaluación propia | **Evaluaciones → Crear evaluación**, en tres pasos: eliges los temas, la cantidad y la dificultad; MathPro propone las preguntas con su solución y tú cambias o quitas las que no te sirvan; al final le pones nombre, sección y fecha. Con **Elegir las preguntas a mano** las buscas una por una en el banco |
 | Programarla | **Programar**: sección, apertura, cierre, duración e intentos. **Mezclar el orden** viene marcado: todos reciben las mismas preguntas, con preguntas y alternativas en distinto orden. Desmárcalo si una alternativa dice «todas las anteriores» |
 | Abrir el postest | Programadas por sección → marca **Habilitada** en su fila |
 | Ver resultados | **Resultados**, y desde ahí las respuestas de cada estudiante y el reporte de esa evaluación en PDF o Excel |

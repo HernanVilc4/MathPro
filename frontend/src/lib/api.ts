@@ -72,15 +72,22 @@ export const api = {
   despedida: (ruta: string, cuerpo: unknown) => void enviar('POST', ruta, cuerpo, true).catch(() => {}),
 }
 
-export async function descargar(ruta: string) {
+export async function pedirArchivo(ruta: string) {
   const respuesta = await enviar('GET', ruta)
   const nombre = /filename="([^"]+)"/.exec(respuesta.headers.get('Content-Disposition') ?? '')?.[1] ?? 'mathpro'
+  const datos = await respuesta.blob()
+  return new File([datos], nombre, { type: datos.type })
+}
+
+export function guardarArchivo(archivo: File) {
   const enlace = document.createElement('a')
-  enlace.href = URL.createObjectURL(await respuesta.blob())
-  enlace.download = nombre
+  enlace.href = URL.createObjectURL(archivo)
+  enlace.download = archivo.name
   enlace.click()
   setTimeout(() => URL.revokeObjectURL(enlace.href), 10_000)
 }
+
+export const descargar = async (ruta: string) => guardarArchivo(await pedirArchivo(ruta))
 
 export function consulta(parametros: Record<string, string | number | boolean | null | undefined>) {
   const q = new URLSearchParams()

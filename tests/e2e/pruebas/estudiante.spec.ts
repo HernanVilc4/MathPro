@@ -78,6 +78,26 @@ test('diagnóstico, ruta, lección, práctica y examen final', async ({ browser,
     for (const c of ['C1.1', 'C2.3', 'C3.5', 'C4.4']) await expect(page.getByRole('main').getByText(c, { exact: true }).first()).toBeAttached()
   })
 
+  await test.step('el recorrido sale una sola vez, después del diagnóstico', async () => {
+    await page.goto('/')
+    const recorrido = page.getByRole('dialog')
+    await expect(recorrido).toContainText('1 de 7')
+    await recorrido.getByRole('button', { name: 'Empezar' }).click()
+    for (let i = 2; i < 7; i++) {
+      await expect(recorrido).toContainText(`${i} de 7`)
+      await recorrido.getByRole('button', { name: 'Siguiente' }).click()
+    }
+    await recorrido.getByRole('button', { name: 'Listo' }).click()
+    await page.reload()
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+    await expect(recorrido).toHaveCount(0)
+    await page.goto('/perfil')
+    await page.getByRole('link', { name: 'Ver el recorrido de MathPro' }).click()
+    await expect(recorrido).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(recorrido).toHaveCount(0)
+  })
+
   await test.step('lección: avanza y recuerda el paso', async () => {
     await page.goto('/lecciones?desempeno=C1.1')
     await page.getByRole('main').getByRole('link').filter({ hasText: 'Fracciones y porcentajes' }).first().click()

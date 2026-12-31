@@ -21,7 +21,7 @@ import { BANCOS, type EstadoRevision, type Evaluacion, type Pregunta } from '@/l
 import { Visual } from '@/visuales/Visual'
 import { Revision, useOpcionesDesempeno } from './comunes'
 
-interface PreguntaInstrumento extends PreguntaPublica { orden: number; pregunta: number; desempeno: string; estado_revision: EstadoRevision; solucion: DatosSolucion }
+export interface PreguntaInstrumento extends PreguntaPublica { orden: number; pregunta: number; desempeno: string; estado_revision: EstadoRevision; solucion: DatosSolucion }
 interface Elegida { id: number; desempeno: string; enunciado: string; dificultad?: number }
 const TIPOS: Record<string, string> = { docente: 'Evaluación del docente', pretest: 'Examen diagnóstico (pretest)', postest: 'Examen final (postest)', retencion: 'Examen de retención' }
 const BANCOS_DE: Record<string, string[]> = { docente: ['practica', 'evaluacion'], pretest: ['pretest'], postest: ['postest'], retencion: ['retencion'] }
@@ -157,6 +157,18 @@ function Formulario({ evaluacion, iniciales = [], cancelar }: { evaluacion?: Eva
   )
 }
 
+/** La pregunta como la verá el estudiante, con su solución plegada. */
+export function Enunciado({ p }: { p: PreguntaInstrumento }) {
+  return (
+    <>
+      <Texto className="max-w-3xl">{p.enunciado}</Texto>
+      {p.visual && <Visual datos={p.visual} className="mt-4" />}
+      {p.alternativas.length > 0 && <ul className="mt-3 grid gap-2 sm:grid-cols-2">{p.alternativas.map((a) => <li key={a.id} className="border-[1.5px] px-3 py-2"><Texto linea>{a.texto}</Texto>{a.visual && <Visual datos={a.visual} />}</li>)}</ul>}
+      <details className="mt-1"><summary className="w-fit cursor-pointer py-2.5 font-semibold">Ver solución</summary><Solucion solucion={p.solucion} /></details>
+    </>
+  )
+}
+
 function Existente({ e, preguntas }: { e: Evaluacion; preguntas: PreguntaInstrumento[] }) {
   const [editar, setEditar] = useState(Boolean(useLocation().state?.editar) && e.editable)
   const actualizar = useAccion(() => api.post(`/evaluaciones/${e.id}/actualizar-version`), { exito: 'Versión actualizada con la redacción vigente', refresca: ['/evaluaciones'] })
@@ -181,10 +193,7 @@ function Existente({ e, preguntas }: { e: Evaluacion; preguntas: PreguntaInstrum
           {preguntas.map((p) => (
             <li key={p.orden} className="border-t-[1.5px] py-5 first:border-t-0 first:pt-0 last:pb-0">
               <div className="mb-2 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[0.95rem]"><strong className="min-w-7 font-heading text-lg [font-stretch:125%]">{p.orden}</strong><CodigoDesempeno codigo={p.desempeno} />{p.tipo_texto}<Revision estado={p.estado_revision} /><Link to={`/preguntas/${p.pregunta}`} className="py-2.5 underline sm:ml-auto">Abrir en el banco</Link></div>
-              <Texto className="max-w-3xl">{p.enunciado}</Texto>
-              {p.visual && <Visual datos={p.visual} className="mt-4" />}
-              {p.alternativas.length > 0 && <ul className="mt-3 grid gap-2 sm:grid-cols-2">{p.alternativas.map((a) => <li key={a.id} className="border-[1.5px] px-3 py-2"><Texto linea>{a.texto}</Texto>{a.visual && <Visual datos={a.visual} />}</li>)}</ul>}
-              <details className="mt-1"><summary className="w-fit cursor-pointer py-2.5 font-semibold">Ver solución</summary><Solucion solucion={p.solucion} /></details>
+              <Enunciado p={p} />
             </li>
           ))}
         </ol>

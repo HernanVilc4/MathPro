@@ -7,7 +7,7 @@ import pytest
 from django.utils import timezone
 
 from contenidos.models import Pregunta
-from evaluaciones.models import IntentoEvaluacion, RespuestaEvaluacion
+from evaluaciones.models import Evaluacion, IntentoEvaluacion, RespuestaEvaluacion
 from evaluaciones.servicios import comparar
 
 from .conftest import correcta, rendir
@@ -179,6 +179,44 @@ def test_evaluacion_del_docente_usa_practica_y_no_los_instrumentos(colegio, api)
     for banco in ("pretest", "postest", "retencion"):
         assert c.post("/api/evaluaciones", {**datos, "preguntas": del_banco(banco)}, format="json").status_code == 400
     assert c.post("/api/evaluaciones", {**datos, "tipo": "pretest", "preguntas": del_banco("pretest")}, format="json").status_code == 400
+
+
+def test_propone_preguntas_repartidas_y_aprobadas_primero(colegio, otro, api):
+    c = api(colegio.docente)
+    pedir = lambda **d: c.post("/api/evaluaciones/proponer", d, format="json")  # noqa: E731
+    base = Pregunta.objects.filter(banco="practica", activa=True, desempeno__codigo="C1.1")
+    aprobada, observada = base.order_by("pk")[:2]
+    Pregunta.objects.filter(pk=aprobada.pk).update(estado_revision="aprobado")
+    Pregunta.objects.filter(pk=observada.pk).update(estado_revision="observado")
+    r = pedir(desempenos=["C1.1", "C2.4"], cantidad=5).json()
+    assert [p["desempeno"] for p in r].count("C1.1") == 3 and [p["desempeno"] for p in r].count("C2.4") == 2
+    ids = [p["pregunta"] for p in r]
+    assert aprobada.pk in ids and all(p["solucion"] for p in r)
+    bancos = set(Pregunta.objects.filter(pk__in=ids).values_list("banco", flat=True))
+    assert bancos <= {"practica", "evaluacion"}, "nunca salen de los exámenes oficiales"
+    otra = pedir(desempenos=["C1.1"], cantidad=40, excluir=ids).json()
+    nuevas = {p["pregunta"] for p in otra}
+    assert nuevas and not nuevas & {*ids, observada.pk}
+    assert Pregunta.objects.filter(pk__in=[p["pregunta"] for p in pedir(desempenos=["C1.1"], cantidad=4, dificultad=3).json()]).exclude(dificultad=3).count() == 0
+    # Las preguntas propias de otra institución no se ofrecen.
+    Pregunta.objects.filter(pk=aprobada.pk).update(institucion=otro.institucion)
+    assert aprobada.pk not in {p["pregunta"] for p in pedir(desempenos=["C1.1"], cantidad=40).json()}
+    for malo in ({"desempenos": []}, {"desempenos": ["C9.9"]}, {"desempenos": ["C1.1"], "cantidad": 41}):
+        assert pedir(**{"cantidad": 5, **malo}).status_code == 400
+    assert api(colegio.ana.usuario).post("/api/evaluaciones/proponer", {}, format="json").status_code == 403
+
+
+def test_crea_y_programa_en_un_paso_o_no_guarda_nada(colegio, otro, api):
+    c = api(colegio.docente)
+    ids = list(Pregunta.objects.filter(banco="practica", activa=True).values_list("pk", flat=True)[:3])
+    datos = {"tipo": "docente", "titulo": "Control rápido", "instrucciones": "", "preguntas": ids, "duracion_min": 15, "intentos_maximos": 1, "habilitada": True}
+    assert c.post("/api/evaluaciones", {**datos, "seccion": otro.seccion.pk}, format="json").json()["seccion"]
+    r = c.post("/api/evaluaciones", {**datos, "seccion": colegio.seccion.pk, "desde": "2026-05-02T10:00:00Z", "hasta": "2026-05-01T10:00:00Z"}, format="json")
+    assert r.status_code == 400 and "hasta" in r.json()
+    assert not Evaluacion.objects.filter(titulo="Control rápido").exists(), "un error al programar no deja la evaluación a medias"
+    assert c.post("/api/evaluaciones", {**datos, "seccion": colegio.seccion.pk}, format="json").status_code == 201
+    suyas = api(colegio.ana.usuario).get("/api/mi/evaluaciones").json()
+    assert next(e for e in suyas if e["titulo"] == "Control rápido")["preguntas"] == 3
 
 
 def test_cada_estudiante_recibe_otro_orden(colegio, api):

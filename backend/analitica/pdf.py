@@ -202,14 +202,14 @@ def _desempeno(codigo, nombre):
     return Paragraph(f'<font color="{COLOR_COMPETENCIA[codigo[:2]]}"><b>{codigo}</b></font> {escape(nombre)}', CELDA)
 
 
-def _documento(historia, titulo, es_demo, pagina=A4, portada=None):
+def _documento(historia, titulo, es_demo, pagina=A4, portada=None, aviso="Uso interno de la institución"):
     """`portada` reemplaza la franja con la marca; la usa el resumen semanal, que es una hoja para imprimir."""
     salida = BytesIO()
     doc = SimpleDocTemplate(
         salida, pagesize=pagina, title=titulo, author="MathPro", leftMargin=1.8 * cm, rightMargin=1.8 * cm,
         topMargin=1.5 * cm if portada else ALTO_FRANJA + 0.6 * cm, bottomMargin=1.8 * cm,
     )
-    pie, cabecera = _pie("Datos ficticios de demostración" if es_demo else "Uso interno de la institución"), _cabecera(titulo)
+    pie, cabecera = _pie("Datos ficticios de demostración" if es_demo else aviso), _cabecera(titulo)
 
     def primera(lienzo, doc):
         portada(lienzo) if portada else cabecera(lienzo, doc)
@@ -368,6 +368,57 @@ def evaluacion(titulo, alcance, cifras, intervalos, columnas, filas, es_demo):
         Paragraph("Quien no rindió aparece sin nota y no cuenta en el promedio. Si hubo varios intentos, cuenta el primero entregado.", CELDA),
     ]
     return _documento(historia, titulo, es_demo)
+
+
+# Lo mismo que los niveles del colegio, dicho para quien no conoce la escala.
+EN_SENCILLO = {"inicial": "Necesita apoyo", "en_proceso": "Va en camino", "logrado": "Lo domina", "destacado": "Lo domina muy bien"}
+
+
+def familia(d, docente):
+    """Una hoja en lenguaje sencillo, sin códigos ni comparaciones con otros estudiantes."""
+    ancho = A4[0] - 3.6 * cm
+    nombre = escape(d["nombres"] or d["nombre"])
+    grande = ParagraphStyle("familia", BASE, fontSize=11, leading=16)
+    lista = lambda xs, vacio: Paragraph("<br/>".join(f"• {escape(x)}" for x in xs) or vacio, grande)  # noqa: E731
+    horas, minutos = divmod(d["minutos"], 60)
+    ayuda = [
+        "Acuerden un horario corto: 20 o 30 minutos, tres veces por semana.",
+        f"Pídale que le explique con sus palabras un ejercicio de «{d['reforzar'][0]}»." if d["reforzar"] else "Pídale que le explique con sus palabras lo último que aprendió.",
+        "Recuérdele hacer los repasos de «Mis errores»: son ejercicios parecidos a los que falló." if d["repasos"] else "Pregúntele qué tema le gustó más y por qué.",
+        "Reconozca su esfuerzo, no solo la nota. Equivocarse es parte de aprender.",
+    ]
+    dos = Table([[
+        [Paragraph("Lo que ya domina", SUBTITULO), lista(d["domina"], "Todavía está empezando.")],
+        [Paragraph("En lo que necesita practicar", SUBTITULO), lista(d["reforzar"], "Nada pendiente por ahora." if d["domina"] else "Lo sabremos cuando rinda su examen diagnóstico.")],
+    ]], colWidths=[ancho / 2] * 2)
+    dos.setStyle(TableStyle([("VALIGN", (0, 0), (-1, -1), "TOP"), ("LEFTPADDING", (0, 0), (-1, -1), 6), ("TOPPADDING", (0, 0), (-1, -1), 14)]))
+    historia = [
+        Paragraph("Informe para la familia", TITULO),
+        Paragraph(f"<b>{escape(d['nombre'])}</b> · {escape(d['seccion'] or 'Sin sección')}<br/>{escape(d['institucion'])} · Matemática · {date_format(timezone.localdate(), r'j \d\e F \d\e Y')}", grande),
+        Spacer(1, 10),
+        _cifras([
+            (f"{d['logrados']} de {d['total']}", "temas logrados en el año"), (str(d["dias"]), "días de estudio en las últimas 4 semanas"),
+            (f"{horas} h {minutos} min" if horas else f"{minutos} min", "de estudio en ese tiempo"), (str(d["ejercicios"]), "ejercicios resueltos en ese tiempo"),
+        ], ancho),
+        Paragraph(f"Cómo va {nombre}", SUBTITULO),
+        _tabla(
+            ["Área de Matemática", "Cómo va", "Nivel del colegio", "Temas logrados"],
+            [[CORTO[c["codigo"]], EN_SENCILLO.get(c["nivel"], "Aún sin datos"), _nivel(c["nivel"]), f"{c['logrados']} de {c['total']}"] for c in d["competencias"]],
+            [ancho * x for x in (0.34, 0.26, 0.2, 0.2)], _fondo_niveles(d["competencias"], ((2, "nivel"),)),
+        ),
+        dos,
+    ]
+    if d["notas"]:
+        historia += [
+            Paragraph("Sus evaluaciones de este año", SUBTITULO),
+            _tabla(["Evaluación", "Fecha", "Nota"], [[n["titulo"], f"{timezone.localtime(n['fecha']):%d/%m/%Y}", f"{_valor(n['nota'])} de 20"] for n in d["notas"]], [ancho * x for x in (0.6, 0.2, 0.2)]),
+        ]
+    historia += [
+        KeepTogether([Paragraph("Cómo ayudar en casa", SUBTITULO), lista(ayuda, "")]),
+        Spacer(1, 14),
+        KeepTogether([Paragraph(f"{escape(docente)}<br/>Si tiene alguna pregunta, comuníquese conmigo.", grande)]),
+    ]
+    return _documento(historia, f"Informe de {d['nombre']}", d["es_demo"], aviso="Informe para la familia del estudiante")
 
 
 # Una hoja para imprimir: textos más grandes que en los demás reportes y sin fondos.

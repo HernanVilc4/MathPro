@@ -12,9 +12,9 @@ Las pantallas existentes de los tres roles siguen el diseño **«Telar»**: una 
 
 | Prueba | Resultado |
 |---|---|
-| Backend (Pytest con PostgreSQL) | 212 aprobadas |
+| Backend (Pytest con PostgreSQL) | 215 aprobadas |
 | Frontend (Vitest) | 227 aprobadas; TypeScript y ESLint sin errores |
-| Extremo a extremo (Playwright, escritorio y Pixel 7) | 50 aprobadas; 2 omitidas porque cada una aplica a un solo dispositivo |
+| Extremo a extremo (Playwright, escritorio y Pixel 7) | 52 aprobadas; 2 omitidas porque cada una aplica a un solo dispositivo |
 | Extremo a extremo en Firefox y WebKit (motor de Safari), escritorio | Antes del rediseño; falta repetirla. Firefox: todas aprobadas. WebKit: todas menos «navegar solo con el teclado», porque Safari no lleva a los enlaces con Tab salvo que se active en sus ajustes o se use Option+Tab |
 | Accesibilidad (axe, WCAG 2 A/AA) | Sin incumplimientos en los tres roles, claro y oscuro |
 | Instalación desde cero con Docker | Correcta, también en modo producción |

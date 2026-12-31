@@ -11,7 +11,7 @@ from rest_framework.response import Response
 
 from analitica import pdf
 from analitica.consultas import promedio
-from contenidos.models import Pregunta
+from contenidos.models import Desempeno, Dificultad, Pregunta
 from cuentas.models import Rol
 from nucleo.api import endpoint
 from nucleo.auditoria import AuditoriaMixin, auditar
@@ -28,6 +28,30 @@ BANCOS_DE_TIPO = {
     Evaluacion.Tipo.PRETEST: [Pregunta.Banco.PRETEST], Evaluacion.Tipo.POSTEST: [Pregunta.Banco.POSTEST],
     Evaluacion.Tipo.RETENCION: [Pregunta.Banco.RETENCION], Evaluacion.Tipo.DOCENTE: [Pregunta.Banco.DOCENTE, Pregunta.Banco.PRACTICA],
 }
+
+
+def disponibles(usuario, tipo):
+    """Preguntas activas que `usuario` puede poner en una evaluación de este tipo."""
+    consulta = Pregunta.objects.filter(activa=True, banco__in=BANCOS_DE_TIPO[tipo])
+    if usuario.institucion_id:
+        consulta = consulta.filter(Q(institucion=None) | Q(institucion=usuario.institucion_id))
+    return consulta
+
+
+def para_revisar(version, orden):
+    """Una pregunta con su solución, para el docente."""
+    p = version.pregunta
+    return {
+        "orden": orden, "pregunta": p.pk, "desempeno": p.desempeno.codigo, "estado_revision": p.estado_revision,
+        **servicios.publica(version), "solucion": servicios.solucion(version),
+    }
+
+
+class PropuestaSerializer(serializers.Serializer):
+    desempenos = serializers.ListField(child=serializers.SlugRelatedField(slug_field="codigo", queryset=Desempeno.objects.all()), min_length=1, max_length=20)
+    cantidad = serializers.IntegerField(min_value=1, max_value=40)
+    dificultad = serializers.ChoiceField(Dificultad.choices, required=False, allow_null=True)
+    excluir = serializers.ListField(child=serializers.IntegerField(), required=False, max_length=100)
 
 
 # --- Personal -------------------------------------------------------------------------------------------------------
@@ -59,10 +83,7 @@ class EvaluacionSerializer(serializers.ModelSerializer):
         if ids is not None:
             if not ids or len(ids) != len(set(ids)) or len(ids) > 100:
                 raise serializers.ValidationError({"preguntas": "Elige entre 1 y 100 preguntas distintas."})
-            visibles = Pregunta.objects.filter(pk__in=ids, activa=True, banco__in=BANCOS_DE_TIPO[tipo])
-            if usuario.institucion_id:
-                visibles = visibles.filter(Q(institucion=None) | Q(institucion=usuario.institucion_id))
-            encontradas = {p.pk: p for p in visibles.select_related("version_actual")}
+            encontradas = {p.pk: p for p in disponibles(usuario, tipo).filter(pk__in=ids).select_related("version_actual")}
             if len(encontradas) != len(ids):
                 raise serializers.ValidationError(
                     {"preguntas": "Solo se aceptan preguntas activas del banco que corresponde a este tipo de evaluación."}
@@ -133,6 +154,27 @@ class EvaluacionViewSet(AuditoriaMixin, viewsets.ModelViewSet):
     def get_queryset(self):
         return evaluaciones_visibles(self.request.user)
 
+    @transaction.atomic
+    def create(self, request, *args, **kwargs):
+        """Con `seccion` también la programa, con los campos de `/aplicaciones`. Si algo no es válido, no se guarda nada."""
+        respuesta = super().create(request, *args, **kwargs)
+        if request.data.get("seccion"):
+            aplicacion = AplicacionSerializer(data={**request.data, "evaluacion": respuesta.data["id"]}, context=self.get_serializer_context())
+            aplicacion.is_valid(raise_exception=True)
+            self._auditar("crear", aplicacion.save())
+        return respuesta
+
+    @action(detail=False, methods=["post"])
+    def proponer(self, request):
+        """Preguntas al azar para una evaluación del docente. No guarda nada; pueden ser menos que las pedidas."""
+        pedido = PropuestaSerializer(data=request.data)
+        pedido.is_valid(raise_exception=True)
+        d = pedido.validated_data
+        codigos = list(dict.fromkeys(x.codigo for x in d["desempenos"]))
+        ids = servicios.proponer(disponibles(request.user, Evaluacion.Tipo.DOCENTE), codigos, d["cantidad"], d.get("dificultad"), d.get("excluir", []))
+        preguntas = Pregunta.objects.filter(pk__in=ids).select_related("desempeno", "version_actual").prefetch_related("version_actual__alternativas")
+        return Response([para_revisar(p.version_actual, i) for i, p in enumerate(preguntas, 1)])
+
     def perform_update(self, serializer):
         if not puede_editar(self.request.user, serializer.instance):
             raise PermissionDenied("Este instrumento lo gestiona la administración.")
@@ -159,15 +201,7 @@ class EvaluacionViewSet(AuditoriaMixin, viewsets.ModelViewSet):
         filas = version.preguntas.select_related("version_pregunta__pregunta__desempeno").prefetch_related(
             "version_pregunta__alternativas"
         )
-        return Response([
-            {
-                "orden": f.orden, "pregunta": f.version_pregunta.pregunta_id,
-                "desempeno": f.version_pregunta.pregunta.desempeno.codigo,
-                "estado_revision": f.version_pregunta.pregunta.estado_revision,
-                **servicios.publica(f.version_pregunta), "solucion": servicios.solucion(f.version_pregunta),
-            }
-            for f in filas
-        ])
+        return Response([para_revisar(f.version_pregunta, f.orden) for f in filas])
 
 
 class AplicacionSerializer(serializers.ModelSerializer):
