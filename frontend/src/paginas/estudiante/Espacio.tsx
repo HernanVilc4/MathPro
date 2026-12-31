@@ -1,7 +1,7 @@
 import {
-  Award, BookOpen, ClipboardCheck, Compass, FlaskConical, House, Map as Mapa, Pencil, Puzzle, RotateCcw, UserRound,
+  Award, BookOpen, ClipboardCheck, Compass, FlaskConical, House, Map as Mapa, NotebookPen, Pencil, Presentation, Puzzle, RotateCcw, UserRound,
 } from 'lucide-react'
-import { lazy, useState, type ReactNode } from 'react'
+import { lazy, useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link, Navigate, Route, Routes, useLocation, useMatch, useNavigate } from 'react-router'
 
 import { Button } from '@/components/ui/button'
@@ -11,9 +11,11 @@ import { CargaInicial, ErrorCarga, Vacio } from '@/comun/estados'
 import { Celebraciones } from '@/comun/celebrar'
 import { useUsuario } from '@/comun/sesion'
 import { Tiempo, useTiempoActivo } from '@/comun/tiempo'
-import { useDatos } from '@/lib/datos'
+import { refrescar, useDatos } from '@/lib/datos'
 import Bienvenida, { bienvenidaVista } from './Bienvenida'
+import { AvisoClase, Pausa } from './Clase'
 import Inicio from './Inicio'
+import { useClase } from './claseVivo'
 import type { Inicio as DatosInicio } from './datos'
 
 const Ruta = lazy(() => import('./Ruta'))
@@ -27,6 +29,8 @@ const Juego = lazy(() => import('./Juego'))
 const Errores = lazy(() => import('./Errores'))
 const Evaluaciones = lazy(() => import('./Evaluaciones'))
 const Rendir = lazy(() => import('./Rendir'))
+const Clase = lazy(() => import('./Clase'))
+const Notas = lazy(() => import('./Notas'))
 const Logros = lazy(() => import('./Logros'))
 const Progreso = lazy(() => import('./Progreso'))
 const Perfil = lazy(() => import('./Perfil'))
@@ -78,6 +82,19 @@ export default function Espacio() {
 
 /** `children`: una página ya resuelta; sin él, elige la página según la dirección. */
 function Paginas({ inicio, seccion, children }: { inicio: DatosInicio; seccion: string; children?: ReactNode }) {
+  const clase = useClase().data?.clase
+  const { pathname } = useLocation()
+  const navegar = useNavigate()
+  // Al terminar la clase, su práctica ya no admite respuestas: se muestra la nota.
+  const habia = useRef(false)
+  useEffect(() => {
+    if (clase === undefined) return
+    if (habia.current && !clase) {
+      void refrescar('/mi')
+      if (/^\/(clase|practicas\/)/.test(window.location.pathname)) void navegar('/notas')
+    }
+    habia.current = Boolean(clase)
+  }, [clase, navegar])
   const tiempo = <Tiempo {...useTiempoActivo(CONTEXTOS[seccion] ?? 'otro', inicio.minutos_hoy)} meta={inicio.meta_diaria} />
   const enlaces: Enlace[] = [
     { a: '/', texto: 'Inicio', icono: House, corto: 'Inicio', aviso: inicio.asignaciones.length },
@@ -85,20 +102,26 @@ function Paginas({ inicio, seccion, children }: { inicio: DatosInicio; seccion: 
     { a: '/lecciones', texto: 'Mis lecciones', icono: BookOpen, corto: 'Lecciones' },
     { a: '/practicas', texto: 'Practiquemos', icono: Pencil, corto: 'Practicar' },
     { a: '/laboratorio', texto: 'Laboratorio matemático', icono: FlaskConical },
+    { a: '/clase', texto: 'Clase en vivo', icono: Presentation, aviso: clase ? 1 : 0 },
     { a: '/juego', texto: 'Crucinúmeros', icono: Puzzle },
     { a: '/errores', texto: 'Mis errores', icono: RotateCcw, aviso: inicio.repasos.reduce((t, r) => t + r.cantidad, 0) },
     { a: '/evaluaciones', texto: 'Evaluaciones', icono: ClipboardCheck, aviso: inicio.evaluaciones_pendientes.length },
+    { a: '/notas', texto: 'Mis notas', icono: NotebookPen },
     { a: '/logros', texto: 'Mis logros', icono: Award },
     { a: '/perfil', texto: 'Mi perfil', icono: UserRound },
   ]
   const [enPractica, enNivel] = [useMatch('/practicas/:id'), useMatch('/juego/:nivel')]
   const resolviendo = Boolean(enPractica ?? enNivel)
   const con = (pagina: ReactNode) => <Puerta inicio={inicio}>{pagina}</Puerta>
+  const pausada = Boolean(clase?.pausada && clase.presente)
   return (
+    <>
+    <div inert={pausada}>
     <Marco
       enlaces={enlaces} saludo={!seccion} solo={resolviendo} tiempo={tiempo}
       cabecera={<>{tiempo}<Link to="/perfil" aria-label="Mi perfil"><Avatar avatar={inicio.avatar} /></Link></>}
     >
+      {clase && pathname !== '/clase' && <AvisoClase clase={clase} enPractica={Boolean(enPractica && !clase.salida && Number(enPractica.params.id) === clase.practica)} />}
       {children ?? <Routes>
         <Route index element={<Inicio datos={inicio} />} />
         <Route path="ruta" element={con(<Ruta />)} />
@@ -111,6 +134,8 @@ function Paginas({ inicio, seccion, children }: { inicio: DatosInicio; seccion: 
         <Route path="juego/:nivel?" element={con(<Juego />)} />
         <Route path="errores" element={con(<Errores />)} />
         <Route path="evaluaciones" element={<Evaluaciones />} />
+        <Route path="clase" element={<Clase />} />
+        <Route path="notas" element={<Notas />} />
         <Route path="logros" element={<Logros />} />
         <Route path="progreso" element={<Progreso />} />
         <Route path="perfil" element={<Perfil />} />
@@ -118,5 +143,8 @@ function Paginas({ inicio, seccion, children }: { inicio: DatosInicio; seccion: 
       </Routes>}
       <Celebraciones />
     </Marco>
+    </div>
+    {pausada && <Pausa />}
+    </>
   )
 }

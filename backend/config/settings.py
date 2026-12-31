@@ -52,6 +52,7 @@ INSTALLED_APPS = [
     "contenidos",
     "evaluaciones",
     "aprendizaje",
+    "clases",
 ]
 
 MIDDLEWARE = [

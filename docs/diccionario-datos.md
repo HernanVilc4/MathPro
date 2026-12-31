@@ -1,6 +1,6 @@
 # Diccionario de datos
 
-Generado desde los modelos con `scripts/documentar_bd.py`: 45 tablas propias. Django agrega las suyas (sesiones, migraciones, permisos).
+Generado desde los modelos con `scripts/documentar_bd.py`: 50 tablas propias. Django agrega las suyas (sesiones, migraciones, permisos).
 
 Las columnas de la exportación de investigación tienen su propio diccionario dentro de la plataforma (Investigación → Diccionario de datos).
 
@@ -455,7 +455,7 @@ Decisión del motor adaptativo, con la regla aplicada, el motivo y los datos que
 | `id` | bigint PK | No | Id |
 | `estudiante_id` | bigint | Sí | Referencia a `cuentas_estudiante`, se elimina junto con ella |
 | `desempeno_id` | bigint | Sí | Referencia a `contenidos_desempeno`, impide eliminarla |
-| `tipo` | varchar(14) | Sí | Valores: `guiada` (Práctica guiada), `independiente` (Práctica independiente), `corta` (Evaluación corta), `repaso` (Repaso), `reto` (Reto avanzado), `recuperacion` (Recuperación) |
+| `tipo` | varchar(14) | Sí | Valores: `guiada` (Práctica guiada), `independiente` (Práctica independiente), `corta` (Evaluación corta), `repaso` (Repaso), `reto` (Reto avanzado), `recuperacion` (Recuperación), `clase` (Práctica en clase), `salida` (Pregunta de salida) |
 | `dificultad` | smallint | Sí | Valores: `1` (Básico), `2` (Intermedio), `3` (Avanzado) |
 | `asignacion_id` | bigint | No | Referencia a `aprendizaje_asignacionestudiante`, queda vacío si se elimina |
 | `inicio` | timestamp with time zone | No | Comienzo |
@@ -493,6 +493,7 @@ Decisión del motor adaptativo, con la regla aplicada, el motivo y los datos que
 | `valor` | varchar(40) | No | Valor guardado |
 | `es_correcta` | boolean | Sí | Si es la respuesta correcta |
 | `tipo_error` | varchar(16) | No | Valores: `calculo` (Error de cálculo), `interpretacion` (Error de interpretación), `conceptual` (Error conceptual), `procedimiento` (Error de procedimiento), `grafico` (Error de representación gráfica), `formula` (Error de aplicación de fórmulas), `no_identificado` (Error aún no identificado) |
+| `reflexion` | varchar(120) | No | Qué cree el estudiante que hizo |
 | `fecha` | timestamp with time zone | No | Fecha del registro |
 
 - Único: ejercicio, numero
@@ -681,6 +682,84 @@ Puntos de motivación, independientes de las notas. `clave` impide premiar dos v
 | `respuesta` | text | Sí | Respuesta |
 | `modo` | varchar(10) | Sí | Valores: `reglas` (Ayuda sin IA), `ia` (Asistente con IA) |
 | `fecha` | timestamp with time zone | No | Fecha del registro |
+
+## Clase en vivo
+
+### `clases_clasevivo`
+
+| Columna | Tipo | Obligatorio | Descripción |
+|---|---|---|---|
+| `id` | bigint PK | No | Id |
+| `docente_id` | bigint | No | Referencia a `cuentas_usuario`, queda vacío si se elimina |
+| `seccion_id` | bigint | Sí | Referencia a `cuentas_seccion`, se elimina junto con ella |
+| `desempeno_id` | bigint | Sí | Referencia a `contenidos_desempeno`, impide eliminarla |
+| `modo` | varchar(10) | Sí | Valores: `individual` (Individual), `equipos` (Por equipos) |
+| `dificultad` | smallint | Sí | Valores: `1` (Básico), `2` (Intermedio), `3` (Avanzado) |
+| `cantidad` | smallint | Sí | Ejercicios para cada estudiante o equipo |
+| `pausada` | boolean | Sí |  |
+| `con_salida` | boolean | Sí | Pregunta de salida abierta |
+| `inicio` | timestamp with time zone | No | Comienzo |
+| `fin` | timestamp with time zone | No | Término |
+
+- Único: seccion (condicional)
+
+### `clases_equipoclase`
+
+| Columna | Tipo | Obligatorio | Descripción |
+|---|---|---|---|
+| `id` | bigint PK | No | Id |
+| `clase_id` | bigint | Sí | Referencia a `clases_clasevivo`, se elimina junto con ella |
+| `numero` | smallint | Sí | Número correlativo |
+
+- Único: clase, numero
+
+### `clases_participanteclase`
+
+Quien no asistió queda sin nota, nunca con cero.
+
+| Columna | Tipo | Obligatorio | Descripción |
+|---|---|---|---|
+| `id` | bigint PK | No | Id |
+| `clase_id` | bigint | Sí | Referencia a `clases_clasevivo`, se elimina junto con ella |
+| `estudiante_id` | bigint | Sí | Referencia a `cuentas_estudiante`, se elimina junto con ella |
+| `equipo_id` | bigint | No | Referencia a `clases_equipoclase`, queda vacío si se elimina |
+| `presente` | boolean | Sí |  |
+| `ayuda` | boolean | Sí | Pidió ayuda y falta atenderlo |
+| `nota` | double precision | No | Nota de 0 a 20 calculada al cerrar; vacía si no trabajó |
+| `nota_docente` | double precision | No | Nota puesta por el docente; reemplaza a la calculada |
+| `practica_id` | bigint | No | Referencia a `aprendizaje_practica`, queda vacío si se elimina |
+| `salida_id` | bigint | No | Referencia a `aprendizaje_practica`, queda vacío si se elimina |
+
+- Único: clase, estudiante
+
+### `clases_ejercicioequipo`
+
+Aparte de las prácticas: el trabajo en equipo no cambia el dominio de nadie.
+
+| Columna | Tipo | Obligatorio | Descripción |
+|---|---|---|---|
+| `id` | bigint PK | No | Id |
+| `equipo_id` | bigint | Sí | Referencia a `clases_equipoclase`, se elimina junto con ella |
+| `version_id` | bigint | Sí | Referencia a `contenidos_versionpregunta`, impide eliminarla |
+| `orden` | smallint | Sí | Posición en la lista |
+| `estado` | varchar(14) | Sí | Valores: `pendiente` (Pendiente), `primer_intento` (Correcto al primer intento), `con_ayuda` (Correcto con ayuda), `no_resuelto` (No resuelto) |
+
+- Único: equipo, orden
+
+### `clases_intentoequipo`
+
+| Columna | Tipo | Obligatorio | Descripción |
+|---|---|---|---|
+| `id` | bigint PK | No | Id |
+| `ejercicio_id` | bigint | Sí | Referencia a `clases_ejercicioequipo`, se elimina junto con ella |
+| `numero` | smallint | Sí | Número correlativo |
+| `alternativa_id` | bigint | No | Referencia a `contenidos_alternativa`, impide eliminarla |
+| `valor` | varchar(40) | No | Valor guardado |
+| `es_correcta` | boolean | Sí | Si es la respuesta correcta |
+| `tipo_error` | varchar(16) | No | Valores: `calculo` (Error de cálculo), `interpretacion` (Error de interpretación), `conceptual` (Error conceptual), `procedimiento` (Error de procedimiento), `grafico` (Error de representación gráfica), `formula` (Error de aplicación de fórmulas), `no_identificado` (Error aún no identificado) |
+| `fecha` | timestamp with time zone | No | Fecha del registro |
+
+- Único: ejercicio, numero
 
 ## Parámetros y auditoría
 

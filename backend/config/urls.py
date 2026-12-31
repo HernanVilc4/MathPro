@@ -7,6 +7,7 @@ from rest_framework.routers import SimpleRouter
 from analitica import vistas as personal
 from aprendizaje import vistas_estudiante as estudiante
 from aprendizaje import vistas_tutor as tutor
+from clases import vistas as clases
 from contenidos import vistas as contenidos
 from cuentas import vistas as cuentas
 from evaluaciones import vistas as evaluaciones
@@ -52,6 +53,13 @@ api = [
     path("estudiantes/<int:pk>/ejercicios", personal.ver_ejercicios),
     path("estudiantes/<int:pk>/ruta", personal.ver_ruta),
     path("estudiantes/<int:pk>/recomendaciones", personal.recomendar),
+    path("clases", clases.clases),
+    path("clases/preparar", clases.preparar),
+    path("clases/notas", clases.notas_excel),
+    path("clases/<int:pk>", clases.clase),
+    path("clases/<int:pk>/cerrar", clases.cerrar),
+    path("clases/<int:pk>/errores", clases.errores),
+    path("clases/<int:pk>/participantes/<int:estudiante>", clases.participante),
     path("intentos/<int:pk>/detalle", evaluaciones.detalle_intento),
     path("investigacion", personal.investigacion),
     path("investigacion/diccionario", personal.ver_diccionario),
@@ -72,6 +80,12 @@ api = [
     path("mi/practicas/<int:pk>", estudiante.practica),
     path("mi/ejercicios/<int:pk>/responder", estudiante.responder),
     path("mi/ejercicios/<int:pk>/pista", estudiante.pista),
+    path("mi/ejercicios/<int:pk>/reflexion", estudiante.reflexionar),
+    path("mi/clase", clases.mi_clase),
+    path("mi/clase/practica", clases.mi_practica),
+    path("mi/clase/ayuda", clases.mi_ayuda),
+    path("mi/clase/ejercicios/<int:pk>/responder", clases.responder),
+    path("mi/notas", clases.mis_notas),
     path("mi/ejercicios/<int:pk>/paso", estudiante.paso),
     path("mi/ejercicios/<int:pk>/foto", tutor.foto),
     path("mi/errores", estudiante.errores),

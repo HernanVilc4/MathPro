@@ -48,6 +48,11 @@ def num(valor, decimales=None):
     return ("-" if valor < 0 and entero else "") + texto
 
 
+def sobre_20(porcentaje):
+    """La nota de 0 a 20 que se muestra. Por dentro, el dominio y los aciertos se guardan de 0 a 100."""
+    return num(round(porcentaje / 5, 1))
+
+
 def soles(valor):
     valor = Fraction(valor)
     return f"S/ {num(valor, 0 if valor.denominator == 1 else 2)}"

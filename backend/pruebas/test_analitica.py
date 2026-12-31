@@ -160,7 +160,7 @@ def test_reportes(con_datos, api):
     r = c.get(f"/api/reportes/individual/{con_datos.ana.pk}")
     assert r["Content-Type"] == "application/pdf"
     texto = "".join(p.extract_text() for p in PdfReader(BytesIO(r.content)).pages)
-    assert str(con_datos.ana) in texto and "+25" in texto and all(f"C{i}.{j}" in texto for i in range(1, 5) for j in range(1, 6))
+    assert str(con_datos.ana) in texto and "+5" in texto and all(f"C{i}.{j}" in texto for i in range(1, 5) for j in range(1, 6))
     texto = "".join(p.extract_text() for p in PdfReader(BytesIO(c.get("/api/reportes/grupal/pdf").content)).pages)
     assert "7.5" in texto and str(con_datos.luis) in texto and "Sin dato" in texto
     libro = load_workbook(BytesIO(c.get("/api/reportes/grupal/xlsx").content))
@@ -247,7 +247,7 @@ def test_resumen_semanal_cabe_en_una_hoja_y_usa_hechos_reales(con_datos, otro, a
     hoja = lambda **q: PdfReader(BytesIO(c.get(url, q).content)).pages  # noqa: E731
     texto = " ".join(hoja(seccion=con_datos.seccion.pk)[0].extract_text().split())
     assert "Acciones para esta semana" in texto or "Tres acciones para esta semana" in texto
-    assert "Es el desempeño más difícil de la sección: 0 % de dominio." in texto and "Uso exclusivo del docente" in texto
+    assert "Es el desempeño más difícil de la sección: 0 de 20 de dominio." in texto and "Uso exclusivo del docente" in texto
     for q, estado in [({}, 400), ({"seccion": "²"}, 400), ({"seccion": "9" * 30}, 404), ({"seccion": otro.seccion.pk}, 404)]:
         assert c.get(url, q).status_code == estado, q
     assert api(con_datos.ana.usuario).get(url, {"seccion": con_datos.seccion.pk}).status_code == 403

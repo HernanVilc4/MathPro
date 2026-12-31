@@ -9,7 +9,7 @@ import { Datos, Girando } from '@/comun/estados'
 import { useUsuario } from '@/comun/sesion'
 import { api } from '@/lib/api'
 import { cliente, useAccion, useDatos } from '@/lib/datos'
-import { plural } from '@/lib/formato'
+import { nota, plural } from '@/lib/formato'
 import { cn } from '@/lib/utils'
 
 type Valor = number | boolean | (number | string)[]
@@ -56,7 +56,7 @@ function Formulario({ filas }: { filas: Parametro[] }) {
                 const valor = cambios[f.clave] ?? f.valor
                 const logico = typeof f.defecto === 'boolean'
                 const distinto = !logico && aTexto(valor as Valor) !== aTexto(f.defecto)
-                const ayuda = [Array.isArray(f.defecto) && 'Separa con comas.', distinto && `Valor inicial: ${aTexto(f.defecto)}`].filter(Boolean).join(' ')
+                const ayuda = [f.descripcion.startsWith('Porcentaje') && `Es una nota de ${nota(Number(valor))} de 20.`, Array.isArray(f.defecto) && 'Separa con comas.', distinto && `Valor inicial: ${aTexto(f.defecto)}`].filter(Boolean).join(' ')
                 const largo = Array.isArray(f.defecto) && typeof f.defecto[0] === 'string'
                 return (
                   <Campo

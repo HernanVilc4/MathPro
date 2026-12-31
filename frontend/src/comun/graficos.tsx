@@ -6,7 +6,7 @@ import {
 } from 'recharts'
 
 import { Button } from '@/components/ui/button'
-import { fecha, num, porc } from '@/lib/formato'
+import { fecha, nota, num } from '@/lib/formato'
 import { cn } from '@/lib/utils'
 import { Panel } from './bloques'
 
@@ -26,6 +26,10 @@ export const SERIES_ESTUDIANTE = {
 const EJE = { stroke: 'var(--muted-foreground)', fontSize: 13, tickLine: false, axisLine: { stroke: 'var(--foreground)', strokeWidth: 2 } }
 const REJILLA = <CartesianGrid vertical={false} stroke="var(--rejilla)" strokeOpacity={0.55} />
 
+/** Los datos llegan de 0 a 100 y se leen como nota: el eje va de 0 a 20. */
+const DE_20 = 'de 20'
+const EJE_NOTA = { ticks: [0, 25, 50, 75, 100], tickFormatter: (v: number) => nota(v) }
+
 type Fila = Record<string, string | number | null | undefined>
 
 function Globo({ active, payload, label, unidad, titulo }: {
@@ -42,7 +46,7 @@ function Globo({ active, payload, label, unidad, titulo }: {
       {payload.map((p, i) => (
         <p key={i} className="flex items-center gap-2">
           <span className="size-2.5" style={{ background: p.color ?? p.fill }} aria-hidden />
-          {p.name}: <span className="font-medium tabular-nums">{typeof p.value === 'number' ? num(p.value) : '—'}{unidad && ` ${unidad}`}</span>
+          {p.name}: <span className="font-medium tabular-nums">{typeof p.value === 'number' ? (unidad === DE_20 ? nota(p.value) : num(p.value)) : '—'}{unidad && ` ${unidad}`}</span>
         </p>
       ))}
     </div>
@@ -105,7 +109,7 @@ function Etiqueta({ x, y, payload, partir }: { x?: number; y?: number; payload?:
   return <text x={x} y={(y ?? 0) + 8} textAnchor="middle" fill="var(--foreground)" fontSize={partir ? 11.5 : 13}>{lineas.map((l, i) => <tspan key={l} x={x} dy={i ? 14 : 8}>{l}</tspan>)}</text>
 }
 
-export function Columnas({ datos, series, categoria = 'nombre', maximo = 100, unidad = '%', etiquetas = true }: {
+export function Columnas({ datos, series, categoria = 'nombre', maximo = 100, unidad = DE_20, etiquetas = true }: {
   datos: Fila[]; series: Serie[]; categoria?: string; maximo?: number | 'auto'; unidad?: string; etiquetas?: boolean
 }) {
   const id = useId().replace(/\W/g, '')
@@ -122,12 +126,12 @@ export function Columnas({ datos, series, categoria = 'nombre', maximo = 100, un
       </defs>
       {REJILLA}
       <XAxis dataKey={categoria} {...EJE} tick={<Etiqueta partir={datos.length > 4} />} height={datos.length === 5 ? 40 : 30} interval={datos.length > 6 ? 'preserveStartEnd' : 0} />
-      <YAxis domain={[0, maximo]} {...EJE} axisLine={false} allowDecimals={false} />
+      <YAxis domain={[0, maximo]} {...EJE} axisLine={false} allowDecimals={false} {...(unidad === DE_20 && EJE_NOTA)} />
       <Tooltip cursor={{ fill: 'var(--muted)', opacity: 0.6 }} content={<Globo unidad={unidad} />} />
       {series.length > 1 && <Legend verticalAlign="top" align="left" height={34} wrapperStyle={{ left: 6, maxWidth: 'calc(100% - 6px)' }} content={<Leyenda series={series} />} />}
       {series.map((s) => (
         <Bar key={s.clave} dataKey={s.clave} name={s.nombre} fill={s.clave === 'pre' ? `url(#${id}hilos)` : color(s)} stroke={color(s)} strokeWidth={2} maxBarSize={30} minPointSize={(v) => (v === 0 ? 2 : 0)}>
-          {etiquetas && <LabelList dataKey={s.clave} position="top" fontSize={13} fontWeight={700} fill="var(--foreground)" formatter={(v: unknown) => (typeof v === 'number' ? num(v, 0) : '')} />}
+          {etiquetas && <LabelList dataKey={s.clave} position="top" fontSize={13} fontWeight={700} fill="var(--foreground)" formatter={(v: unknown) => (typeof v !== 'number' ? '' : unidad === DE_20 ? nota(v) : num(v, 0))} />}
         </Bar>
       ))}
     </BarChart>
@@ -135,7 +139,7 @@ export function Columnas({ datos, series, categoria = 'nombre', maximo = 100, un
 }
 
 /**
- * Los tres momentos de cada competencia, uno debajo del otro y en la misma recta de 0 a 100.
+ * Los tres momentos de cada competencia, uno debajo del otro y en la misma recta de 0 a 20.
  * No es un radar: con cuatro competencias y valores cercanos, las áreas se encimaban y no se podían comparar.
  */
 export function MomentosCompetencias({ datos, series }: { datos: Fila[]; series: Serie[] }) {
@@ -150,9 +154,9 @@ export function MomentosCompetencias({ datos, series }: { datos: Fila[]; series:
               {series.map((s) => {
                 const v = f[s.clave]
                 return (
-                  <span key={s.clave} className="flex h-3.5 items-center gap-1.5 pr-8" title={`${s.nombre}: ${typeof v === 'number' ? `${num(v)} %` : 'sin dato'}`}>
+                  <span key={s.clave} className="flex h-3.5 items-center gap-1.5 pr-8" title={`${s.nombre}: ${typeof v === 'number' ? `${nota(v)} de 20` : 'sin dato'}`}>
                     {typeof v === 'number' && <Muestra serie={s} className="h-3 shrink-0 border-l-0" ancho={v} />}
-                    <span className="text-xs leading-none font-bold tabular-nums">{typeof v === 'number' ? num(v, 0) : '—'}</span>
+                    <span className="text-xs leading-none font-bold tabular-nums">{typeof v === 'number' ? nota(v) : '—'}</span>
                   </span>
                 )
               })}
@@ -164,13 +168,14 @@ export function MomentosCompetencias({ datos, series }: { datos: Fila[]; series:
   )
 }
 
-/** Una medida por semana. Las semanas sin actividad quedan vacías, no en cero, cuando la medida es un porcentaje. */
-export function Semanal({ datos, campo, nombre, unidad, maximo }: { datos: Fila[]; campo: string; nombre: string; unidad: string; maximo?: number }) {
+/** Una medida por semana. Las semanas sin actividad quedan vacías, no en cero, cuando la medida es una nota (sin `unidad`). */
+export function Semanal({ datos, campo, nombre, unidad = DE_20 }: { datos: Fila[]; campo: string; nombre: string; unidad?: string }) {
+  const esNota = unidad === DE_20
   const eje = <XAxis dataKey="semana" {...EJE} tickFormatter={(v: string) => fecha(v)} minTickGap={18} />
-  const valores = <YAxis domain={[0, maximo ?? 'auto']} {...EJE} axisLine={false} allowDecimals={false} />
+  const valores = <YAxis domain={[0, esNota ? 100 : 'auto']} {...EJE} axisLine={false} allowDecimals={false} {...(esNota && EJE_NOTA)} />
   const globo = <Tooltip content={<Globo unidad={unidad} titulo={(f) => `Semana del ${fecha(String(f.semana))}`} />} />
   const margen = { top: 10, right: 10, left: -16, bottom: 0 }
-  return maximo
+  return esNota
     ? (
       <LineChart data={datos} margin={margen}>
         {REJILLA}{eje}{valores}{globo}
@@ -185,15 +190,15 @@ export function Semanal({ datos, campo, nombre, unidad, maximo }: { datos: Fila[
     )
 }
 
-/** Pocas semanas, con el porcentaje escrito sobre cada barra. */
+/** Pocas semanas, con la nota escrita sobre cada barra. */
 export function BarrasSemana({ datos, campo, nombre }: { datos: Fila[]; campo: string; nombre: string }) {
   return (
     <BarChart data={datos} margin={{ top: 28, right: 0, left: 0, bottom: 0 }} barCategoryGap={7}>
       <XAxis dataKey="semana" axisLine={false} tickLine={false} interval={0} tick={{ fill: 'var(--foreground)', fontSize: 15 }} tickFormatter={(v: string) => fecha(v)} />
       <YAxis hide domain={[0, 'dataMax']} />
-      <Tooltip cursor={{ fill: 'var(--muted)', opacity: 0.6 }} content={<Globo unidad="%" titulo={(f) => `Semana del ${fecha(String(f.semana))}`} />} />
+      <Tooltip cursor={{ fill: 'var(--muted)', opacity: 0.6 }} content={<Globo unidad={DE_20} titulo={(f) => `Semana del ${fecha(String(f.semana))}`} />} />
       <Bar dataKey={campo} name={nombre} fill="var(--ring)" maxBarSize={84} minPointSize={2}>
-        <LabelList dataKey={campo} position="top" offset={8} fontSize={17} fontWeight={700} fill="var(--foreground)" formatter={(v: unknown) => porc(v as number)} />
+        <LabelList dataKey={campo} position="top" offset={8} fontSize={17} fontWeight={700} fill="var(--foreground)" formatter={(v: unknown) => nota(v as number)} />
       </Bar>
     </BarChart>
   )
@@ -228,7 +233,7 @@ export function CeldaCalor({ valor, className, etiqueta }: { valor: number | nul
       className={cn('h-9 min-w-10 text-center text-xs tabular-nums', sinDato && 'text-muted-foreground', className)} aria-label={etiqueta} title={etiqueta}
       style={sinDato ? undefined : { background: `rgb(var(--calor) / ${alto ? 0.2 + valor / 125 : 0.08 + valor * 0.0056})`, color: alto ? 'var(--primary-foreground)' : undefined }}
     >
-      {sinDato ? '·' : Math.round(valor)}
+      {sinDato ? '·' : nota(valor)}
     </td>
   )
 }

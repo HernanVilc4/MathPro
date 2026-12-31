@@ -114,11 +114,14 @@ export interface CierrePractica {
   decision: { accion: string; mensaje: string; motivo: string } | null
   insignias: InsigniaNueva[]
 }
+/** «¿Qué crees que hiciste?». `fue`: lo que muestra la respuesta, si se puede saber. */
+export interface DatosReflexion { opciones: string[]; fue: string | null; pregunta: string | null }
 export interface RespuestaEjercicio {
   correcta: boolean
   mensaje: string
   xp: number
   posible_error?: string
+  reflexion?: DatosReflexion
   practica: CierrePractica | null
   ejercicio: Ejercicio
 }

@@ -6,7 +6,7 @@ import { Campo, Encabezado, Panel, Selector, Volver, useConfirmar } from '@/comu
 import { Datos, Girando, Vacio } from '@/comun/estados'
 import { api, consulta as url } from '@/lib/api'
 import { useAccion, useDatos } from '@/lib/datos'
-import { fecha, plural, porc } from '@/lib/formato'
+import { fecha, nota, plural } from '@/lib/formato'
 import type { Pagina } from '@/lib/tipos'
 import { TIPOS_ACTIVIDAD, opcionesDe, type Asignacion, type DatosPanel } from '@/lib/tiposPersonal'
 import { cn } from '@/lib/utils'
@@ -78,7 +78,7 @@ function Detalle({ g }: { g: Grupo }) {
               onChange={() => setFuera(fuera.includes(e.id) ? fuera.filter((x) => x !== e.id) : [...fuera, e.id])}
             />
             <span className="min-w-0 flex-1 break-words">{e.nombre}{abiertas.has(e.id) && <span className="block text-sm text-muted-foreground">Ya tiene una actividad hasta el {fecha(abiertas.get(e.id))}</span>}</span>
-            <strong className="whitespace-nowrap tabular-nums"><span className="sr-only">Dominio: </span>{porc(e.dominio, 1)}</strong>
+            <strong className="whitespace-nowrap tabular-nums"><span className="sr-only">Dominio: </span>{nota(e.dominio)}</strong>
           </label>
         ))}
       </fieldset>

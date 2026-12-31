@@ -125,6 +125,8 @@ test('diagnóstico, ruta, lección, práctica y examen final', async ({ browser,
         await page.getByRole('button', { name: 'Comprobar' }).click()
         const seguir = page.getByRole('button', { name: /Siguiente ejercicio|Ver mi resultado/ })
         await expect(page.getByRole('main').getByRole('status').first()).toBeVisible()
+        const pensar = page.getByRole('region', { name: '¿Qué crees que hiciste?' })
+        if (await pensar.isVisible()) await pensar.getByRole('button', { name: 'Me apuré' }).click()
         if (await seguir.isVisible()) break
       }
       await page.getByRole('button', { name: /Siguiente ejercicio|Ver mi resultado/ }).click()

@@ -33,6 +33,8 @@ Una práctica independiente tiene 10 ejercicios, así que 0–4 aciertos llevan 
 | 70 – 84 % | Logrado |
 | 85 – 100 % | Destacado |
 
+En pantalla, PDF y Excel todo se muestra como **nota de 0 a 20** (porcentaje ÷ 5): 50 % es 10, 70 % es 14 y 85 % es 17. El motor, la base y los Parámetros siguen en porcentaje, igual que la exportación de investigación.
+
 Con menos de 5 respuestas de práctica el nivel se muestra como **preliminar**.
 
 ## Cálculo del dominio
@@ -61,6 +63,14 @@ Dificultad: básica 0.8, intermedia 1.0, avanzada 1.2.
 Pretest 50 %. Cinco ejercicios intermedios, del más reciente al más antiguo: acierto, acierto, acierto con pista, resuelto tras fallar, acierto.
 
 Pesos: 1, 0.9, 0.5·0.81 = 0.405, 0.729, 0.6561; suma 3.6901. Valores por peso: 1 + 0.9 + 0.405 + 0.3645 + 0.6561 = 3.3256. Con el pretest: (3.3256 + 1) / (3.6901 + 2) = 0.760. Dominio: **76.0 %**, Logrado.
+
+## Clase en vivo
+
+- **Individual**: es una práctica normal; cuenta para el dominio y genera decisión del motor.
+- **Por equipos**: dos intentos por ejercicio y una sola nota para quienes asistieron: 20 × aciertos a la primera ÷ ejercicios. No cambia el dominio ni la ruta, porque no se sabe quién lo resolvió. Da 20 puntos de XP.
+- **Pregunta de salida**: tres ejercicios individuales, un intento y sin pistas. Cuenta para el dominio.
+- Quien falta queda sin nota, no con cero. La nota del docente reemplaza a la calculada.
+- Al terminar la clase, una práctica a medias se cierra con lo respondido.
 
 ## Elección de ejercicios
 

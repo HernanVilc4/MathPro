@@ -4,6 +4,8 @@
 """
 from dataclasses import dataclass
 
+from contenidos.numeros import sobre_20
+
 NIVELES = {
     "inicial": "Nivel inicial",
     "en_proceso": "En proceso",
@@ -99,35 +101,36 @@ def mezcla(dificultad, cantidad):
 
 def decidir(porcentaje, desaprobadas_seguidas, p):
     """Regla que se aplica al terminar una práctica. Devuelve la acción y su justificación."""
-    acierto = f"Acertaste a la primera el {porcentaje:.0f} % de los ejercicios"
+    acierto = f"Tu nota en esta práctica es {sobre_20(porcentaje)} de 20"
+    avanza = sobre_20(p["regla_practica_hasta"] + 1)
     if desaprobadas_seguidas >= p["desaprobadas_para_alerta"]:
         return Decision(
             "alternativa",
             "Probemos otra forma de entenderlo: una lección alternativa y ejercicios guiados.",
-            f"Llevas {desaprobadas_seguidas} prácticas seguidas que te cuestan; en la última acertaste a la primera el {porcentaje:.0f} %. Probamos otra forma de explicarlo y avisamos a tu docente.",
+            f"Llevas {desaprobadas_seguidas} prácticas seguidas que te cuestan; en la última tu nota fue {sobre_20(porcentaje)} de 20. Probamos otra forma de explicarlo y avisamos a tu docente.",
         )
     if porcentaje <= p["regla_refuerzo_hasta"]:
         return Decision(
             "refuerzo",
             "Volvamos a lo esencial con una explicación y ejemplos sencillos.",
-            f"{acierto}. Con {p['regla_refuerzo_hasta']} % o menos conviene volver a lo esencial.",
+            f"{acierto}. Con menos de {sobre_20(p['regla_refuerzo_hasta'] + 1)} conviene volver a lo esencial.",
         )
     if porcentaje <= p["regla_practica_hasta"]:
         return Decision(
             "practica",
             "Vas bien. Una práctica más, hecha para ti, y lo afianzas.",
-            f"{acierto}. Con {p['regla_practica_hasta'] + 1} % o más pasas al siguiente tema.",
+            f"{acierto}. Con {avanza} o más pasas al siguiente tema.",
         )
     if porcentaje <= p["regla_avance_hasta"]:
         return Decision(
             "avanzar",
             "¡Lo lograste! Sigue con el próximo tema; te avisaremos cuándo repasar este.",
-            f"{acierto}. Desde {p['regla_practica_hasta'] + 1} % se pasa al siguiente tema, con un repaso más adelante para no olvidarlo.",
+            f"{acierto}. Desde {avanza} se pasa al siguiente tema, con un repaso más adelante para no olvidarlo.",
         )
     return Decision(
         "reto",
         "¡Todo correcto! Acepta un reto avanzado o sigue con el próximo tema.",
-        f"{acierto}. Con más de {p['regla_avance_hasta']} % se desbloquea un reto avanzado.",
+        f"{acierto}. Desde {sobre_20(p['regla_avance_hasta'] + 1)} se desbloquea un reto avanzado.",
     )
 
 
@@ -146,7 +149,7 @@ def ordenar_ruta(resultados, p):
             "logrado": "buen inicio; lo confirmaremos con más ejercicios.",
             "destacado": "muy buen inicio; dos preguntas no bastan, así que lo confirmaremos con una práctica.",
         }
-        return f"Obtuviste {porcentaje:.0f} % en el diagnóstico: {textos[nivel(porcentaje, p)]}"
+        return f"Tu nota en el diagnóstico es {sobre_20(porcentaje)} de 20: {textos[nivel(porcentaje, p)]}"
 
     orden = sorted(resultados, key=lambda c: (-1 if resultados[c][1] is None else resultados[c][1], resultados[c][0]))
     return [(codigo, motivo(resultados[codigo][1])) for codigo in orden]

@@ -12,6 +12,8 @@ export function num(v: number | null | undefined, decimales = 1) {
 }
 
 export const porc = (v: number | null | undefined, decimales = 0) => (v === null || v === undefined ? '—' : `${num(v, decimales)}\u00a0%`)
+/** El dominio y los aciertos llegan de 0 a 100; en pantalla todo se muestra como nota de 0 a 20. */
+export const nota = (v: number | null | undefined) => num(v == null ? v : v / 5)
 export const conSigno = (v: number | null | undefined, decimales = 1) => (v === null || v === undefined ? '—' : `${v > 0 ? '+' : ''}${num(v, decimales)}`)
 
 /** «987 654 321». */
@@ -66,6 +68,8 @@ export const PRACTICAS: Record<string, string> = {
   corta: 'Comprueba lo aprendido, sin pistas y con un solo intento. No afecta tus exámenes.',
   repaso: 'Ejercicios parecidos a los que fallaste antes, con otros números.',
   recuperacion: 'Tu docente la preparó para reforzar este tema.',
+  clase: 'Es la práctica de tu clase de hoy. Tu docente ve cómo vas.',
+  salida: 'Un solo intento y sin pistas, para saber qué te llevas de la clase.',
   reto: 'Ejercicios más difíciles, para cuando ya dominas el tema.',
 }
 export const GRUPOS: Record<string, string> = { sin_asignar: 'Sin asignar', experimental: 'Experimental', control: 'Control' }

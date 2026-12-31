@@ -6,7 +6,7 @@ import { Volver, Encabezado, Panel } from '@/comun/bloques'
 import { Datos } from '@/comun/estados'
 import { descargar } from '@/lib/api'
 import { useAccion, useDatos } from '@/lib/datos'
-import { fecha, num, porc } from '@/lib/formato'
+import { fecha, num } from '@/lib/formato'
 import type { Aplicacion } from '@/lib/tiposPersonal'
 import { Etiqueta, Tabla } from './comunes'
 
@@ -79,12 +79,11 @@ export default function Resultados() {
               </dl>
               <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
                 <Panel titulo="Resultados por estudiante">
-                  <Tabla etiqueta="Resultados por estudiante" columnas={['Estudiante', 'Nota', 'Acierto', 'Situación', 'Inicio', '']}>
+                  <Tabla etiqueta="Resultados por estudiante" columnas={['Estudiante', 'Nota (0 a 20)', 'Situación', 'Inicio', '']}>
                     {filas.flatMap((f) => (f.intentos.length ? f.intentos : [null]).map((i) => (
                       <tr key={`${f.estudiante}-${i?.id ?? 0}`}>
                         <th scope="row" className="min-w-40 text-left font-normal"><Link to={`/estudiantes/${f.estudiante}`} className="font-bold underline">{f.nombre}</Link><span className="block text-sm text-muted-foreground">{f.codigo}</span></th>
                         <td className="font-bold tabular-nums">{num(i?.nota, 2)}</td>
-                        <td className="whitespace-nowrap tabular-nums">{porc(i?.porcentaje, 1)}</td>
                         <td>{i ? <><Etiqueta tono={i.estado === 'entregado' ? 'exito' : 'neutro'}>{i.estado_texto}</Etiqueta>{i.numero > 1 && <span className="block text-sm">Intento {i.numero}</span>}</> : <Etiqueta tono="aviso">Sin rendir</Etiqueta>}</td>
                         <td className="whitespace-nowrap">{i ? fecha(i.inicio, 'hora') : '—'}</td>
                         <td className="text-right max-sm:text-left! max-sm:empty:hidden!">{i?.fin && i.nota !== null && <Button asChild variant="outline" className="px-3.5"><Link to={`/intentos/${i.id}`} aria-label={`Ver respuestas de ${f.nombre}${i.numero > 1 ? `, intento ${i.numero}` : ''}`}>Ver</Link></Button>}</td>

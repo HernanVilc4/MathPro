@@ -11,6 +11,7 @@ from rest_framework.exceptions import ValidationError
 from contenidos.models import Desempeno, Leccion, TipoError
 from contenidos.numeros import coincide
 from contenidos.pasos import dividir, pide
+from contenidos.reflexion import error_exacto, reflexion
 from contenidos.servicios import calificar, exigir_numero, publica, solucion, texto_de
 from nucleo.errores import Conflicto
 from nucleo.parametros import todos
@@ -25,7 +26,9 @@ from .seleccion import con_pasos, elegir, equivalente
 PASOS_LECTURA = ["teoria", "cotidianos", "visuales", "ejemplos", "resumen"]
 PASOS_LECCION = ["teoria", "cotidianos", "visuales", "ejemplos", "actividad", "guiada", "independiente", "corta", "resumen"]
 PASOS_ALTERNATIVA = ["teoria", "visuales", "ejemplos", "guiada", "resumen"]
-TIPOS_QUE_DECIDEN = {Practica.Tipo.INDEPENDIENTE, Practica.Tipo.RECUPERACION, Practica.Tipo.CORTA}
+TIPOS_QUE_DECIDEN = {Practica.Tipo.INDEPENDIENTE, Practica.Tipo.RECUPERACION, Practica.Tipo.CORTA, Practica.Tipo.CLASE}
+TIPOS_DE_CLASE = {Practica.Tipo.CLASE, Practica.Tipo.SALIDA}
+SIN_AYUDA = {Practica.Tipo.CORTA, Practica.Tipo.SALIDA}  # un intento y sin pistas
 REPARTOS = {Practica.Tipo.GUIADA: {1: 3}, Practica.Tipo.CORTA: {1: 1, 2: 3, 3: 1}, Practica.Tipo.RETO: {3: 5}}
 # Estimación para orientar, no una medición: 2 minutos por ejercicio, 100 palabras por minuto y 5 minutos de laboratorio.
 MINUTOS_EJERCICIO, PALABRAS_MINUTO, MINUTOS_LABORATORIO = 2, 100, 5
@@ -133,9 +136,9 @@ def _actualizar_paso(estudiante, dominio, p):
 
 # --- Prácticas ------------------------------------------------------------------------------------------------------
 
-def _componer(estudiante, desempeno, tipo, dificultad, p):
+def _componer(estudiante, desempeno, tipo, dificultad, p, cantidad=None):
     """Lista de (pregunta, error que se repasa o None)."""
-    reparto = REPARTOS.get(tipo) or motor.mezcla(dificultad, int(p["ejercicios_practica"]))
+    reparto = REPARTOS.get(tipo) or motor.mezcla(dificultad, cantidad or int(p["ejercicios_practica"]))
     seleccion = []
     if tipo == Practica.Tipo.GUIADA:
         seleccion = [(q, None) for q in con_pasos(estudiante, desempeno, 3)]
@@ -156,7 +159,7 @@ def _componer(estudiante, desempeno, tipo, dificultad, p):
 
 
 @transaction.atomic
-def crear_practica(estudiante, desempeno, tipo, dificultad=None, asignacion=None):
+def crear_practica(estudiante, desempeno, tipo, dificultad=None, asignacion=None, cantidad=None):
     """Crea una práctica o devuelve la que quedó abierta, para continuar donde se dejó."""
     abierta = estudiante.practicas.filter(desempeno=desempeno, tipo=tipo, fin=None).first()
     if abierta:
@@ -168,7 +171,7 @@ def crear_practica(estudiante, desempeno, tipo, dificultad=None, asignacion=None
     dominio = estudiante.dominios.filter(desempeno=desempeno).values_list("dominio", flat=True).first()
     fija = {Practica.Tipo.GUIADA: 1, Practica.Tipo.CORTA: 2, Practica.Tipo.RETO: 3}.get(tipo)
     dificultad = fija or dificultad or motor.dificultad_recomendada(dominio, p)
-    seleccion = _componer(estudiante, desempeno, tipo, dificultad, p)
+    seleccion = _componer(estudiante, desempeno, tipo, dificultad, p, cantidad)
     if not seleccion:
         raise Conflicto("No hay ejercicios disponibles para este tema. Avisa a tu docente.")
     try:
@@ -186,11 +189,11 @@ def crear_practica(estudiante, desempeno, tipo, dificultad=None, asignacion=None
 
 
 def intentos_permitidos(practica):
-    return 1 if practica.tipo == Practica.Tipo.CORTA else 2
+    return 1 if practica.tipo in SIN_AYUDA else 2
 
 
 def con_pistas(practica):
-    return practica.tipo != Practica.Tipo.CORTA
+    return practica.tipo not in SIN_AYUDA
 
 
 INTENTOS_PASO = 2
@@ -277,6 +280,8 @@ def ejercicio_para_docente(ejercicio):
                 "visual": i.alternativa.visual if i.alternativa else None,
                 "es_correcta": i.es_correcta,
                 "tipo_error": i.get_tipo_error_display() if i.tipo_error and i.tipo_error != TipoError.NO_IDENTIFICADO else None,
+                "hizo": exacto[0] if (exacto := None if i.es_correcta else error_exacto(version, i.alternativa, i.valor)) else None,
+                "reflexion": i.reflexion or None,
             }
             for i in ejercicio.intentos.all()
         ],
@@ -296,6 +301,11 @@ def _bloquear(estudiante, ejercicio_id):
         raise ValidationError("El ejercicio no existe.")
     if ejercicio.estado != EjercicioPractica.Estado.PENDIENTE:
         raise Conflicto("Este ejercicio ya está resuelto.")
+    practica = ejercicio.practica
+    if practica.tipo in TIPOS_DE_CLASE and (
+        practica.de_clase.filter(clase__pausada=True).exists() or practica.de_salida.filter(clase__pausada=True).exists()
+    ):
+        raise Conflicto("Tu docente pausó la clase. Espera a que la reanude.")
     return ejercicio
 
 
@@ -303,7 +313,7 @@ def _bloquear(estudiante, ejercicio_id):
 def pedir_pista(estudiante, ejercicio_id):
     ejercicio = _bloquear(estudiante, ejercicio_id)
     if not con_pistas(ejercicio.practica):
-        raise Conflicto("En la evaluación corta no se usan pistas.")
+        raise Conflicto("Aquí no se usan pistas.")
     ejercicio.pistas_usadas = min(ejercicio.pistas_usadas + 1, len(ejercicio.version.pistas))
     ejercicio.save(update_fields=["pistas_usadas"])
     return ejercicio_para_estudiante(ejercicio)
@@ -370,6 +380,8 @@ def responder(estudiante, ejercicio_id, alternativa=None, valor=""):
     respuesta = {"correcta": nota.correcta, "mensaje": mensaje, "xp": 0, "practica": None}
     if not nota.correcta and nota.tipo_error != "no_identificado":
         respuesta["posible_error"] = IntentoPractica(tipo_error=nota.tipo_error).get_tipo_error_display()
+    if not nota.correcta and numero == 1:
+        respuesta["reflexion"] = reflexion(ejercicio.version, nota.alternativa, nota.valor, nota.tipo_error)
     if cerrado:
         p = todos()
         dominio = estudiante.dominios.filter(desempeno=ejercicio.practica.desempeno).values_list("dominio", flat=True).first()
@@ -380,6 +392,32 @@ def responder(estudiante, ejercicio_id, alternativa=None, valor=""):
             respuesta["practica"] = _finalizar(ejercicio.practica, p)
     respuesta["ejercicio"] = ejercicio_para_estudiante(ejercicio)
     return respuesta
+
+
+@transaction.atomic
+def reflexionar(estudiante, ejercicio_id, texto):
+    """Guarda qué cree que hizo en su primer error. Una sola vez y solo entre las opciones ofrecidas."""
+    intento = IntentoPractica.objects.select_related("ejercicio__version__pregunta", "alternativa").filter(
+        ejercicio=ejercicio_id, ejercicio__practica__estudiante=estudiante, numero=1, es_correcta=False
+    ).first()
+    if intento is None:
+        raise ValidationError("No hay un error que revisar en este ejercicio.")
+    if texto not in reflexion(intento.ejercicio.version, intento.alternativa, intento.valor, intento.tipo_error)["opciones"]:
+        raise ValidationError({"texto": "Elige una de las opciones."})
+    if not intento.reflexion:
+        intento.reflexion = texto
+        intento.save(update_fields=["reflexion"])
+
+
+def cerrar_incompleta(practica):
+    """Al terminar la clase: cuenta lo que respondió y descarta lo que no llegó a ver, sin tomarlo como error."""
+    pendientes = practica.ejercicios.filter(estado=EjercicioPractica.Estado.PENDIENTE)
+    if not practica.ejercicios.filter(intentos__isnull=False).exists():
+        practica.delete()
+        return
+    pendientes.filter(intentos__isnull=True).delete()
+    pendientes.update(estado=EjercicioPractica.Estado.NO_RESUELTO, resuelto=timezone.now())
+    _finalizar(practica, todos())
 
 
 def _finalizar(practica, p):
@@ -586,7 +624,7 @@ def marcar_paso(estudiante, leccion, paso):
 
 def _marcar_practica_en_leccion(practica):
     """Las prácticas completan su paso desde el servidor, en la lección principal y en la alternativa."""
-    paso = {Practica.Tipo.RECUPERACION: "independiente", Practica.Tipo.RETO: "independiente"}.get(practica.tipo, practica.tipo)
+    paso = {Practica.Tipo.RECUPERACION: "independiente", Practica.Tipo.CLASE: "independiente", Practica.Tipo.RETO: "independiente"}.get(practica.tipo, practica.tipo)
     for leccion in lecciones_visibles(practica.estudiante).filter(unidad__desempeno=practica.desempeno):
         marcar_paso(practica.estudiante, leccion, paso)
 

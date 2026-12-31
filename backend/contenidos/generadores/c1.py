@@ -67,6 +67,11 @@ def fraccion_pintada(r):
         explicacion="En una fracción, el denominador cuenta todas las partes iguales del entero y el numerador, las partes que se consideran.",
         pistas=["Cuenta primero en cuántas partes iguales está dividido el entero.", "Compara las partes pintadas con el total, no con las partes sin pintar."],
         tipo="grafico", tipo_error="conceptual",
+        hizo={
+            Fraction(resto, den): ("Conté las partes sin pintar.", "¿Qué partes te pide la pregunta: las pintadas o las otras?"),
+            Fraction(n, resto): ("Comparé las pintadas con las no pintadas.", "¿En cuántas partes iguales está dividido todo el entero?"),
+            Fraction(den, n): ("Puse el total arriba y las pintadas abajo.", "¿Qué número dice en cuántas partes se dividió el entero: el de arriba o el de abajo?"),
+        },
     )
 
 
@@ -96,6 +101,11 @@ def porcentaje_a_fraccion(r):
         explicacion="Un porcentaje es una fracción de denominador 100. Para hallar la fracción irreducible se simplifica por el máximo común divisor.",
         pistas=["Escribe el porcentaje como una fracción con denominador 100.", "Busca un número que divida exactamente al numerador y a 100."],
         tipo="opcion", tipo_error="conceptual",
+        hizo={
+            1 - valor: ("Escribí la parte que falta para llegar al 100 %.", "¿Te piden esa parte o la que falta?"),
+            Fraction(1, p): ("Puse el porcentaje como denominador.", "«Por ciento» quiere decir «de cada…». ¿De cada cuántos?"),
+            Fraction(p, 10): ("Escribí el porcentaje sobre 10.", "Cuando hablamos de porcentaje, ¿en cuántas partes se divide el entero?"),
+        },
     )
 
 
@@ -122,6 +132,10 @@ def porcentaje_pintado(r):
         pistas=["Escribe primero la fracción pintada.", f"¿Por cuánto multiplicas {den} para llegar a 100?"],
         tipo="grafico", tipo_error="conceptual", unidad="%",
         errores=sin(valor, {n: "conceptual", 100 - valor: "interpretacion"}),
+        hizo={
+            n: ("Escribí la cantidad de cuadros pintados.", "Si hubiera 100 cuadros en total, ¿cuántos estarían pintados?"),
+            100 - valor: ("Calculé la parte sin pintar.", "¿Qué parte te piden: la pintada o la otra?"),
+        },
     )
 
 
@@ -150,6 +164,10 @@ def porcentaje_de_cantidad(r):
         pistas=["Calcula primero el 10 % del total y úsalo como referencia.", f"El {p} % significa {p} de cada 100."],
         tipo_error="calculo", unidad=unidad,
         errores=sin(valor, {total - valor: "interpretacion", p: "conceptual"}),
+        hizo={
+            total - valor: ("Calculé lo que queda, no la parte que piden.", "¿La pregunta es por esa parte o por el resto?"),
+            p: ("Escribí el porcentaje como si fuera la cantidad.", "El porcentaje es «de cada 100». ¿Cuánto es el 10 % del total?"),
+        },
     )
 
 
@@ -176,6 +194,10 @@ def cantidad_a_porcentaje(r):
         pistas=["Identifica cuál número es la parte y cuál es el total.", "Escribe la fracción parte sobre total antes de calcular."],
         tipo_error="procedimiento", unidad="%",
         errores=sin(valor, {a: "conceptual", 100 - valor: "interpretacion"}),
+        hizo={
+            a: ("Escribí la cantidad como si fuera el porcentaje.", "Si el total fuera 100, ¿cuántos serían?"),
+            100 - valor: ("Calculé el porcentaje de los demás.", "¿De qué grupo te piden el porcentaje?"),
+        },
     )
 
 
@@ -205,6 +227,11 @@ def expresion_equivalente(r):
         explicacion="Una fracción, un decimal y un porcentaje pueden representar la misma parte de un entero. Se pasa de una forma a otra dividiendo y multiplicando por 100.",
         pistas=["La barra de la fracción indica una división.", "Estima: ¿la parte es mayor o menor que la mitad?"],
         tipo="opcion", tipo_error="conceptual",
+        hizo={
+            Fraction(10 * a + b, 100): ("Junté los dos números de la fracción.", "¿Qué operación indica la raya de la fracción?"),
+            valor / 10: ("Corrí el punto decimal un lugar de más.", "¿Cuánto da dividir el número de arriba entre el de abajo?"),
+            1 - valor: ("Calculé la parte que falta para completar el entero.", "¿Te piden esa parte o la que falta?"),
+        },
     )
 
 
@@ -235,6 +262,11 @@ def hallar_el_total(r):
         pistas=["El dato que te dan es la parte, no el total.", "El total debe ser mayor que la parte conocida."],
         tipo_error="procedimiento", unidad=unidad,
         errores=sin(total, {Fraction(parte * p, 100): "procedimiento", parte + p: "conceptual", Fraction(parte * (100 + p), 100): "conceptual"}),
+        hizo={
+            Fraction(parte * p, 100): ("Saqué el porcentaje de la parte, como si fuera el total.", "¿El total debe ser mayor o menor que la parte que ya conoces?"),
+            parte + p: ("Sumé el porcentaje a la cantidad.", "¿Se puede sumar una cantidad con un porcentaje?"),
+            Fraction(parte * (100 + p), 100): ("Aumenté la parte en ese porcentaje.", "Si ya sabes cuánto vale esa parte, ¿cuánto vale el 1 %?"),
+        },
     )
 
 
@@ -269,6 +301,10 @@ def queda_despues_de_dos(r):
         pistas=["Calcula primero qué parte queda después del primer uso.", "El segundo porcentaje se toma de ese resto."],
         tipo_error="conceptual", unidad="%",
         errores=sin(valor, {x: t for x, t in {primero - p: "conceptual", primero * p / 100: "interpretacion"}.items() if x > 0}),
+        hizo={
+            primero * p / 100: ("Calculé lo que se usó la segunda vez.", "¿Te piden lo que se usó o lo que queda?"),
+            primero - p: ("Resté los dos porcentajes como si fueran del mismo total.", "¿De qué cantidad se toma el segundo porcentaje?"),
+        },
     )
 
 
@@ -294,6 +330,10 @@ def agua_en_tanque(r):
         pistas=["El porcentaje se aplica al contenido, no a la capacidad del tanque.", "Si se gasta una parte, ¿qué porcentaje del contenido queda?"],
         tipo_error="procedimiento",
         errores=sin(valor, {x: t for x, t in {f * p / 100: "interpretacion", f - Fraction(p, 100): "conceptual"}.items() if x > 0}),
+        hizo={
+            f * p / 100: ("Calculé lo que se gastó.", "¿Te piden lo que se gastó o lo que queda?"),
+            f - Fraction(p, 100): ("Resté el porcentaje como si el tanque estuviera lleno.", "¿El porcentaje es de todo el tanque o de lo que contiene?"),
+        },
     )
 
 

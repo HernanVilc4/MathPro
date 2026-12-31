@@ -83,7 +83,7 @@ def _errores(consulta, limite):
 
 def _temas(filas):
     return [
-        {"tema": f["nombre"], "dominio": f["dominio"], "nivel": NIVELES[f["nivel"]], "respuestas": f["evidencias"], "errores_pendientes": f["errores_pendientes"]}
+        {"tema": f["nombre"], "nota_de_0_a_20": round(f["dominio"] / 5, 1), "nivel": NIVELES[f["nivel"]], "respuestas": f["evidencias"], "errores_pendientes": f["errores_pendientes"]}
         for f in filas if f["dominio"] is not None
     ]
 
@@ -103,7 +103,13 @@ def resumen_estudiante(estudiante):
             }
             for e in pendientes
         ],
-        "ultimas_semanas": [{**s, "semana": str(s["semana"])} for s in evolucion(estudiante, 4)],
+        "ultimas_semanas": [
+            {
+                "semana": str(s["semana"]), "minutos": s["minutos"], "ejercicios": s["ejercicios"],
+                "nota_de_0_a_20": s["porcentaje"] if s["porcentaje"] is None else round(s["porcentaje"] / 5, 1),
+            }
+            for s in evolucion(estudiante, 4)
+        ],
     }
     return _redactar(ALUMNO, datos)
 
@@ -133,7 +139,7 @@ def mensaje_apoderado(estudiante, docente, alerta_id=None):
             raise ValidationError({"alerta": "Esa alerta no es de este estudiante."})
     datos = {"situacion": [depurar(_sin_codigos(a.motivo), estudiante) for a in alertas[:3]]}
     if not datos["situacion"]:
-        temas = sorted(_temas(matriz(estudiante)), key=lambda t: t["dominio"])
+        temas = sorted(_temas(matriz(estudiante)), key=lambda t: t["nota_de_0_a_20"])
         if not temas:
             raise Conflicto("Aún no hay datos para contarle al apoderado.", code="sin_datos")
         datos = {"situacion": ["Sin problemas urgentes: informa cómo va."], "temas_mas_debiles": temas[:2], "temas_mas_fuertes": temas[-2:]}

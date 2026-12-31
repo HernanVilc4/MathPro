@@ -152,33 +152,37 @@ def diccionario_excel():
     return a_bytes(libro)
 
 
+def _nota(porcentaje):
+    return porcentaje if porcentaje is None else round(porcentaje / 5, 1)
+
+
 def grupal_excel(filas):
-    """Reporte para el docente, con nombres."""
+    """Reporte para el docente, con nombres y todo de 0 a 20. La exportación de investigación conserva la escala de 0 a 100."""
     libro = Workbook()
     columnas = [
-        "Estudiante", "Código", "Sección", "Grupo", "Pretest", "Postest", "Diferencia", "Puntos porcentuales", "Dominio (%)", "Minutos activos",
-        "Días activos", "Prácticas", "Ejercicios", "Aciertos a la primera (%)", "Lecciones", "Errores", "Errores superados", "Necesita apoyo",
+        "Estudiante", "Código", "Sección", "Grupo", "Pretest", "Postest", "Diferencia", "Dominio (0 a 20)", "Minutos activos",
+        "Días activos", "Prácticas", "Ejercicios", "Aciertos a la primera (0 a 20)", "Lecciones", "Errores", "Errores superados", "Necesita apoyo",
     ]
     agregar_hoja(libro, "Estudiantes", columnas, [
         [
-            f["nombre"], f["codigo"], f["seccion_texto"], GRUPOS[f["grupo"]], f["pre_nota"], f["pos_nota"], f["dif_nota"], f["dif_pp"],
-            f["dominio_promedio"], f["minutos"], f["dias_activos"], f["practicas"], f["ejercicios"], f["porcentaje_aciertos"], f["lecciones"],
+            f["nombre"], f["codigo"], f["seccion_texto"], GRUPOS[f["grupo"]], f["pre_nota"], f["pos_nota"], f["dif_nota"],
+            _nota(f["dominio_promedio"]), f["minutos"], f["dias_activos"], f["practicas"], f["ejercicios"], _nota(f["porcentaje_aciertos"]), f["lecciones"],
             f["errores"], f["errores_superados"], "Sí" if f["necesita_apoyo"] else "No",
         ]
         for f in filas
     ])
     comparacion = comparar_grupos(filas, CODIGOS_COMPETENCIA)
     nombres = {c: corto for c, _, corto in COMPETENCIAS}
-    hoja = agregar_hoja(libro, "Competencias", ["Competencia", "Pretest (%)", "Postest (%)", "Diferencia (p.p.)", "n"], [
-        [f"{c['codigo']} {nombres[c['codigo']]}", c["pre"], c["pos"], c["diferencia"], c["n"]] for c in comparacion
+    hoja = agregar_hoja(libro, "Competencias", ["Competencia", "Pretest (0 a 20)", "Postest (0 a 20)", "Diferencia", "n"], [
+        [f"{c['codigo']} {nombres[c['codigo']]}", _nota(c["pre"]), _nota(c["pos"]), _nota(c["diferencia"]), c["n"]] for c in comparacion
     ])
     grafico = BarChart()
-    grafico.title, grafico.y_axis.title, grafico.y_axis.scaling.max, grafico.y_axis.scaling.min = "Pretest y postest", "% de acierto", 100, 0
+    grafico.title, grafico.y_axis.title, grafico.y_axis.scaling.max, grafico.y_axis.scaling.min = "Pretest y postest", "Nota", 20, 0
     grafico.x_axis.delete = grafico.y_axis.delete = False
     grafico.add_data(Reference(hoja, min_col=2, max_col=3, min_row=1, max_row=5), titles_from_data=True)
     grafico.set_categories(Reference(hoja, min_col=1, min_row=2, max_row=5))
     grafico.width, grafico.height = 20, 9
     hoja.add_chart(grafico, "A8")
-    agregar_hoja(libro, "Desempeños", ["Estudiante", *DESEMPENOS], [[f["nombre"], *(f["dominio"].get(c) for c in DESEMPENOS)] for f in filas])
+    agregar_hoja(libro, "Desempeños", ["Estudiante", *DESEMPENOS], [[f["nombre"], *(_nota(f["dominio"].get(c)) for c in DESEMPENOS)] for f in filas])
     _hoja_descriptivos(libro, filas)
     return a_bytes(libro)

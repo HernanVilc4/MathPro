@@ -23,13 +23,13 @@ const DETALLE: CampoDef[] = [
   { clave: 'instrucciones', etiqueta: 'Instrucciones', tipo: 'area', opcional: true },
 ]
 
-interface Destino { estudiante?: { id: number; nombre: string }; inicial?: { tipo: keyof typeof TIPOS_ACTIVIDAD; desempeno?: string | null } }
+interface Destino { estudiante?: { id: number; nombre: string }; inicial?: { tipo: keyof typeof TIPOS_ACTIVIDAD; desempeno?: string | null; seccion?: number } }
 
 /** Sin `estudiante` se asigna a una sección. `alCerrar` solo existe dentro de una ventana. */
 function Formulario({ estudiante, inicial, alCerrar }: Destino & { alCerrar?: () => void }) {
   const secciones = useSecciones()
   const desempenos = useOpcionesDesempeno()
-  const vacio = { seccion: '', tipo: inicial?.tipo ?? 'practica', desempeno: inicial?.desempeno ?? '', dificultad: '1', vence: '', instrucciones: '' }
+  const vacio = { seccion: String(inicial?.seccion ?? ''), tipo: inicial?.tipo ?? 'practica', desempeno: inicial?.desempeno ?? '', dificultad: '1', vence: '', instrucciones: '' }
   const [v, setV] = useState(vacio)
   const asignar = useAccion(
     () => api.post('/asignaciones', {
@@ -66,6 +66,10 @@ function Formulario({ estudiante, inicial, alCerrar }: Destino & { alCerrar?: ()
 
 export function NuevaActividad({ estudiante, inicial, alCerrar }: Destino & { estudiante: { id: number; nombre: string }; alCerrar: () => void }) {
   return <Ventana titulo="Asignar actividad" descripcion={`Para ${estudiante.nombre}.`} alCerrar={alCerrar}><Formulario estudiante={estudiante} inicial={inicial} alCerrar={alCerrar} /></Ventana>
+}
+
+export function TareaDeClase({ seccion, desempeno, alCerrar }: { seccion: number; desempeno: string; alCerrar: () => void }) {
+  return <Ventana titulo="Dejar tarea" descripcion="Para toda la sección, también para quien faltó." alCerrar={alCerrar}><Formulario inicial={{ tipo: 'practica', desempeno, seccion }} alCerrar={alCerrar} /></Ventana>
 }
 
 function Fila({ a, conDocente, editar, borrar }: { a: Asignacion; conDocente: boolean; editar: () => void; borrar: () => void }) {

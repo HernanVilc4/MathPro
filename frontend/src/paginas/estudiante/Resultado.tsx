@@ -5,7 +5,7 @@ import { Texto } from '@/comun/Texto'
 import { Solucion } from '@/comun/Solucion'
 import { Barra, Encabezado, Portada } from '@/comun/bloques'
 import { CODIGOS, CodigoDesempeno, COMPETENCIAS, Nivel, TEMAS } from '@/comun/competencias'
-import { fecha, num, porc, reloj } from '@/lib/formato'
+import { fecha, nota, num, reloj } from '@/lib/formato'
 import type { RespuestaDetalle, Resultado } from '@/lib/tipos'
 import { Visual } from '@/visuales/Visual'
 
@@ -66,7 +66,7 @@ export function VerResultado({ r, nombre, children }: { r: Resultado; nombre?: s
         <div>
           <p className="font-heading text-[4rem] leading-none font-black tracking-[-0.03em] [font-stretch:125%] lg:text-[5.75rem]">{num(r.nota, 2)}<span className="text-2xl font-bold tracking-normal"> de 20</span></p>
           {r.tipo === 'pretest' && <p className="mt-2 text-lg font-semibold">{nombre ? 'Punto de partida. No es una nota del curso.' : 'Tu punto de partida. No es una nota del curso.'}</p>}
-          <p className="mt-2 flex flex-wrap items-center gap-2.5"><strong>{porc(r.porcentaje, 1)}</strong><Nivel nivel={r.nivel} /><span>Tiempo: {reloj(r.segundos)}</span></p>
+          <p className="mt-2 flex flex-wrap items-center gap-2.5"><Nivel nivel={r.nivel} /><span>Tiempo: {reloj(r.segundos)}</span></p>
         </div>
         <dl className="flex flex-wrap gap-x-6 gap-y-3">
           <Dato valor={r.total.correctas}>correctas</Dato>
@@ -84,7 +84,7 @@ export function VerResultado({ r, nombre, children }: { r: Resultado; nombre?: s
                 <Icono className="size-6 shrink-0" strokeWidth={2.4} style={{ color }} aria-hidden />
                 <h2 className="min-w-0 flex-1 text-lg leading-6 font-extrabold [font-stretch:100%]">{titulo}</h2>
                 <span className="max-xl:order-last max-xl:-mt-1.5 max-xl:basis-full max-xl:pl-8.5"><Nivel nivel={g.nivel} /></span>
-                <strong className="min-w-16 text-right font-heading text-[1.35rem] whitespace-nowrap [font-stretch:125%]">{porc(g.porcentaje)}</strong>
+                <strong className="min-w-16 text-right font-heading text-[1.35rem] whitespace-nowrap [font-stretch:125%]">{nota(g.porcentaje)}</strong>
               </div>
               <ul>
                 {Object.entries(r.desempenos).filter(([d]) => d.startsWith(c)).map(([d, x]) => {

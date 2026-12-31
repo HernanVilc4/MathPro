@@ -19,7 +19,7 @@ import { Grafico, MomentosCompetencias, SERIES } from '@/comun/graficos'
 import { useUsuario } from '@/comun/sesion'
 import { api, descargar } from '@/lib/api'
 import { useAccion, useDatos } from '@/lib/datos'
-import { NIVELES, fecha, hace, minutos, num, plural, porc } from '@/lib/formato'
+import { fecha, hace, minutos, NIVELES, nota, num, plural } from '@/lib/formato'
 import type { DatosVisual, Pagina } from '@/lib/tipos'
 import type { Alerta, DatosFicha } from '@/lib/tiposPersonal'
 import { cn } from '@/lib/utils'
@@ -262,7 +262,7 @@ function Empieza({ id }: { id: number }) {
 
 function SusDesempenos({ d }: { d: DatosFicha }) {
   return (
-    <Panel titulo="Sus 20 desempeños" descripcion="Dominio en porcentaje. Subrayado: nivel inicial.">
+    <Panel titulo="Sus 20 desempeños" descripcion="Dominio de 0 a 20. Subrayado: nivel inicial.">
       <div className="grid gap-x-10 gap-y-6.5 lg:grid-cols-2">
         {d.competencias.map(({ codigo, dominio }) => {
           const { icono: Icono, nombre, color } = COMPETENCIAS[codigo]
@@ -270,14 +270,14 @@ function SusDesempenos({ d }: { d: DatosFicha }) {
             <section key={codigo}>
               <h3 className="flex items-center gap-2 pb-2 text-base font-bold [font-stretch:100%]">
                 <Icono className="size-5.5 shrink-0" strokeWidth={2.4} style={{ color }} aria-hidden /><span className="flex-1">{codigo} {nombre}</span>
-                <span className="text-[1.2rem] font-extrabold [font-stretch:125%]" style={{ color }}>{porc(dominio)}</span>
+                <span className="text-[1.2rem] font-extrabold [font-stretch:125%]" style={{ color }}>{nota(dominio)}</span>
               </h3>
               <ul>
                 {d.matriz.filter((f) => f.competencia === codigo).map((f) => (
                   <li key={f.codigo} className="grid min-h-9.5 grid-cols-[2.25rem_1fr_3.25rem] items-center gap-2.5 border-t py-1 text-[0.95rem] leading-5">
                     <strong>{f.codigo}</strong><span>{f.nombre}</span>
                     <span className={cn('grid h-7 place-items-center font-medium tabular-nums', f.nivel ? TONO_NIVEL[f.nivel] : 'text-muted-foreground')}>
-                      {f.dominio === null ? '—' : num(f.dominio, 0)}<span className="sr-only">{f.nivel ? ` %, ${NIVELES[f.nivel]}` : ' Sin datos'}</span>
+                      {f.dominio === null ? '—' : nota(f.dominio)}<span className="sr-only">{f.nivel ? ` de 20, ${NIVELES[f.nivel]}` : ' Sin datos'}</span>
                     </span>
                   </li>
                 ))}
@@ -326,8 +326,8 @@ function ResumenFicha({ d }: { d: DatosFicha }) {
     <>
       <Empieza id={id} />
       <section aria-label="Resumen" className="grid grid-cols-2 gap-0.5 max-lg:-mx-(--margen) lg:grid-cols-4 max-lg:[&>div]:px-(--margen) [&_p:first-child]:font-semibold [&_p:first-child]:text-foreground">
-        <Indicador etiqueta="Dominio promedio" valor={porc(dominios.length ? dominios.reduce((a, b) => a + b) / dominios.length : null)} detalle={plural(dominios.length, 'desempeño')} />
-        <Indicador etiqueta="Al primer intento" valor={porc(r.ejercicios ? (100 * r.primer_intento) / r.ejercicios : null)} detalle={`${num(r.primer_intento, 0)} de ${plural(r.ejercicios, 'ejercicio')}`} />
+        <Indicador etiqueta="Dominio promedio" valor={nota(dominios.length ? dominios.reduce((a, b) => a + b) / dominios.length : null)} detalle={`de 20, en ${plural(dominios.length, 'desempeño')}`} />
+        <Indicador etiqueta="Al primer intento" valor={nota(r.ejercicios ? (100 * r.primer_intento) / r.ejercicios : null)} detalle={`${num(r.primer_intento, 0)} de ${plural(r.ejercicios, 'ejercicio')}`} />
         <Indicador etiqueta="Tiempo de estudio" valor={minutos(r.minutos)} detalle={`en ${plural(r.dias_activos, 'día')}`} />
         <Indicador etiqueta="Última conexión" valor={hace(ultima)} detalle={ultima && fecha(ultima, 'hora')} />
       </section>
@@ -348,7 +348,7 @@ function ResumenFicha({ d }: { d: DatosFicha }) {
       <div className="grid gap-5 xl:grid-cols-2">
         <Grafico
           titulo="Perfil de competencias" alto={300} vacio={d.competencias.every((c) => c.dominio === null)}
-          tabla={{ columnas: ['Competencia', 'Inicial', 'Actual', 'Final', 'Logrados'], filas: d.competencias.map((c) => [COMPETENCIAS[c.codigo].nombre, porc(c.inicial), porc(c.dominio), porc(c.final), `${c.logrados} de ${c.total}`]) }}
+          tabla={{ columnas: ['Competencia', 'Inicial', 'Actual', 'Final', 'Logrados'], filas: d.competencias.map((c) => [COMPETENCIAS[c.codigo].nombre, nota(c.inicial), nota(c.dominio), nota(c.final), `${c.logrados} de ${c.total}`]) }}
         >
           <MomentosCompetencias datos={d.competencias.map((c) => ({ nombre: COMPETENCIAS[c.codigo].nombre.split(' ')[0], pre: c.inicial, actual: c.dominio, pos: c.final }))} series={[SERIES.pre, SERIES.actual, SERIES.pos]} />
         </Grafico>
@@ -371,7 +371,7 @@ function VeinteDesempenos({ d }: { d: DatosFicha }) {
             <th scope="row" className="text-left font-semibold" title={f.descripcion}><span className="flex items-center gap-2.5"><CodigoDesempeno codigo={f.codigo} />{f.nombre}</span></th>
             <td><Nivel nivel={f.nivel_inicial} /></td>
             <td><Nivel nivel={f.nivel} />{!f.evidencia_suficiente && f.nivel && <span className="block text-sm text-muted-foreground">preliminar</span>}</td>
-            <td className="font-bold tabular-nums">{porc(f.dominio)}</td>
+            <td className="font-bold tabular-nums">{nota(f.dominio)}</td>
             <td><Nivel nivel={f.nivel_final} /></td>
             <td className="tabular-nums">{f.ejercicios}</td>
             <td className="whitespace-nowrap">{fecha(f.ultima_actividad)}</td>

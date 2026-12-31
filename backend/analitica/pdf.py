@@ -62,6 +62,10 @@ def _valor(v, sufijo="", signo=False):
     return f"{'+' if signo and v > 0 else ''}{texto}{sufijo}"
 
 
+def _nota(porcentaje, signo=False):
+    return _valor(porcentaje if porcentaje is None else round(porcentaje / 5, 1), signo=signo)
+
+
 def _tabla(encabezado, filas, anchos, extra=()):
     datos = [[Paragraph(escape(str(c)), CABECERA) for c in encabezado]]
     datos += [[Paragraph(escape(str(c)), CELDA) if not isinstance(c, Paragraph) else c for c in fila] for fila in filas]
@@ -94,7 +98,7 @@ def _barra(dibujo, x, y, largo, alto, serie):
 
 
 def _barras(etiquetas, series, ancho, titulo):
-    """Barras agrupadas de 0 a 100 %. Un dato ausente se dice con palabras."""
+    """Barras agrupadas, de 0 a 20: `series` llega de 0 a 100. Un dato ausente se dice con palabras."""
     texto = lambda x, y, t, **e: dibujo.add(String(x, y, t, **{"fontName": NORMAL, "fontSize": 9.5, "fillColor": TINTA, **e}))  # noqa: E731
     fila, alto, izquierda, base = 28, 10, 118, 22
     total = 30 + fila * len(etiquetas) + base
@@ -108,7 +112,7 @@ def _barras(etiquetas, series, ancho, titulo):
     escala = (ancho - izquierda - 44) / 100
     for v in (0, 25, 50, 75, 100):
         dibujo.add(Line(izquierda + v * escala, base, izquierda + v * escala, total - 26, strokeColor=LINEA if v else TINTA, strokeWidth=0.5 if v else 1.6))
-        texto(izquierda + v * escala, 11, f"{v} %", fontSize=7.5, fillColor=GRIS, textAnchor="middle")
+        texto(izquierda + v * escala, 11, f"{v // 5}", fontSize=7.5, fillColor=GRIS, textAnchor="middle")
     for n, etiqueta in enumerate(etiquetas):
         y = total - 30 - fila * (n + 1) + 2
         texto(0, y + 8, etiqueta, fontName=NEGRITA)
@@ -116,7 +120,7 @@ def _barras(etiquetas, series, ancho, titulo):
             v, abajo = valores[n], y + (1 - i) * (alto + 2)
             if v is not None:
                 _barra(dibujo, izquierda, abajo, max(v * escala, 1), alto, i)
-            texto(izquierda + (v or 0) * escala + 5, abajo + 2, "Sin dato" if v is None else f"{v:.0f}", fontName=NEGRITA, fontSize=8.5)
+            texto(izquierda + (v or 0) * escala + 5, abajo + 2, _nota(v), fontName=NEGRITA, fontSize=8.5)
     return dibujo
 
 
@@ -232,9 +236,9 @@ def individual(ficha):
     e, c, r = ficha["estudiante"], ficha["comparacion"], ficha["resumen"]
     ancho = A4[0] - 3.6 * cm
     matriz = {f["codigo"]: f for f in ficha["matriz"]}
-    fortalezas = [f"{x} {DESEMPENOS[x][1]} ({matriz[x]['dominio']:.0f} %)" for x in ficha["superados"]]
+    fortalezas = [f"{x} {DESEMPENOS[x][1]} ({_nota(matriz[x]['dominio'])} de 20)" for x in ficha["superados"]]
     dificultades = [
-        f"{x} {DESEMPENOS[x][1]} ({matriz[x]['dominio']:.0f} %)" + (f": {matriz[x]['dificultad_identificada'].lower()}" if matriz[x]["dificultad_identificada"] else "")
+        f"{x} {DESEMPENOS[x][1]} ({_nota(matriz[x]['dominio'])} de 20)" + (f": {matriz[x]['dificultad_identificada'].lower()}" if matriz[x]["dificultad_identificada"] else "")
         for x in ficha["reforzar"]
     ]
     historia = [
@@ -248,22 +252,22 @@ def individual(ficha):
         Spacer(1, 12),
         _cifras([
             (_valor(c["pretest"]), "Examen inicial (0-20)"), (_valor(c["postest"]), "Examen final (0-20)"), (_valor(c["diferencia"], signo=True), "Diferencia de notas"),
-            (_valor(c["puntos_porcentuales"], signo=True), "Puntos porcentuales"), (_valor(ficha["progreso"], " %"), "Progreso general"),
+            (_valor(ficha["progreso"], " %"), "Progreso general"),
         ], ancho),
         Paragraph("Resultados por competencia", SUBTITULO),
     ]
     comp = {x["codigo"]: x for x in c["competencias"]}
     if comp:
         historia.append(_barras(
-            [CORTO[k] for k in comp], [("Pretest", [x["pre"] for x in comp.values()]), ("Postest", [x["post"] for x in comp.values()])], ancho, "% de acierto en los exámenes",
+            [CORTO[k] for k in comp], [("Pretest", [x["pre"] for x in comp.values()]), ("Postest", [x["post"] for x in comp.values()])], ancho, "Nota en los exámenes, de 0 a 20",
         ))
     historia += [
         _tabla(
-            ["Competencia", "Pretest", "Dominio actual", "Postest", "Diferencia (p.p.)", "Desempeños logrados"],
+            ["Competencia", "Pretest", "Dominio actual", "Postest", "Diferencia", "Desempeños logrados"],
             [
                 [
-                    CORTO[x["codigo"]], _valor(comp.get(x["codigo"], {}).get("pre"), " %"), _valor(x["dominio"], " %"), _valor(comp.get(x["codigo"], {}).get("post"), " %"),
-                    _valor(comp.get(x["codigo"], {}).get("diferencia"), signo=True), f"{x['logrados']} de {x['total']}",
+                    CORTO[x["codigo"]], _nota(comp.get(x["codigo"], {}).get("pre")), _nota(x["dominio"]), _nota(comp.get(x["codigo"], {}).get("post")),
+                    _nota(comp.get(x["codigo"], {}).get("diferencia"), signo=True), f"{x['logrados']} de {x['total']}",
                 ]
                 for x in ficha["competencias"]
             ],
@@ -281,7 +285,7 @@ def individual(ficha):
             [
                 [
                     _desempeno(f["codigo"], f["nombre"]), _nivel(f["nivel_inicial"]),
-                    _nivel(f["nivel"], f"{_valor(f['dominio'], ' %')} · ") if f["dominio"] is not None else "Sin dato", _nivel(f["nivel_final"]), f["ejercicios"],
+                    _nivel(f["nivel"], f"{_nota(f['dominio'])} · ") if f["dominio"] is not None else "Sin dato", _nivel(f["nivel_final"]), f["ejercicios"],
                     f["dificultad_identificada"] or "—", f["estado_texto"] + ("" if f["evidencia_suficiente"] else " *"),
                 ]
                 for f in ficha["matriz"]
@@ -322,7 +326,7 @@ def grupal(filas, alcance, es_demo):
             (_valor(a["descriptivos"]["dif_nota"]["media"], signo=True), f"Mejora promedio (n = {a['completos']})"), (str(len(apoyo)), "Requieren apoyo"),
         ], ancho),
         Paragraph("Pretest y postest por competencia", SUBTITULO),
-        _barras([CORTO[c["codigo"]] for c in comparacion], [("Pretest", [c["pre"] for c in comparacion]), ("Postest", [c["pos"] for c in comparacion])], ancho, f"% de acierto de quienes rindieron ambas pruebas (n = {a['completos']})"),
+        _barras([CORTO[c["codigo"]] for c in comparacion], [("Pretest", [c["pre"] for c in comparacion]), ("Postest", [c["pos"] for c in comparacion])], ancho, f"Nota de 0 a 20 de quienes rindieron ambas pruebas (n = {a['completos']})"),
         KeepTogether([
             Paragraph("Estadísticas descriptivas", SUBTITULO),
             _tabla(
@@ -333,17 +337,17 @@ def grupal(filas, alcance, es_demo):
         ]),
         KeepTogether([
             Paragraph("Competencias con mayor dificultad", SUBTITULO),
-            _lista([f"{c} {CORTO[c]}: dominio promedio {_valor(v, ' %')}" for c, v in dominio if v is not None], "Aún no hay datos de dominio."),
+            _lista([f"{c} {CORTO[c]}: dominio promedio {_nota(v)} de 20" for c, v in dominio if v is not None], "Aún no hay datos de dominio."),
         ]),
         KeepTogether([
             Paragraph("Estudiantes que requieren apoyo", SUBTITULO),
-            _lista([f"{f['nombre']} ({f['seccion_texto']}): dominio {_valor(f['dominio_promedio'], ' %')}" for f in apoyo], "Ninguno con los criterios actuales."),
+            _lista([f"{f['nombre']} ({f['seccion_texto']}): dominio {_nota(f['dominio_promedio'])} de 20" for f in apoyo], "Ninguno con los criterios actuales."),
         ]),
         Paragraph("Listado de estudiantes", SUBTITULO),
         _tabla(
             ["Estudiante", "Sección", "Pretest", "Postest", "Diferencia", "Dominio", "Minutos", "Prácticas", "Ejercicios"],
             [
-                [f["nombre"], f["seccion_texto"], _valor(f["pre_nota"]), _valor(f["pos_nota"]), _valor(f["dif_nota"], signo=True), _valor(f["dominio_promedio"], " %"), _valor(f["minutos"]), f["practicas"], f["ejercicios"]]
+                [f["nombre"], f["seccion_texto"], _valor(f["pre_nota"]), _valor(f["pos_nota"]), _valor(f["dif_nota"], signo=True), _nota(f["dominio_promedio"]), _valor(f["minutos"]), f["practicas"], f["ejercicios"]]
                 for f in filas
             ],
             [ancho * p for p in (0.25, 0.15, 0.09, 0.09, 0.1, 0.09, 0.08, 0.07, 0.08)],
@@ -492,7 +496,7 @@ def semanal(filas, alertas, seccion, p):
         n = sum(any(x == c for _, x in bajos) for bajos in iniciales.values())
         if n or valor < p["umbral_logrado"]:
             quienes = f"{n} estudiante{'s' if n > 1 else ''}" if n else "toda la sección"
-            acciones.append((f"Trabaja {c} con {quienes}.", f"Es el desempeño más difícil de la sección: {entero(valor)} de dominio."))
+            acciones.append((f"Trabaja {c} con {quienes}.", f"Es el desempeño más difícil de la sección: {_nota(valor)} de 20 de dominio."))
             citados.add(c)
     urgente = {}
     for a in alertas:
@@ -514,7 +518,7 @@ def semanal(filas, alertas, seccion, p):
     asignadas = sum(f["asignadas"] for f in filas)
     cifras = [
         (str(len(apoyo)), "necesitan apoyo"), (str(sum(a.estado == "pendiente" for a in alertas)), "alertas pendientes"),
-        (entero(promedio((f["dominio_promedio"] for f in filas), 1)), "dominio promedio"),
+        (_nota(promedio((f["dominio_promedio"] for f in filas), 1)), "dominio, de 0 a 20"),
         (entero(100 * sum(f["asignadas_completas"] for f in filas) / asignadas if asignadas else None), "actividades hechas"),
     ]
     tabla_cifras = Table([[[Paragraph(v, CIFRA_HOJA), Paragraph(t, BASE)] for v, t in cifras]], colWidths=[ancho / 4] * 4)

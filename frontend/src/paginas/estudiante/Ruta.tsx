@@ -9,7 +9,7 @@ import { Datos, Vacio } from '@/comun/estados'
 import { Tejido } from '@/comun/Tejido'
 import { Opciones } from '@/laboratorio/controles'
 import { useDatos } from '@/lib/datos'
-import { plural, porc } from '@/lib/formato'
+import { nota, plural } from '@/lib/formato'
 import type { CodigoC, Repaso } from '@/lib/tipos'
 import { cn } from '@/lib/utils'
 import { PestanasRuta } from './PestanasRuta'
@@ -119,7 +119,7 @@ function Elegido({ paso: p, total, actual, volver }: { paso: PasoRuta; total: nu
       <div className="grid gap-2.5">
         {p.dominio !== null && (
           <div className="flex items-center gap-3 font-bold">
-            <Barra valor={p.dominio} color="var(--primary)" etiqueta={`Avance en ${nombre}`} className="h-3.5 flex-1" />{porc(p.dominio)}
+            <Barra valor={p.dominio} color="var(--primary)" etiqueta={`Avance en ${nombre}`} className="h-3.5 flex-1" />{nota(p.dominio)} de 20
           </div>
         )}
         <p className="flex flex-wrap items-center gap-x-3 gap-y-1.5"><Nivel nivel={p.nivel} />{p.fijado && <span className="inline-flex items-center gap-1.5 font-semibold"><Pin className="size-4" aria-hidden /> Priorizado por tu docente</span>}</p>

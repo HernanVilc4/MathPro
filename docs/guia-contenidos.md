@@ -35,7 +35,8 @@ Reglas:
 6. Tipos: `opcion`, `numerica`, `imagen` (las alternativas llevan `visual`), `grafico`, `tabla`, `problema`. Usa varios por desempeño y úsalos con honestidad: `grafico` y `tabla` requieren `visual`.
 7. La pista orienta sin dar la respuesta. El procedimiento muestra los cálculos con los números del ejercicio. La explicación resume la idea en una o dos frases.
 8. **Paso a paso**: en la práctica guiada, cada paso que **termina en «= número»** (por ejemplo `Ventana: $1.5\times 1=1.5$ m².`) se vuelve una casilla donde el estudiante escribe ese número. Escribe un resultado por paso y déjalo al final. Los pasos sin «=» o que empiezan con «Comprueba» se muestran como texto, y un resultado aproximado escrito con `\approx` no se pide. Se necesitan al menos dos casillas para que el ejercicio se resuelva por pasos.
-9. Un enunciado con `visual` no debe revelar la respuesta en el gráfico si se pide calcularla.
+9. **`hizo`** (opcional): `{valor: (qué hizo, pregunta)}` para cada respuesta equivocada previsible. El primer texto va en primera persona y sin números («Sumé los numeradores y los denominadores»); el segundo es una pregunta que ayuda sin dar la respuesta. Se usa en «¿Qué crees que hiciste?», «Cómo resuelve» y «El error de hoy». Por ahora solo lo tiene C1.1; los demás temas muestran opciones generales según `tipo_error`.
+10. Un enunciado con `visual` no debe revelar la respuesta en el gráfico si se pide calcularla.
 
 ## Representaciones (`visual`)
 

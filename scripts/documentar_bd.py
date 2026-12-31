@@ -19,7 +19,8 @@ from django.db import connection, models  # noqa: E402
 
 MODULOS = {
     "cuentas": "Usuarios y organización escolar", "contenidos": "Contenido curricular y banco de preguntas",
-    "evaluaciones": "Evaluaciones e intentos", "aprendizaje": "Aprendizaje, seguimiento y gamificación", "nucleo": "Parámetros y auditoría",
+    "evaluaciones": "Evaluaciones e intentos", "aprendizaje": "Aprendizaje, seguimiento y gamificación", 
+    "clases": "Clase en vivo", "nucleo": "Parámetros y auditoría",
 }
 
 

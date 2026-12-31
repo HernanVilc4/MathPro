@@ -50,6 +50,19 @@ La IA puede equivocarse: lee todo antes de usarlo. Las preguntas quedan *Pendien
 
 **Alertas** reúne en una sola ficha todas las de cada estudiante, primero la más urgente; toca **alertas más** para ver el resto. Cada una explica el hecho y sugiere una acción. **Anotar** registra lo que hiciste y la pone en seguimiento o atendida. Muchas se cierran solas cuando el problema desaparece. Si el estudiante lleva 7 días sin ingresar o sin practicar, la alerta muestra el **WhatsApp de su apoderado**: al tocarlo se abre el chat para que escribas tú; MathPro no envía mensajes. Las condiciones están en el [algoritmo](algoritmo-adaptativo.md#alertas-al-docente).
 
+## Dar una clase en vivo
+
+En **Clase en vivo**, elige tu sección. MathPro sugiere el tema que sigue para más estudiantes; puedes poner el que toque ese día.
+
+1. Elige cómo trabajarán: cada quien con su celular o **por equipos**, con un celular por equipo.
+2. En equipos, **MathPro los mezcla** reúne a quienes van mejor con quienes necesitan apoyo; **Los elijo yo** sirve para armarlos por afinidad, y **Repetir los de la última clase** ahorra tiempo. En cualquier caso puedes cambiar a quien quieras.
+3. Desmarca a quien faltó: queda **sin nota**, no con cero. Si llega tarde, márcalo presente durante la clase y dale un equipo.
+4. Toca **Empezar clase**. Las tarjetas ponen primero a quien pide ayuda, falla seguido o lleva 5 minutos sin avanzar.
+5. **Pausar** cubre las pantallas para que te miren. **El error de hoy** muestra los errores más repetidos sin nombres, listo para proyectar. **Pregunta de salida** abre tres ejercicios individuales.
+6. **Terminar clase** guarda las notas de 0 a 20. Puedes corregir cualquiera, **Dejar tarea** del mismo tema y descargar las **Notas en Excel**.
+
+La nota de equipo es la misma para todos los presentes y no cambia el dominio de nadie; la práctica individual y la pregunta de salida sí. Quien no rindió el diagnóstico solo puede participar desde el celular de su equipo. Todos necesitan internet.
+
 ## Asignar actividades
 
 En **Actividades**, el formulario de asignación está junto a la lista: elige la sección, si es lección, práctica o recuperación, el desempeño, el nivel y la fecha límite. Para asignar a un solo estudiante, usa **Asignar refuerzo** en la alerta o en su ficha.

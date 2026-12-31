@@ -253,7 +253,7 @@ def practicas(request):
         tipo = Practica.Tipo.RECUPERACION if es_recuperacion else Practica.Tipo.INDEPENDIENTE
     else:
         desempeno, dificultad, tipo = desempeno_por_codigo(d.get("desempeno")), d.get("dificultad"), d.get("tipo", "independiente")
-        if tipo not in Practica.Tipo.values or tipo == Practica.Tipo.RECUPERACION:
+        if tipo not in Practica.Tipo.values or tipo in {Practica.Tipo.RECUPERACION, *servicios.TIPOS_DE_CLASE}:
             raise ValidationError({"tipo": "Tipo de práctica no válido."})
         if dificultad not in (None, 1, 2, 3):
             raise ValidationError({"dificultad": "Elige básico, intermedio o avanzado."})
@@ -277,6 +277,12 @@ def responder(request, pk):
 @endpoint(["POST"], EsEstudiante, resumen="Comprobar un paso de la práctica guiada", etiqueta=ETIQUETA)
 def paso(request, pk):
     return Response(servicios.responder_paso(estudiante_habilitado(request), pk, str(request.data.get("valor") or "")))
+
+
+@endpoint(["POST"], EsEstudiante, resumen="Guardar qué creo que hice en mi primer error", etiqueta=ETIQUETA)
+def reflexionar(request, pk):
+    servicios.reflexionar(estudiante_habilitado(request), pk, str(request.data.get("texto") or ""))
+    return Response(status=204)
 
 
 @endpoint(["POST"], EsEstudiante, resumen="Pedir una pista", etiqueta=ETIQUETA)

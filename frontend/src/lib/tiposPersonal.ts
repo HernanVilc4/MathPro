@@ -11,6 +11,11 @@ export interface DesempenoFila {
   id: number; codigo: string; competencia: CodigoC; descripcion: string; nombre_corto: string; requiere_aclaracion: boolean; nota_pedagogica: string
 }
 
+export interface ClaseFila {
+  id: number; seccion: number; seccion_texto: string; modo: 'individual' | 'equipos'; modo_texto: string; desempeno: string; desempeno_nombre: string
+  dificultad: number; cantidad: number; inicio: string; fin: string | null; docente: string | null
+}
+
 export interface FilaEstudiante {
   id: number; nombre: string; codigo: string; seccion_texto: string; grupo: string; activo: boolean; ultima_conexion: string | null
   pre_nota: number | null; pos_nota: number | null; dif_nota: number | null; dominio_promedio: number | null; nivel: Nivel | null

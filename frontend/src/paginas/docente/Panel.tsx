@@ -10,7 +10,7 @@ import { Columnas, Grafico, MomentosCompetencias, SERIES, Semanal } from '@/comu
 import { useUsuario } from '@/comun/sesion'
 import { consulta as url, descargar } from '@/lib/api'
 import { useAccion, useDatos } from '@/lib/datos'
-import { NIVELES, conSigno, fecha, minutos, num, plural, porc } from '@/lib/formato'
+import { conSigno, fecha, minutos, NIVELES, nota, num, plural, porc } from '@/lib/formato'
 import type { Nivel as TipoNivel } from '@/lib/tipos'
 import type { DatosPanel } from '@/lib/tiposPersonal'
 import { cn } from '@/lib/utils'
@@ -92,7 +92,7 @@ function MasDificiles({ d, grupos }: { d: DatosPanel; grupos: string }) {
           <ol className="mb-4">
             {temas.map((x) => (
               <li key={x.codigo} className="flex min-h-11 max-sm:min-h-12 max-sm:text-base items-center justify-between gap-3 border-t text-[0.95rem]">
-                <span className="flex gap-2.5"><CodigoDesempeno codigo={x.codigo} />{x.nombre}</span><strong className="whitespace-nowrap tabular-nums">{porc(x.actual)}</strong>
+                <span className="flex gap-2.5"><CodigoDesempeno codigo={x.codigo} />{x.nombre}</span><strong className="whitespace-nowrap tabular-nums">{nota(x.actual)}</strong>
               </li>
             ))}
           </ol>
@@ -110,15 +110,15 @@ function Mapa({ d, elegir }: { d: DatosPanel; elegir: (codigo: string) => void }
   const u = d.umbrales
   const nivelDe = (v: number): TipoNivel => (v < u.en_proceso ? 'inicial' : v < u.logrado ? 'en_proceso' : v < u.destacado ? 'logrado' : 'destacado')
   const orden = d.estudiantes.map((e) => ({ e, n: temasIniciales(e.dominio, u.en_proceso) })).sort((a, b) => b.n - a.n).map((x) => x.e)
-  const leyenda: [TipoNivel, number, number][] = [['inicial', 0, u.en_proceso - 1], ['en_proceso', u.en_proceso, u.logrado - 1], ['logrado', u.logrado, u.destacado - 1], ['destacado', u.destacado, 100]]
+  const leyenda: [TipoNivel, number, number][] = [['inicial', 0, u.en_proceso], ['en_proceso', u.en_proceso, u.logrado], ['logrado', u.logrado, u.destacado], ['destacado', u.destacado, 100]]
   const celda = (de: string, codigo: string, v: number | null | undefined) => {
-    const texto = `${de}, ${codigo}: ${typeof v === 'number' ? `${porc(v)}, ${NIVELES[nivelDe(v)]}` : 'sin datos'}`
-    return <td key={codigo} title={texto} aria-label={texto} className={cn('h-10 min-w-10 border-r-2 border-b-2 border-card text-center font-medium tabular-nums', typeof v === 'number' ? TONO_NIVEL[nivelDe(v)] : 'text-muted-foreground')}>{typeof v === 'number' ? Math.round(v) : '·'}</td>
+    const texto = `${de}, ${codigo}: ${typeof v === 'number' ? `${nota(v)} de 20, ${NIVELES[nivelDe(v)]}` : 'sin datos'}`
+    return <td key={codigo} title={texto} aria-label={texto} className={cn('h-10 min-w-10 border-r-2 border-b-2 border-card text-center font-medium tabular-nums', typeof v === 'number' ? TONO_NIVEL[nivelDe(v)] : 'text-muted-foreground')}>{typeof v === 'number' ? nota(v) : '·'}</td>
   }
   return (
-    <Panel titulo="Dominio por estudiante y desempeño" descripcion="En porcentaje. Primero, quienes tienen más desempeños en nivel inicial. Elige un código para filtrar por ese desempeño." className="mt-5 sm:p-6">
+    <Panel titulo="Dominio por estudiante y desempeño" descripcion="De 0 a 20. Primero, quienes tienen más desempeños en nivel inicial. Elige un código para filtrar por ese desempeño." className="mt-5 sm:p-6">
       <ul className="mb-4 flex flex-wrap gap-x-4 gap-y-2 text-sm" aria-label="Qué significa cada color">
-        {leyenda.map(([n, de, a]) => <li key={n} className="flex items-center gap-2"><span className={cn('grid h-6 min-w-7.5 place-items-center font-medium', TONO_NIVEL[n])} aria-hidden>{Math.round((de + a) / 2)}</span>{NIVELES[n]} ({num(de, 0)} a {num(a, 0)} %)</li>)}
+        {leyenda.map(([n, de, a]) => <li key={n} className="flex items-center gap-2"><span className={cn('grid h-6 min-w-7.5 place-items-center font-medium', TONO_NIVEL[n])} aria-hidden>{num((de + a) / 10, 0)}</span>{NIVELES[n]} ({a === 100 ? `${nota(de)} a 20` : de ? `${nota(de)} a menos de ${nota(a)}` : `menos de ${nota(a)}`})</li>)}
         <li className="flex items-center gap-2"><span aria-hidden>·</span>Sin datos</li>
       </ul>
       <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Mapa de dominio por estudiante y desempeño">
@@ -159,8 +159,8 @@ function Mapa({ d, elegir }: { d: DatosPanel; elegir: (codigo: string) => void }
 function Contenido({ d, f }: { d: DatosPanel; f: Filtros }) {
   const i = d.indicadores
   const radar = d.radar.map((r) => ({ nombre: corto(r.codigo), pre: r.pre, actual: r.actual, pos: r.pos }))
-  const tablaRadar = { columnas: ['Competencia', 'Pretest', 'Dominio actual', 'Postest'], filas: d.radar.map((r) => [COMPETENCIAS[r.codigo].nombre, porc(r.pre), porc(r.actual), porc(r.pos)]) }
-  const tablaSemanas = { columnas: ['Semana', 'Estudiantes activos', 'Ejercicios', 'Aciertos', 'Minutos'], filas: d.semanas.map((s) => [fecha(s.semana), s.estudiantes, s.ejercicios, porc(s.porcentaje), num(s.minutos, 0)]) }
+  const tablaRadar = { columnas: ['Competencia', 'Pretest', 'Dominio actual', 'Postest'], filas: d.radar.map((r) => [COMPETENCIAS[r.codigo].nombre, nota(r.pre), nota(r.actual), nota(r.pos)]) }
+  const tablaSemanas = { columnas: ['Semana', 'Estudiantes activos', 'Ejercicios', 'Aciertos', 'Minutos'], filas: d.semanas.map((s) => [fecha(s.semana), s.estudiantes, s.ejercicios, nota(s.porcentaje), num(s.minutos, 0)]) }
   const secciones = d.secciones.map((s) => ({ nombre: s.seccion, pre: s.pre, actual: s.dominio, pos: s.pos, minutos: s.minutos }))
   if (!i.estudiantes) return <Vacio titulo="No hay estudiantes con estos filtros">Cambia o quita los filtros para ver resultados.</Vacio>
   const { seccion } = f.valores
@@ -171,7 +171,7 @@ function Contenido({ d, f }: { d: DatosPanel; f: Filtros }) {
       <section aria-label="Indicadores del grupo" className="grid grid-cols-2 gap-0.5 max-lg:-mx-(--margen) max-lg:[header+div_&]:-mt-4 lg:grid-cols-3 xl:grid-cols-6">
         <Dato etiqueta="Necesitan apoyo" valor={i.necesitan_apoyo} detalle="Ver quiénes son" a={apoyo} destaca={i.necesitan_apoyo > 0} />
         <Dato etiqueta="Alertas pendientes" valor={i.alertas} detalle={`${i.alertas_altas} de prioridad alta`} a={alertas} destaca={i.alertas > 0} />
-        <Dato etiqueta="Dominio promedio" valor={porc(i.dominio)} detalle={`${plural(i.estudiantes, 'estudiante')}, ${plural(d.desempenos.length, 'desempeño')}`} />
+        <Dato etiqueta="Dominio promedio" valor={nota(i.dominio)} detalle={`de 20; ${plural(i.estudiantes, 'estudiante')}, ${plural(d.desempenos.length, 'desempeño')}`} />
         <Dato etiqueta="Estudiantes activos" valor={`${i.activos} de ${i.estudiantes}`} detalle={i.inactivos ? `${i.inactivos} sin ingresar en ${d.dias_sin_ingresar} días` : `en los últimos ${d.dias_sin_ingresar} días`} />
         <Dato etiqueta="Actividades hechas" valor={porc(i.actividades_completadas)} detalle={`${i.asignadas_completas} de ${i.asignadas} asignadas`} />
         <Dato etiqueta="Tiempo promedio" valor={minutos(i.minutos_promedio)} detalle="por estudiante" />
@@ -191,21 +191,21 @@ function Contenido({ d, f }: { d: DatosPanel; f: Filtros }) {
         <Indicador etiqueta="Mejora promedio" icono={<TrendingUp />} valor={i.mejora === null ? '—' : `${conSigno(i.mejora, 2)} puntos`} detalle={`${i.con_ambos} con ambos exámenes`} />
       </div>
       <div className="mt-5 grid gap-5 xl:grid-cols-2 xl:[&>:last-child:nth-child(odd)]:col-span-2">
-        <Grafico titulo="Pretest y postest por competencia" descripcion="Promedio de acierto" tabla={tablaRadar}><Columnas datos={radar} series={[SERIES.pre, SERIES.pos]} /></Grafico>
+        <Grafico titulo="Pretest y postest por competencia" descripcion="Promedio de 0 a 20" tabla={tablaRadar}><Columnas datos={radar} series={[SERIES.pre, SERIES.pos]} /></Grafico>
         <Grafico titulo="Perfil de competencias" descripcion="Inicio, dominio actual y examen final" tabla={tablaRadar}>
           {radar.length > 2 ? <MomentosCompetencias datos={radar} series={[SERIES.pre, SERIES.actual, SERIES.pos]} /> : <Columnas datos={radar} series={[SERIES.pre, SERIES.actual, SERIES.pos]} />}
         </Grafico>
-        <Grafico titulo="Aciertos por semana" descripcion="Correctos al primer intento" tabla={tablaSemanas} vacio={!d.semanas.some((s) => s.ejercicios)}><Semanal datos={d.semanas as never} campo="porcentaje" nombre="Aciertos" unidad="%" maximo={100} /></Grafico>
+        <Grafico titulo="Aciertos por semana" descripcion="Correctos al primer intento, como nota de 0 a 20" tabla={tablaSemanas} vacio={!d.semanas.some((s) => s.ejercicios)}><Semanal datos={d.semanas as never} campo="porcentaje" nombre="Aciertos" /></Grafico>
         <Grafico titulo="Tiempo de estudio por semana" descripcion="Minutos activos de todo el grupo" tabla={tablaSemanas} vacio={!d.semanas.some((s) => s.minutos)}><Semanal datos={d.semanas as never} campo="minutos" nombre="Tiempo" unidad="min" /></Grafico>
         <Grafico
           titulo="Respuestas correctas en práctica" descripcion="Al primer intento, por competencia" vacio={!d.respuestas.length}
-          tabla={{ columnas: ['Competencia', 'Ejercicios', 'Correctas'], filas: d.respuestas.map((r) => [COMPETENCIAS[r.codigo].nombre, num(r.ejercicios, 0), porc(r.porcentaje)]) }}
+          tabla={{ columnas: ['Competencia', 'Ejercicios', 'Correctas'], filas: d.respuestas.map((r) => [COMPETENCIAS[r.codigo].nombre, num(r.ejercicios, 0), nota(r.porcentaje)]) }}
         >
           <Columnas datos={d.respuestas.map((r) => ({ nombre: corto(r.codigo), n: r.porcentaje }))} series={[{ clave: 'n', nombre: 'Correctas', color: 'var(--serie-pos)' }]} />
         </Grafico>
         <Grafico
           titulo="Progreso por sección" descripcion="Promedio de cada medida"
-          tabla={{ columnas: ['Sección', 'Estudiantes', 'Pretest', 'Dominio actual', 'Postest'], filas: d.secciones.map((s) => [s.seccion, s.estudiantes, porc(s.pre), porc(s.dominio), porc(s.pos)]) }}
+          tabla={{ columnas: ['Sección', 'Estudiantes', 'Pretest', 'Dominio actual', 'Postest'], filas: d.secciones.map((s) => [s.seccion, s.estudiantes, nota(s.pre), nota(s.dominio), nota(s.pos)]) }}
         >
           <Columnas datos={secciones} series={[SERIES.pre, SERIES.actual, SERIES.pos]} />
         </Grafico>
@@ -219,8 +219,8 @@ function Contenido({ d, f }: { d: DatosPanel; f: Filtros }) {
           {d.desempenos.map((x) => (
             <tr key={x.codigo}>
               <th scope="row" className="text-left font-normal"><span className="flex items-center gap-2"><CodigoDesempeno codigo={x.codigo} />{x.nombre}</span></th>
-              <td className="tabular-nums">{porc(x.pre)}</td><td className="tabular-nums">{porc(x.actual)}</td><td className="tabular-nums">{porc(x.pos)}</td>
-              <td className="tabular-nums">{x.pre !== null && x.pos !== null ? `${conSigno(x.pos - x.pre)} p. p.` : '—'}</td>
+              <td className="tabular-nums">{nota(x.pre)}</td><td className="tabular-nums">{nota(x.actual)}</td><td className="tabular-nums">{nota(x.pos)}</td>
+              <td className="tabular-nums">{x.pre !== null && x.pos !== null ? conSigno((x.pos - x.pre) / 5) : '—'}</td>
             </tr>
           ))}
         </Tabla>

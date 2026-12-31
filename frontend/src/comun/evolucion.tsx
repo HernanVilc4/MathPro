@@ -1,4 +1,4 @@
-import { fecha, num, conSigno, porc } from '@/lib/formato'
+import { conSigno, fecha, nota, num } from '@/lib/formato'
 import { CATALOGO } from '@/laboratorio/catalogo'
 import type { Comparacion, FilaMatriz, Hecho, Semana } from '@/lib/tipos'
 import { cn } from '@/lib/utils'
@@ -9,8 +9,8 @@ import { Columnas, Grafico, SERIES, SERIES_ESTUDIANTE, Semanal } from './grafico
 /** Quita la caja blanca de un `Panel` o `Grafico` en las pantallas del estudiante. */
 export const SIN_CAJA = 'border-0! bg-transparent p-0 sm:p-0 [&_h2]:text-[1.4rem]'
 
-/** Antes y después. Distingue puntos porcentuales de incremento relativo para no confundirlos.
- * `paraEstudiante`: sin medidas de investigación (puntos porcentuales, incremento relativo) y con nombres simples. */
+/** Antes y después, en notas de 0 a 20.
+ * `paraEstudiante`: sin el incremento relativo y con nombres simples. */
 export function Comparar({ c, paraEstudiante = false }: { c: Comparacion; paraEstudiante?: boolean }) {
   const series = paraEstudiante ? SERIES_ESTUDIANTE : SERIES
   if (c.pretest === null) return <p className="bg-muted p-4">La comparación aparecerá después del examen diagnóstico y del examen final.</p>
@@ -19,17 +19,17 @@ export function Comparar({ c, paraEstudiante = false }: { c: Comparacion; paraEs
   return (
     <div className={paraEstudiante ? 'grid gap-9' : 'grid gap-4'}>
       <div className={cn('grid grid-cols-2 lg:grid-cols-4', paraEstudiante ? 'gap-x-5 gap-y-6' : 'gap-0.5 max-lg:-mx-(--margen) max-lg:[&>div]:px-(--margen)')}>
-        <Indicador className={dato} etiqueta="Examen inicial" valor={num(c.pretest, 2)} detalle={porc(c.porcentaje_inicial)} />
-        <Indicador className={dato} etiqueta="Examen final" valor={num(c.postest, 2)} detalle={c.postest === null ? 'Pendiente' : porc(c.porcentaje_final)} />
-        {c.completo && <Indicador className={dato} etiqueta="Diferencia" valor={`${conSigno(c.diferencia, 2)} puntos`} detalle={paraEstudiante ? 'en una nota de 0 a 20' : `${conSigno(c.puntos_porcentuales)} puntos porcentuales`} />}
+        <Indicador className={dato} etiqueta="Examen inicial" valor={num(c.pretest, 2)} detalle="de 20" />
+        <Indicador className={dato} etiqueta="Examen final" valor={num(c.postest, 2)} detalle={c.postest === null ? 'Pendiente' : 'de 20'} />
+        {c.completo && <Indicador className={dato} etiqueta="Diferencia" valor={`${conSigno(c.diferencia, 2)} puntos`} detalle="en una nota de 0 a 20" />}
         {c.completo && !paraEstudiante && <Indicador etiqueta="Incremento relativo" valor={c.incremento_relativo === null ? 'No aplica' : `${conSigno(c.incremento_relativo)} %`} detalle={c.incremento_relativo === null ? 'La nota inicial fue cero' : 'Respecto de la nota inicial'} />}
-        {c.retencion !== null && <Indicador className={dato} etiqueta="Retención" valor={num(c.retencion, 2)} detalle={porc(c.porcentaje_retencion)} />}
+        {c.retencion !== null && <Indicador className={dato} etiqueta="Retención" valor={num(c.retencion, 2)} detalle="de 20" />}
       </div>
       {c.completo && (
         <>
           <Grafico
-            className={caja} titulo="Antes y después por competencia" descripcion="Porcentaje de acierto en cada examen"
-            tabla={{ columnas: ['Competencia', 'Inicial', 'Final', paraEstudiante ? 'Diferencia' : 'Diferencia (p. p.)'], filas: c.competencias.map((x) => [COMPETENCIAS[x.codigo].nombre, porc(x.pre), porc(x.post), conSigno(x.diferencia)]) }}
+            className={caja} titulo="Antes y después por competencia" descripcion="Nota de 0 a 20 en cada examen"
+            tabla={{ columnas: ['Competencia', 'Inicial', 'Final', 'Diferencia'], filas: c.competencias.map((x) => [COMPETENCIAS[x.codigo].nombre, nota(x.pre), nota(x.post), conSigno(x.diferencia === null ? null : x.diferencia / 5)]) }}
           >
             <Columnas datos={c.competencias.map((x) => ({ nombre: COMPETENCIAS[x.codigo].nombre.split(' ')[0], pre: x.pre, pos: x.post }))} series={[series.pre, series.pos]} />
           </Grafico>
@@ -47,14 +47,14 @@ export function Codigos({ codigos, vacio }: { codigos: string[]; vacio: string }
   return codigos.length ? <ul className="flex flex-wrap gap-2">{codigos.map((c) => <li key={c} className="flex items-center gap-1.5 text-sm"><CodigoDesempeno codigo={c} />{TEMAS[c]?.nombre}</li>)}</ul> : <p className="text-sm text-muted-foreground">{vacio}</p>
 }
 
-export const tablaSemanas = (semanas: Semana[]) => ({ columnas: ['Semana', 'Aciertos', 'Ejercicios', 'Minutos'], filas: semanas.map((s) => [fecha(s.semana), porc(s.porcentaje), s.ejercicios, s.minutos]) })
+export const tablaSemanas = (semanas: Semana[]) => ({ columnas: ['Semana', 'Aciertos', 'Ejercicios', 'Minutos'], filas: semanas.map((s) => [fecha(s.semana), nota(s.porcentaje), s.ejercicios, s.minutos]) })
 
 export function Evolucion({ semanas }: { semanas: Semana[] }) {
   const tabla = tablaSemanas(semanas)
   const vacio = !semanas.some((s) => s.ejercicios || s.minutos)
   return (
     <div className="grid gap-4 lg:grid-cols-2">
-      <Grafico titulo="Aciertos por semana" descripcion="Correctos al primer intento" alto={230} tabla={tabla} vacio={!semanas.some((s) => s.porcentaje !== null)}><Semanal datos={semanas as never} campo="porcentaje" nombre="Aciertos" unidad="%" maximo={100} /></Grafico>
+      <Grafico titulo="Aciertos por semana" descripcion="Correctos al primer intento, como nota de 0 a 20" alto={230} tabla={tabla} vacio={!semanas.some((s) => s.porcentaje !== null)}><Semanal datos={semanas as never} campo="porcentaje" nombre="Aciertos" /></Grafico>
       <Grafico titulo="Tiempo de estudio por semana" descripcion="Minutos con actividad en la plataforma" alto={230} tabla={tabla} vacio={vacio}><Semanal datos={semanas as never} campo="minutos" nombre="Tiempo" unidad="min" /></Grafico>
     </div>
   )
@@ -76,7 +76,7 @@ export function Matriz({ filas, paraEstudiante = false }: { filas: FilaMatriz[];
               <th scope="row" className="max-w-64 px-2 py-2.5 text-left font-normal" title={f.descripcion}><span className="flex items-center gap-2"><CodigoDesempeno codigo={f.codigo} />{f.nombre}</span></th>
               <td className="px-2"><Nivel nivel={f.nivel_inicial} /></td>
               <td className="px-2"><Nivel nivel={f.nivel} />{!f.evidencia_suficiente && f.nivel && <span className="block text-xs text-muted-foreground">{paraEstudiante ? 'aún es pronto' : 'preliminar'}</span>}</td>
-              <td className="px-2 font-heading font-medium tabular-nums">{porc(f.dominio)}</td>
+              <td className="px-2 font-heading font-medium tabular-nums">{nota(f.dominio)}</td>
               <td className="px-2"><Nivel nivel={f.nivel_final} /></td>
               <td className="px-2 tabular-nums">{f.ejercicios}</td>
               <td className="px-2 whitespace-nowrap">{fecha(f.ultima_actividad)}</td>

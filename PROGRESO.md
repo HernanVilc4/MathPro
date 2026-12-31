@@ -8,13 +8,15 @@ También se simplificó el lenguaje de las pantallas del estudiante: «tema» en
 
 Las pantallas existentes de los tres roles siguen el diseño **«Telar»**: una sola página adaptable por pantalla, en claro y oscuro. No cambió ninguna regla pedagógica ni la base de datos. También se agregaron la **revisión con IA de la foto del procedimiento**, con el error marcado sobre la imagen; los **grupos de apoyo** y el **resumen semanal** del docente; la **bienvenida**, los minutos estimados, el avance de las insignias y el **avatar de seis partes** del estudiante; la **hoja de claves** para imprimir tras una importación; el **reporte por evaluación**; los filtros y la exportación de Auditoría; la pestaña **«Cómo resuelve»** de la ficha; el **WhatsApp del apoderado**, con la alerta de quien ingresa pero no practica; **Generar preguntas** en el banco, con plantillas o IA; y la **ayuda de IA para el docente** (resúmenes del estudiante y del salón, mensaje al apoderado, clase de refuerzo, variantes de una pregunta y preguntas desde una foto).
 
+Lo más reciente: la **clase en vivo**, individual o por equipos, con asistencia, pausa, pregunta de salida, «El error de hoy» y notas ([manual](docs/manual-docente.md#dar-una-clase-en-vivo)); «¿Qué crees que hiciste?» tras el primer error; «Mis notas», y la escala de **0 a 20** en todo el sistema.
+
 ## Última verificación
 
 | Prueba | Resultado |
 |---|---|
-| Backend (Pytest con PostgreSQL) | 215 aprobadas |
-| Frontend (Vitest) | 227 aprobadas; TypeScript y ESLint sin errores |
-| Extremo a extremo (Playwright, escritorio y Pixel 7) | 52 aprobadas; 2 omitidas porque cada una aplica a un solo dispositivo |
+| Backend (Pytest con PostgreSQL) | 227 aprobadas |
+| Frontend (Vitest) | 230 aprobadas; TypeScript y ESLint sin errores |
+| Extremo a extremo (Playwright, escritorio y Pixel 7) | 54 aprobadas; 2 omitidas porque cada una aplica a un solo dispositivo |
 | Extremo a extremo en Firefox y WebKit (motor de Safari), escritorio | Antes del rediseño; falta repetirla. Firefox: todas aprobadas. WebKit: todas menos «navegar solo con el teclado», porque Safari no lleva a los enlaces con Tab salvo que se active en sus ajustes o se use Option+Tab |
 | Accesibilidad (axe, WCAG 2 A/AA) | Sin incumplimientos en los tres roles, claro y oscuro |
 | Instalación desde cero con Docker | Correcta, también en modo producción |
@@ -59,6 +61,9 @@ El paquete `Telarmislecciones.zip`, el más reciente (agrega las explicaciones i
 - Grupos de apoyo: avisa si ya hay una actividad abierta mirando solo las 100 asignaciones más recientes.
 - La alerta de inactividad de quien acaba de volver puede seguir en el Panel hasta una hora.
 
+- Clase en vivo: sin probar con un salón real ni con muchos celulares a la vez. Cada pantalla consulta al servidor cada 5 segundos (30 sin clase); si el salón pierde internet, espera a que vuelva. Una clase olvidada se cierra al consultarla pasadas 6 horas.
+- «¿Qué crees que hiciste?»: solo C1.1 reconoce el error exacto; los otros 19 temas usan opciones generales. Falta escribir `hizo` en sus plantillas si la prueba con C1.1 funciona.
+- Escala de 0 a 20: la exportación de investigación (CSV, SPSS, Excel anónimo) conserva porcentajes, y los Parámetros se editan en porcentaje con su nota al lado.
 - Avisos al estudiante: se ven al entrar a MathPro; no llegan notificaciones al celular con la página cerrada (necesitaría un service worker y un servicio de envío). La instalación como app no se probó en un teléfono real.
 - Guía del docente: explica los controles más usados, no todos; los textos están en `frontend/src/paginas/docente/notas.ts`. En pantallas táctiles no hay notas, solo el botón «Guía».
 - Crucinúmeros: las preguntas salen de las plantillas de respuesta numérica. C2.3 y C4.5 tienen una sola y se repiten más; si a un tema le falta la dificultad pedida, usa la más cercana. El docente ve cada nivel superado en la actividad reciente de la ficha, pero no hay un reporte del juego. La subida de dificultad está sin probar con estudiantes.

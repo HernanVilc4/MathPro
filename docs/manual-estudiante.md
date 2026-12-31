@@ -25,6 +25,8 @@
 | **Mi ruta y progreso** | Tres pestañas. **Mi ruta**: tus temas en el orden que más te conviene, con el motivo de cada uno. **Por competencia**: los 20 temas y tu nivel en cada uno. **Mi progreso**: cómo has avanzado y, al final, tu comparación antes y después. |
 | **Mis lecciones** | Arriba está la lección que sigue en tu ruta; abajo, un tema por tarjeta. Cada lección empieza con una explicación que se mueve: haz lo que pide cada parte, usa **Muéstrame cómo** si te trabas o **Escuchar** si prefieres oírla; el texto completo está en **Leer la explicación escrita**. Después vienen los ejemplos paso a paso y los ejercicios. En los ejemplos, cada paso dice qué se hace y por qué; puedes abrirlos de uno en uno o con **Ver todos los pasos**. Si un tema te cuesta, dentro de su lección puedes verlo explicado de otra forma. |
 | **Practiquemos** | Ejercicios del tema que elijas, con respuesta inmediata. |
+| **Clase en vivo** | Lo que tu docente empezó en el salón. Trabajas solo o con tu equipo: conversen, y responde a quien le toca. Si te trabas, usa **Pedir ayuda a mi docente**. |
+| **Mis notas** | Tus notas de clase y de exámenes, de 0 a 20. Si faltaste, sale sin nota. |
 | **Laboratorio matemático** | 20 simuladores para mover, armar y probar. |
 | **Crucinúmeros** | Juego de operaciones que se cruzan, con preguntas de tus temas. |
 | **Mis errores** | Lo que fallaste, por qué, y los repasos que tocan hoy. |
@@ -39,7 +41,8 @@ En el teléfono, las secciones que no caben abajo están en el botón «Más». 
 ## Practicar
 
 1. Responde. Si aciertas, sigues. Si no, tienes otra oportunidad con una orientación.
-2. ¿Te trabaste? **Pedir pista** no te quita puntos.
+   Si fallas, primero te pregunta **¿Qué crees que hiciste?**. No resta: te ayuda a encontrar tu error.
+2. ¿Te trabaste? Si nunca viste el tema, toca **Nunca he visto esto** para ir a su lección. **Pedir pista** no te quita puntos.
 3. Al cerrar cada ejercicio ves el procedimiento completo.
 4. En la **práctica guiada**, muchos ejercicios se resuelven **paso a paso**: escribes el resultado de cada cálculo y la plataforma te dice si está bien antes de mostrarte el siguiente. Si te equivocas dos veces en un paso, te muestra ese valor y sigues. Puedes escribir tu respuesta final cuando quieras.
 5. Al final, la plataforma te propone qué hacer: repasar lo básico, practicar más, avanzar o aceptar un reto.

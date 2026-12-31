@@ -9,7 +9,7 @@ import { useUsuario } from '@/comun/sesion'
 import { guardar, leer, Recorrido, type PasoRecorrido } from '@/comun/Recorrido'
 import { Banda, Tejido } from '@/comun/Tejido'
 import { Portada as Franja } from '@/comun/bloques'
-import { fecha, num, plural, porc, vence } from '@/lib/formato'
+import { fecha, nota, num, plural, vence } from '@/lib/formato'
 import type { AsignacionMia, Mision, Nivel as TipoNivel } from '@/lib/tipos'
 import { cn } from '@/lib/utils'
 import { EmpezarPractica, rutaDeSiguiente } from './acciones'
@@ -174,7 +174,7 @@ export default function Inicio({ datos: d }: { datos: DatosInicio }) {
                   <div className="max-sm:mb-3">
                     <Tejido codigo={c.codigo} valor={c.dominio} filas={24} />
                     <p className="mt-2.5 flex items-center justify-between sm:mt-3" style={{ color }}>
-                      <Icono className="size-5.5 max-[360px]:size-3.5 sm:size-6" strokeWidth={2.4} aria-hidden /><span className="font-heading text-[1.05rem] font-extrabold whitespace-nowrap sm:text-[1.35rem] sm:[font-stretch:125%]">{porc(c.dominio)}</span>
+                      <Icono className="size-5.5 max-[360px]:size-3.5 sm:size-6" strokeWidth={2.4} aria-hidden /><span className="font-heading text-[1.05rem] font-extrabold whitespace-nowrap sm:text-[1.35rem] sm:[font-stretch:125%]">{nota(c.dominio)}</span>
                     </p>
                   </div>
                   <div className="col-span-4 flex min-h-13 items-center gap-2.5 max-sm:order-1 sm:grid sm:justify-items-start sm:gap-2">

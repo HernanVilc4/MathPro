@@ -7,6 +7,7 @@ from django.db.models import Count, Max, Min, Q
 from django.utils import timezone
 
 from contenidos.models import Competencia
+from contenidos.numeros import sobre_20
 from nucleo.parametros import todos
 
 from .models import Alerta, ErrorAprendizaje, PasoRuta, Practica
@@ -69,7 +70,7 @@ def por_practica(estudiante, dominio, p):
         )
     notas = list(
         estudiante.practicas.filter(desempeno=d, fin__isnull=False)
-        .exclude(tipo__in=[Practica.Tipo.GUIADA, Practica.Tipo.RETO]).order_by("-fin").values_list("porcentaje", flat=True)
+        .exclude(tipo__in=[Practica.Tipo.GUIADA, Practica.Tipo.RETO, Practica.Tipo.SALIDA]).order_by("-fin").values_list("porcentaje", flat=True)
         [: max(4, int(p["sesiones_bajo_progreso"]))]
     )
     if len(notas) >= 4:
@@ -77,7 +78,7 @@ def por_practica(estudiante, dominio, p):
         if antes - ahora >= p["caida_rendimiento"]:
             _crear(
                 estudiante, T.CAIDA, d.codigo,
-                f"Su rendimiento en {d.codigo} bajó de {antes:.0f} % a {ahora:.0f} % en las últimas prácticas.",
+                f"Su rendimiento en {d.codigo} bajó de {sobre_20(antes)} a {sobre_20(ahora)} de 20 en las últimas prácticas.",
                 "Conversar con el estudiante para identificar qué cambió y repasar el tema.", P.ALTA, d,
             )
     n = int(p["sesiones_bajo_progreso"])

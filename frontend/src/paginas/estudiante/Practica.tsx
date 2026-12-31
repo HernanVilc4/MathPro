@@ -1,10 +1,11 @@
-import { ArrowRight, Camera, Check, CircleAlert, Lightbulb, RotateCcw, X } from 'lucide-react'
+import { ArrowRight, BookOpen, Camera, Check, CircleAlert, Lightbulb, RotateCcw, X } from 'lucide-react'
 import { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { flushSync } from 'react-dom'
 import { Link, useParams } from 'react-router'
 
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { Reflexion } from '@/comun/Reflexion'
 import { Enunciado, Respuesta, respondida, type Valor } from '@/comun/Respuesta'
 import { Apartados, ErrorFoto, FotoMarcada, RevisarFoto, useFoto, type Foto, type Revision } from '@/comun/RevisarFoto'
 import { Solucion } from '@/comun/Solucion'
@@ -16,7 +17,7 @@ import { Datos, Girando } from '@/comun/estados'
 import { celdas } from '@/comun/telares'
 import { api } from '@/lib/api'
 import { cliente, refrescar, useAccion, useDatos } from '@/lib/datos'
-import { DIFICULTADES, plural, porc, PRACTICAS } from '@/lib/formato'
+import { DIFICULTADES, nota, plural, PRACTICAS } from '@/lib/formato'
 import type { CierrePractica, CodigoC, Ejercicio, Practica as DatosPractica, RespuestaEjercicio, RespuestaPaso } from '@/lib/tipos'
 import { cn } from '@/lib/utils'
 import { Visual } from '@/visuales/Visual'
@@ -27,6 +28,8 @@ const ESTADOS: Record<Ejercicio['estado'], string> = {
 }
 
 const ANCHA = 'font-heading [font-stretch:125%]'
+/** Un intento y sin ayudas. */
+const SIN_AYUDA = ['corta', 'salida']
 const PRINCIPAL = 'h-15 w-full justify-between'
 
 /** Un ejercicio resuelto es un motivo tejido; con ayuda, medio motivo. */
@@ -171,7 +174,10 @@ function Resolver({ ejercicio: e, practica, foto, alResponder, alSeguir, ultimo 
 }) {
   const [valor, setValor] = useState<Valor>({ alternativa: null, valor: '' })
   const [resultado, setResultado] = useState<RespuestaEjercicio | null>(null)
+  const [pensado, setPensado] = useState(false)
   const aviso = useRef<HTMLDivElement>(null)
+  // Primero piensa qué hizo; después aparecen la pista o el procedimiento.
+  const pensando = Boolean(resultado?.reflexion) && !pensado
   const cerrado = e.estado !== 'pendiente'
   const cerrar = (nuevo: Ejercicio) => cliente.setQueryData<DatosPractica>([`/mi/practicas/${practica.id}`], (p) => p && { ...p, ejercicios: p.ejercicios.map((x) => (x.id === nuevo.id ? nuevo : x)) })
   const responder = useAccion(() => api.post<RespuestaEjercicio>(`/mi/ejercicios/${e.id}/responder`, valor), {
@@ -182,6 +188,7 @@ function Resolver({ ejercicio: e, practica, foto, alResponder, alSeguir, ultimo 
       alResponder(r)
     },
   })
+  const reflexionar = useAccion((texto: string) => api.post(`/mi/ejercicios/${e.id}/reflexion`, { texto }))
   const pista = useAccion(() => api.post<Ejercicio>(`/mi/ejercicios/${e.id}/pista`), { alTerminar: cerrar })
   useEffect(() => { if (resultado) aviso.current?.focus() }, [resultado])
   const quedan = e.pistas_totales - e.pistas.length
@@ -192,7 +199,7 @@ function Resolver({ ejercicio: e, practica, foto, alResponder, alSeguir, ultimo 
   const seguir = <Button size="lg" className={cn(PRINCIPAL, 'max-w-105')} onClick={alSeguir}>{ultimo ? 'Ver mi resultado' : 'Siguiente ejercicio'} <ArrowRight /></Button>
   const respuesta = (
     <Respuesta
-      pregunta={e} valor={mostrado} bloqueada={cerrado || responder.isPending} correcta={resultado && resultado.ejercicio.intentos.length === e.intentos.length ? resultado.correcta : cerrado ? ultimaRespuesta?.es_correcta : undefined}
+      pregunta={e} valor={mostrado} bloqueada={cerrado || pensando || responder.isPending} correcta={resultado && resultado.ejercicio.intentos.length === e.intentos.length ? resultado.correcta : cerrado ? ultimaRespuesta?.es_correcta : undefined}
       descartadas={e.intentos.filter((i) => !i.es_correcta).map((i) => i.alternativa)}
       alCambiar={(v) => { setValor(v); setResultado(null) }}
     />
@@ -231,10 +238,11 @@ function Resolver({ ejercicio: e, practica, foto, alResponder, alSeguir, ultimo 
               <div ref={aviso} tabIndex={-1} role="status" className="bg-aviso-suave p-4.5">
                 <p className="flex items-start gap-2.5 text-lg leading-6 font-bold text-aviso">{cerrado ? <><RotateCcw className="mt-px size-5.5 shrink-0" aria-hidden />Lo retomarás después</> : <><CircleAlert className="mt-px size-5.5 shrink-0" aria-hidden />{resultado.mensaje}</>}</p>
                 {cerrado && <p className="mt-1.5">{resultado.mensaje}</p>}
-                {resultado.posible_error && <p className="mt-1.5">Podría ser un {resultado.posible_error.toLowerCase()}. Revisa esa parte.</p>}
+                {resultado.posible_error && !resultado.reflexion && <p className="mt-1.5">Podría ser un {resultado.posible_error.toLowerCase()}. Revisa esa parte.</p>}
               </div>
             )}
-            {!cerrado && <div aria-live="polite" className="grid gap-0.5 @max-3xl:px-0!">{e.pistas.map((p, i) => <div key={i} className="flex gap-2.5 bg-aviso-suave p-4.5 @max-3xl:px-(--margen)"><Lightbulb className="mt-0.5 size-5.5 shrink-0" aria-hidden /><Texto className="min-w-0 flex-1">{`**Pista ${i + 1}:** ${p}`}</Texto></div>)}</div>}
+            {resultado?.reflexion && <div className="@max-3xl:px-0!"><Reflexion datos={resultado.reflexion} alElegir={(texto) => { setPensado(true); reflexionar.mutate(texto) }} /></div>}
+            {!cerrado && !pensando && <div aria-live="polite" className="grid gap-0.5 @max-3xl:px-0!">{e.pistas.map((p, i) => <div key={i} className="flex gap-2.5 bg-aviso-suave p-4.5 @max-3xl:px-(--margen)"><Lightbulb className="mt-0.5 size-5.5 shrink-0" aria-hidden /><Texto className="min-w-0 flex-1">{`**Pista ${i + 1}:** ${p}`}</Texto></div>)}</div>}
           </div>
         )}
         {e.pasos && !cerrado && <Pasos ejercicio={e} alCambiar={cerrar} />}
@@ -245,14 +253,15 @@ function Resolver({ ejercicio: e, practica, foto, alResponder, alSeguir, ultimo 
             <div className="grid gap-2.5">
               <Button type="submit" size="lg" className="h-15" disabled={!respondida(valor) || responder.isPending || Boolean(resultado)}>{responder.isPending ? <Girando /> : <Check />} Comprobar</Button>
               <div className="flex flex-wrap gap-2.5 empty:hidden *:h-13 *:flex-auto *:px-2">
-                {quedan > 0 && <Button type="button" variant="outline" disabled={pista.isPending} onClick={() => pista.mutate()}><Lightbulb /> Pedir pista ({quedan})</Button>}
-                {practica.tipo !== 'corta' && <Tutor desempeno={practica.desempeno} ejercicio={e.id} />}
+                {quedan > 0 && !pensando && <Button type="button" variant="outline" disabled={pista.isPending} onClick={() => pista.mutate()}><Lightbulb /> Pedir pista ({quedan})</Button>}
+                {!SIN_AYUDA.includes(practica.tipo) && <Tutor desempeno={practica.desempeno} ejercicio={e.id} />}
+                {!SIN_AYUDA.includes(practica.tipo) && <Button asChild variant="outline"><Link to={`/lecciones?desempeno=${codigo}`}><BookOpen /> Nunca he visto esto</Link></Button>}
               </div>
             </div>
           )}
         </form>
-        {cerrado && e.solucion && <><Solucion solucion={e.solucion} />{seguir}</>}
-        {(cerrado || practica.tipo !== 'corta') && <RevisarFoto foto={foto} />}
+        {cerrado && !pensando && e.solucion && <><Solucion solucion={e.solucion} />{seguir}</>}
+        {((cerrado && !pensando) || (!cerrado && !SIN_AYUDA.includes(practica.tipo))) && <RevisarFoto foto={foto} />}
         {!cerrado && PRACTICAS[practica.tipo] && <p className="text-[0.95rem] text-muted-foreground">{PRACTICAS[practica.tipo]}</p>}
       </div>
     </Mitades>
@@ -272,7 +281,7 @@ function Cierre({ c, practica }: { c: CierrePractica; practica: DatosPractica })
       portada={(
         <section className={PORTADA}>
           <h2 className="text-[2.9rem] leading-[1.02] font-black tracking-[-0.03em] break-words @3xl:text-[4rem]">{c.porcentaje >= 80 ? '¡Muy buen trabajo!' : c.porcentaje >= 50 ? '¡Vas avanzando!' : 'Cada intento enseña algo'}</h2>
-          <p className="mt-2.5 mb-4.5 text-lg">{c.aciertos} de {c.total} al primer intento{c.con_ayuda > 0 && ` y ${c.con_ayuda} más con ayuda`}.</p>
+          <p className="mt-2.5 mb-4.5 text-lg">Tu nota: <strong>{nota(c.porcentaje)} de 20</strong>. Resolviste {c.aciertos} de {c.total} al primer intento{c.con_ayuda > 0 && ` y ${c.con_ayuda} más con ayuda`}.</p>
           <div role="img" aria-label={`${cuantos('primer_intento')} al primer intento, ${cuantos('con_ayuda')} con ayuda y ${cuantos('no_resuelto')} para retomar`} className="grid max-w-md grid-cols-5 gap-2">
             {practica.ejercicios.map((e) => <Motivo key={e.id} estado={e.estado} className={cn('block w-full border-2 border-portada-texto', e.estado === 'primer_intento' && 'bg-primary text-portada')} />)}
           </div>
@@ -284,8 +293,8 @@ function Cierre({ c, practica }: { c: CierrePractica; practica: DatosPractica })
         <div>
           <p className="font-bold">Tu avance en {nombre}</p>
           <p className={cn(ANCHA, 'mt-1.5 flex items-center gap-3 tabular-nums')}>
-            {c.dominio_anterior !== null && <><span className="text-[1.6rem] font-extrabold text-muted-foreground">{porc(c.dominio_anterior)}</span><ArrowRight className="size-6" aria-label="pasó a" /></>}
-            <span className="text-[2.4rem] leading-tight font-black">{porc(c.dominio)}</span>
+            {c.dominio_anterior !== null && <><span className="text-[1.6rem] font-extrabold text-muted-foreground">{nota(c.dominio_anterior)}</span><ArrowRight className="size-6" aria-label="pasó a" /></>}
+            <span className="text-[2.4rem] leading-tight font-black">{nota(c.dominio)}<span className="text-lg font-bold"> de 20</span></span>
           </p>
           <Nivel nivel={c.nivel} className="mt-2 text-sm" />
           {!c.evidencia_suficiente && <p className="mt-2 text-[0.95rem] text-muted-foreground">Aún es pronto: con más ejercicios tu nivel será más seguro.</p>}
@@ -296,7 +305,8 @@ function Cierre({ c, practica }: { c: CierrePractica; practica: DatosPractica })
             <p className="mt-1.5 text-[0.95rem]"><strong>Por qué:</strong> <Texto linea>{c.decision.motivo}</Texto></p>
           </div>
         )}
-        <div className="grid max-w-105 gap-2.5">
+        {(practica.tipo === 'clase' || practica.tipo === 'salida') && <Button asChild {...boton(true)}><Link to="/clase">Volver a la clase {flecha(true)}</Link></Button>}
+        <div className={cn('grid max-w-105 gap-2.5', (practica.tipo === 'clase' || practica.tipo === 'salida') && 'hidden')}>
           {accion === 'alternativa' && <Button asChild {...boton(true)}><Link to={`/lecciones?desempeno=${codigo}`}>Ver la otra lección {flecha(true)}</Link></Button>}
           {accion === 'reto' && <EmpezarPractica {...boton(true)} cuerpo={{ desempeno: codigo, tipo: 'reto' }}>Aceptar el reto {flecha(true)}</EmpezarPractica>}
           {accion === 'practica' && otra}
@@ -369,7 +379,7 @@ function Vista({ p }: { p: DatosPractica }) {
           </ol>
         )}
       </header>
-      {p.terminada && !cierre && <p className="mb-4 bg-muted p-3.5">Práctica terminada con {porc(p.porcentaje)} al primer intento. Puedes revisar cada solución.</p>}
+      {p.terminada && !cierre && <p className="mb-4 bg-muted p-3.5">Práctica terminada. Tu nota: {nota(p.porcentaje)} de 20. Puedes revisar cada solución.</p>}
       {fin
         ? <Cierre c={fin} practica={p} />
         : (

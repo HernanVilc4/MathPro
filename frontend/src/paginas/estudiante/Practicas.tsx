@@ -8,7 +8,7 @@ import { CODIGOS, COMPETENCIAS, TEMAS } from '@/comun/competencias'
 import { Datos } from '@/comun/estados'
 import { Opciones } from '@/laboratorio/controles'
 import { useDatos } from '@/lib/datos'
-import { DIFICULTADES, fecha, porc } from '@/lib/formato'
+import { DIFICULTADES, fecha, nota } from '@/lib/formato'
 import type { CodigoC, Desempeno } from '@/lib/tipos'
 import { EmpezarPractica } from './acciones'
 import type { Inicio } from './datos'
@@ -74,7 +74,7 @@ export default function Practicas() {
                         <p className="text-[0.95rem] text-muted-foreground">{p.tipo_texto}, {fecha(p.inicio)}, {DIFICULTADES[p.dificultad].toLowerCase()}</p>
                       </div>
                       {p.fin
-                        ? <span className="font-heading text-xl font-extrabold whitespace-nowrap tabular-nums [font-stretch:125%]">{porc(p.porcentaje)}</span>
+                        ? <span className="font-heading text-xl font-extrabold whitespace-nowrap tabular-nums [font-stretch:125%]">{nota(p.porcentaje)}<span className="text-sm font-semibold"> de 20</span></span>
                         : <Button asChild size="sm" variant="outline"><Link to={`/practicas/${p.id}`} aria-label={`Seguir ${p.desempeno.nombre}`}>Seguir</Link></Button>}
                     </li>
                   ))}

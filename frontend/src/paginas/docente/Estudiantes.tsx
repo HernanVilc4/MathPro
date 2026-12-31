@@ -9,7 +9,7 @@ import { Datos, Vacio } from '@/comun/estados'
 import { useUsuario } from '@/comun/sesion'
 import { consulta as url } from '@/lib/api'
 import { useDatos } from '@/lib/datos'
-import { conSigno, hace, minutos, num, plural, porc } from '@/lib/formato'
+import { conSigno, hace, minutos, nota, num, plural } from '@/lib/formato'
 import type { DatosPanel, FilaEstudiante } from '@/lib/tiposPersonal'
 import { Altas } from './Altas'
 import {
@@ -107,7 +107,7 @@ export default function Estudiantes() {
                         {visibles.map((e) => (
                           <tr key={e.id} className="hover:bg-muted/60">
                             <th scope="row" className="text-left font-normal sm:min-w-50"><Link to={`/estudiantes/${e.id}`} className="font-bold underline underline-offset-2">{e.nombre}</Link><span className="block text-sm text-muted-foreground">{e.codigo} · {e.seccion_texto}</span></th>
-                            <td data-titulo="Dominio" className="whitespace-nowrap tabular-nums">{porc(e.dominio_promedio)}</td>
+                            <td data-titulo="Dominio" className="whitespace-nowrap tabular-nums">{nota(e.dominio_promedio)}</td>
                             <td data-titulo="Nivel"><Nivel nivel={e.nivel} /></td>
                             <td data-titulo="Desempeños en nivel inicial" className="tabular-nums">{e.dominio_promedio === null ? '—' : e.iniciales || 'Ninguno'}</td>
                             <td data-titulo="Último ingreso" className="whitespace-nowrap">{hace(e.ultima_conexion)}</td>

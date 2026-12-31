@@ -1,5 +1,5 @@
 import {
-  Award, Bell, BookOpen, Building2, ChartNoAxesColumn, ClipboardCheck, FileQuestion, GraduationCap, History, Layers, LayoutDashboard, Settings2, UserRound, UsersRound,
+  Award, Bell, BookOpen, Building2, ChartNoAxesColumn, ClipboardCheck, FileQuestion, GraduationCap, History, Layers, LayoutDashboard, Presentation, Settings2, UserRound, UsersRound,
 } from 'lucide-react'
 import { lazy } from 'react'
 import { Navigate, Route, Routes } from 'react-router'
@@ -16,6 +16,9 @@ const Estudiantes = lazy(() => import('./Estudiantes'))
 const Ficha = lazy(() => import('./Ficha'))
 const Alertas = lazy(() => import('./Alertas'))
 const Actividades = lazy(() => import('./Actividades'))
+const Clases = lazy(() => import('./Clases'))
+const ClaseVivo = lazy(() => import('./ClaseVivo'))
+const ErroresDeHoy = lazy(() => import('./ClaseVivo').then((m) => ({ default: m.ErroresDeHoy })))
 const Grupos = lazy(() => import('./Grupos'))
 const Evaluaciones = lazy(() => import('./Evaluaciones'))
 const CrearEvaluacion = lazy(() => import('./CrearEvaluacion'))
@@ -60,6 +63,7 @@ export default function Espacio() {
     { a: '/estudiantes', texto: 'Estudiantes', icono: GraduationCap, corto: 'Estudiantes' },
     { a: '/alertas', texto: 'Alertas', icono: Bell, corto: 'Alertas', aviso: alertas?.count },
     { a: '/actividades', texto: 'Actividades', icono: ClipboardCheck, corto: 'Actividades' },
+    { a: '/clases', texto: 'Clase en vivo', icono: Presentation },
     { a: '/evaluaciones', texto: 'Evaluaciones', icono: Award },
     { a: '/preguntas', texto: 'Banco de preguntas', icono: FileQuestion },
     { a: '/contenidos', texto: 'Lecciones y materiales', icono: BookOpen },
@@ -84,6 +88,9 @@ export default function Espacio() {
         <Route path="alertas" element={<Alertas />} />
         <Route path="actividades" element={<Actividades />} />
         <Route path="actividades/grupos" element={<Grupos />} />
+        <Route path="clases" element={<Clases />} />
+        <Route path="clases/:id" element={<ClaseVivo />} />
+        <Route path="clases/:id/errores" element={<ErroresDeHoy />} />
         <Route path="evaluaciones" element={<Evaluaciones />} />
         <Route path="evaluaciones/aplicaciones/:id" element={<Resultados />} />
         <Route path="evaluaciones/crear" element={<CrearEvaluacion />} />

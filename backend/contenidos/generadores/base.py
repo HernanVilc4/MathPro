@@ -30,6 +30,7 @@ class Ejercicio:
     - `verifica`: comprueba un valor por un camino distinto al que lo calculó (por ejemplo, sustituyéndolo).
     - `distractores`: tres `Opcion` incorrectas, cada una con el tipo de error que la produce.
     - `errores`: en preguntas numéricas, resultado equivocado típico → tipo de error.
+    - `hizo`: valor equivocado → (qué hizo, en primera persona y sin números; pregunta que lo ayuda sin dar la respuesta).
     """
 
     enunciado: str
@@ -45,6 +46,7 @@ class Ejercicio:
     tolerancia: float = 0
     distractores: list[Opcion] = field(default_factory=list)
     errores: dict = field(default_factory=dict)
+    hizo: dict = field(default_factory=dict)
 
     @property
     def huella(self):

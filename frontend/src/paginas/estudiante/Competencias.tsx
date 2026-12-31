@@ -7,7 +7,7 @@ import { Datos } from '@/comun/estados'
 import { Tejido } from '@/comun/Tejido'
 import { Opciones } from '@/laboratorio/controles'
 import { useDatos } from '@/lib/datos'
-import { NIVELES, plural, porc } from '@/lib/formato'
+import { NIVELES, nota, plural } from '@/lib/formato'
 import type { FilaMatriz, ResumenCompetencia } from '@/lib/tipos'
 import { PestanasRuta } from './PestanasRuta'
 import { EmpezarPractica } from './acciones'
@@ -35,7 +35,7 @@ export default function Competencias() {
                   <h2 className="text-[1.6rem] leading-[1.15] font-black tracking-tight lg:text-4xl">{COMPETENCIAS[elegida].nombre}</h2>
                   {resumen && <p className="mt-1 text-[1.05rem]">{resumen.logrados} de {plural(resumen.total, 'tema')} logrados</p>}
                 </div>
-                {resumen?.dominio != null && <p className="shrink-0 font-heading text-[2.5rem] leading-none font-black [font-stretch:125%] lg:text-[3.5rem]"><span className="sr-only">Dominio: </span>{porc(resumen.dominio)}</p>}
+                {resumen?.dominio != null && <p className="shrink-0 font-heading text-[2.5rem] leading-none font-black [font-stretch:125%] lg:text-[3.5rem]"><span className="sr-only">Dominio: </span>{nota(resumen.dominio)}<span className="text-lg font-bold"> de 20</span></p>}
               </Portada>
               <ul>
                 {matriz.filter((f) => f.competencia === elegida).map((f) => (
@@ -43,7 +43,7 @@ export default function Competencias() {
                     <div className="border-2" style={{ borderColor: COMPETENCIAS[elegida].color }}><Tejido codigo={elegida} valor={f.dominio} /></div>
                     <div>
                       <h3 className="text-lg leading-6 font-bold [font-stretch:100%]">{f.nombre}</h3>
-                      <p className="text-[0.95rem] font-semibold">{[f.codigo, ...(f.nivel ? [porc(f.dominio), NIVELES[f.nivel]] : ['Sin datos']), ...(f.evidencia_suficiente ? [plural(f.ejercicios, 'ejercicio')] : [])].join(', ')}</p>
+                      <p className="text-[0.95rem] font-semibold">{[f.codigo, ...(f.nivel ? [`${nota(f.dominio)} de 20`, NIVELES[f.nivel]] : ['Sin datos']), ...(f.evidencia_suficiente ? [plural(f.ejercicios, 'ejercicio')] : [])].join(', ')}</p>
                       <p className="mt-0.5 text-muted-foreground">{TEMAS[f.codigo]?.idea ?? f.descripcion}</p>
                       {!f.evidencia_suficiente && <p className="mt-0.5 text-sm text-muted-foreground">Aún es pronto: resuelve más ejercicios para confirmar tu nivel.</p>}
                     </div>

@@ -116,6 +116,8 @@ class Practica(models.Model):
         REPASO = "repaso", "Repaso"
         RETO = "reto", "Reto avanzado"
         RECUPERACION = "recuperacion", "Recuperación"
+        CLASE = "clase", "Práctica en clase"
+        SALIDA = "salida", "Pregunta de salida"
 
     estudiante = models.ForeignKey(ESTUDIANTE, models.CASCADE, related_name="practicas")
     desempeno = models.ForeignKey(DESEMPENO, models.PROTECT, related_name="practicas")
@@ -167,6 +169,7 @@ class IntentoPractica(models.Model):
     valor = models.CharField(max_length=40, blank=True)
     es_correcta = models.BooleanField()
     tipo_error = models.CharField(max_length=16, choices=TipoError.choices, blank=True)
+    reflexion = models.CharField("qué cree el estudiante que hizo", max_length=120, blank=True)
     fecha = models.DateTimeField(auto_now_add=True)
 
     class Meta:

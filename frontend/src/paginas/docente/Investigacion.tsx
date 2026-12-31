@@ -11,7 +11,7 @@ import { useUsuario } from '@/comun/sesion'
 import { Opciones } from '@/laboratorio/controles'
 import { descargar } from '@/lib/api'
 import { useAccion, useDatos } from '@/lib/datos'
-import { GRUPOS, conSigno, num, porc } from '@/lib/formato'
+import { conSigno, GRUPOS, nota, num, porc } from '@/lib/formato'
 import type { CodigoC } from '@/lib/tipos'
 import { opcionesDe } from '@/lib/tiposPersonal'
 import { BotonesFiltros, FiltroCompetencia, FiltroDesempeno, FiltroLista, FiltroNivel, FiltroSeccion, Tabla, useFiltros, useGrados, useInstituciones, usePeriodos } from './comunes'
@@ -36,7 +36,7 @@ interface DatosInvestigacion extends Analisis {
 }
 
 const VARIABLES: Record<string, string> = {
-  pre_nota: 'Nota del pretest', pos_nota: 'Nota del postest', ret_nota: 'Nota de retención', dif_nota: 'Diferencia (puntos)', dif_pp: 'Diferencia (puntos porcentuales)', minutos: 'Minutos de estudio', ejercicios: 'Ejercicios resueltos',
+  pre_nota: 'Nota del pretest', pos_nota: 'Nota del postest', ret_nota: 'Nota de retención', dif_nota: 'Diferencia (puntos)', minutos: 'Minutos de estudio', ejercicios: 'Ejercicios resueltos',
 }
 const EJES: Record<string, string> = {
   minutos: 'Minutos de estudio', practicas: 'Prácticas', ejercicios: 'Ejercicios', errores: 'Respuestas incorrectas', dias_activos: 'Días activos', pre_nota: 'Nota del pretest', pos_nota: 'Nota del postest', dif_nota: 'Diferencia en puntos',
@@ -89,7 +89,7 @@ function Descriptivos({ d }: { d: DatosInvestigacion }) {
       {d.grupos.length > 1 && <Opciones etiqueta="Grupo analizado" valor={grupo} alCambiar={setGrupo} opciones={[{ valor: 'todos', texto: 'Todos' }, ...d.grupos.map((g) => ({ valor: g.grupo, texto: `${g.nombre} (${g.total})` }))]} />}
       <Panel enmarcado titulo="Estadística descriptiva">
         <Cifras fija etiqueta="Estadística descriptiva" columnas={['Variable', 'n', 'Media', 'Mediana', 'Moda', 'Desviación', 'Varianza', 'Mínimo', 'Máximo']}>
-          {Object.entries(a.descriptivos).map(([c, e]) => (
+          {Object.entries(a.descriptivos).filter(([c]) => c in VARIABLES).map(([c, e]) => (
             <tr key={c}>
               <th scope="row" className="text-left font-normal">{VARIABLES[c]}</th>
               {[e.n, e.media, e.mediana].map((v, i) => <td key={i} className="tabular-nums">{num(v, 2)}</td>)}
@@ -164,7 +164,9 @@ function Cifra({ valor, etiqueta, detalle }: { valor: string; etiqueta: string; 
   )
 }
 
-/** Del pretest al postest en una sola línea de 0 a 100 %. Los valores van siempre escritos. */
+const sobre20 = (v: number | null) => (v === null ? null : v / 5)
+
+/** Del pretest al postest en una sola línea de 0 a 20. Los valores van siempre escritos. */
 function Tramo({ pre, pos }: { pre: number | null; pos: number | null }) {
   const marca = (v: number | null, color: string) => v !== null && <rect x={`${v}%`} y="3" width="11" height="18" transform="translate(-5.5)" fill={color} />
   return (
@@ -188,7 +190,7 @@ function Contenido({ d }: { d: DatosInvestigacion }) {
         <Cifra valor={d.completos ? `${conSigno(d.descriptivos.dif_nota?.media)} puntos` : '—'} etiqueta="mejora media" detalle={mejora.incremento_relativo === null ? 'sin incremento relativo' : `${conSigno(mejora.incremento_relativo)} % respecto de la nota inicial`} />
       </ul>
       <Panel
-        titulo="Mejora por competencia" descripcion="Porcentaje medio de acierto, del pretest al postest"
+        titulo="Mejora por competencia" descripcion="Nota media de 0 a 20, del pretest al postest"
         accion={<ul className="flex gap-4 text-sm">{[SERIES.pre, SERIES.pos].map((s) => <li key={s.clave} className="flex items-center gap-2"><span className="h-4 w-2.5" style={{ background: s.color }} aria-hidden />{s.nombre}</li>)}</ul>}
       >
         <ul>
@@ -196,7 +198,7 @@ function Contenido({ d }: { d: DatosInvestigacion }) {
             <li key={c.codigo} className="grid min-h-14 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 border-t py-2 last:pb-0 lg:grid-cols-[11.5rem_minmax(0,1fr)_16rem]">
               <span className="font-semibold">{COMPETENCIAS[c.codigo as CodigoC].nombre}</span>
               <div className="px-1.5 max-lg:order-last max-lg:col-span-full"><Tramo pre={c.pre} pos={c.pos} /></div>
-              <span className="tabular-nums max-lg:text-right">{c.n ? <>{porc(c.pre)} a <strong>{porc(c.pos)}</strong><span className="text-sm text-muted-foreground max-lg:block lg:ml-3">{conSigno(c.diferencia)} p. p., n = {c.n}</span></> : <span className="text-muted-foreground">Sin datos</span>}</span>
+              <span className="tabular-nums max-lg:text-right">{c.n ? <>{nota(c.pre)} a <strong>{nota(c.pos)}</strong><span className="text-sm text-muted-foreground max-lg:block lg:ml-3">{conSigno(sobre20(c.diferencia))} puntos, n = {c.n}</span></> : <span className="text-muted-foreground">Sin datos</span>}</span>
             </li>
           ))}
         </ul>
@@ -224,18 +226,18 @@ function Contenido({ d }: { d: DatosInvestigacion }) {
           <Columnas datos={d.grupos.map((g) => ({ nombre: g.nombre, pre: g.pareados.pre_nota.media, pos: g.pareados.pos_nota.media }))} series={[SERIES.pre, SERIES.pos]} maximo={20} unidad="puntos" />
         </Grafico>
         <Grafico
-          titulo="Acierto por competencia" descripcion="Porcentaje medio en cada examen"
-          tabla={{ columnas: ['Competencia', 'n', 'Pretest', 'Postest', 'Diferencia (p. p.)'], filas: d.competencias.map((c) => [COMPETENCIAS[c.codigo as CodigoC].nombre, c.n, porc(c.pre, 1), porc(c.pos, 1), conSigno(c.diferencia)]) }}
+          titulo="Nota por competencia" descripcion="Promedio de 0 a 20 en cada examen"
+          tabla={{ columnas: ['Competencia', 'n', 'Pretest', 'Postest', 'Diferencia'], filas: d.competencias.map((c) => [COMPETENCIAS[c.codigo as CodigoC].nombre, c.n, nota(c.pre), nota(c.pos), conSigno(sobre20(c.diferencia))]) }}
         >
           <Columnas datos={d.competencias.map((c) => ({ nombre: COMPETENCIAS[c.codigo as CodigoC].nombre.split(' ')[0], pre: c.pre, pos: c.pos }))} series={[SERIES.pre, SERIES.pos]} />
         </Grafico>
       </div>
       <Panel enmarcado titulo="Mejora por desempeño">
-        <Cifras fija etiqueta="Mejora por desempeño" columnas={['Desempeño', 'n', 'Pretest', 'Desv.', 'Postest', 'Desv.', 'Diferencia (p. p.)']}>
+        <Cifras fija etiqueta="Mejora por desempeño" columnas={['Desempeño', 'n', 'Pretest', 'Desv.', 'Postest', 'Desv.', 'Diferencia']}>
           {d.desempenos.map((f) => (
             <tr key={f.codigo}>
               <th scope="row" className="text-left"><CodigoDesempeno codigo={f.codigo} /></th>
-              <td className="tabular-nums">{f.n}</td><td className="tabular-nums">{porc(f.pre, 1)}</td><td className="tabular-nums">{num(f.desviacion_pre)}</td><td className="tabular-nums">{porc(f.pos, 1)}</td><td className="tabular-nums">{num(f.desviacion_pos)}</td><td className="tabular-nums">{conSigno(f.diferencia)}</td>
+              <td className="tabular-nums">{f.n}</td><td className="tabular-nums">{nota(f.pre)}</td><td className="tabular-nums">{nota(f.desviacion_pre)}</td><td className="tabular-nums">{nota(f.pos)}</td><td className="tabular-nums">{nota(f.desviacion_pos)}</td><td className="tabular-nums">{conSigno(sobre20(f.diferencia))}</td>
             </tr>
           ))}
         </Cifras>

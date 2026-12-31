@@ -16,7 +16,7 @@ export interface PasoResuelto { texto: string; pide: boolean; intentos?: number;
 interface Ejercicio {
   id: number; desempeno: string; practica: string; fecha: string; enunciado: string; visual: DatosVisual | null
   estado: string; estado_texto: string; pistas: number
-  respuestas: { texto: string; visual: DatosVisual | null; es_correcta: boolean; tipo_error: string | null }[]
+  respuestas: { texto: string; visual: DatosVisual | null; es_correcta: boolean; tipo_error: string | null; hizo: string | null; reflexion: string | null }[]
   pasos: PasoResuelto[]; revisiones: { texto: string; fecha: string }[]; solucion: DatosSolucion
 }
 const TAMANO = 10
@@ -91,7 +91,7 @@ function Fila({ e }: { e: Ejercicio }) {
                 {e.respuestas.map((r, i) => (
                   <li key={i} className="flex gap-2">
                     <Marca bien={r.es_correcta} />
-                    <div className="min-w-0 flex-1"><Texto linea className="font-bold break-words">{r.texto}</Texto>{r.tipo_error && <span className="block text-[0.95rem] text-muted-foreground">Causa probable: {r.tipo_error}</span>}{r.visual && <Visual datos={r.visual} className="mt-2 justify-items-start" />}</div>
+                    <div className="min-w-0 flex-1"><Texto linea className="font-bold break-words">{r.texto}</Texto>{(r.hizo || r.tipo_error) && <span className="block text-[0.95rem] text-muted-foreground">Causa probable: {r.hizo ? `«${r.hizo}»` : r.tipo_error}</span>}{r.reflexion && <span className="block text-[0.95rem]">Lo que cree que hizo: «{r.reflexion}»</span>}{r.visual && <Visual datos={r.visual} className="mt-2 justify-items-start" />}</div>
                   </li>
                 ))}
               </ol>

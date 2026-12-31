@@ -61,7 +61,7 @@ def test_todas_las_rutas_exigen_sesion(db):
     assert len(rutas) > 60
     for ruta in rutas:
         url = "/" + ruta.replace("^", "").replace("$", "").replace(r"\Z", "")
-        for variable in ("<int:pk>", "<int:nivel>", "(?P<pk>[^/.]+)"):
+        for variable in ("<int:pk>", "<int:nivel>", "<int:estudiante>", "(?P<pk>[^/.]+)"):
             url = url.replace(variable, "1")
         url = url.replace("<str:formato>", "pdf")
         if url.strip("/") not in publicas:

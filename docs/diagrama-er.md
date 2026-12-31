@@ -433,6 +433,7 @@ erDiagram
         varchar valor
         boolean es_correcta
         varchar tipo_error
+        varchar reflexion
         timestamp_with_time_zone fecha
     }
     aprendizaje_erroraprendizaje {
@@ -553,6 +554,72 @@ erDiagram
         text pregunta
         text respuesta
         varchar modo
+        timestamp_with_time_zone fecha
+    }
+```
+
+## Clase en vivo
+
+```mermaid
+erDiagram
+    cuentas_usuario |o--o{ clases_clasevivo : docente
+    cuentas_seccion ||--o{ clases_clasevivo : seccion
+    contenidos_desempeno ||--o{ clases_clasevivo : desempeno
+    clases_clasevivo ||--o{ clases_equipoclase : clase
+    clases_clasevivo ||--o{ clases_participanteclase : clase
+    cuentas_estudiante ||--o{ clases_participanteclase : estudiante
+    clases_equipoclase |o--o{ clases_participanteclase : equipo
+    aprendizaje_practica |o--o{ clases_participanteclase : practica
+    aprendizaje_practica |o--o{ clases_participanteclase : salida
+    clases_equipoclase ||--o{ clases_ejercicioequipo : equipo
+    contenidos_versionpregunta ||--o{ clases_ejercicioequipo : version
+    clases_ejercicioequipo ||--o{ clases_intentoequipo : ejercicio
+    contenidos_alternativa |o--o{ clases_intentoequipo : alternativa
+    clases_clasevivo {
+        bigint id PK
+        bigint docente_id FK
+        bigint seccion_id FK
+        bigint desempeno_id FK
+        varchar modo
+        smallint dificultad
+        smallint cantidad
+        boolean pausada
+        boolean con_salida
+        timestamp_with_time_zone inicio
+        timestamp_with_time_zone fin
+    }
+    clases_equipoclase {
+        bigint id PK
+        bigint clase_id FK
+        smallint numero
+    }
+    clases_participanteclase {
+        bigint id PK
+        bigint clase_id FK
+        bigint estudiante_id FK
+        bigint equipo_id FK
+        boolean presente
+        boolean ayuda
+        double_precision nota
+        double_precision nota_docente
+        bigint practica_id FK
+        bigint salida_id FK
+    }
+    clases_ejercicioequipo {
+        bigint id PK
+        bigint equipo_id FK
+        bigint version_id FK
+        smallint orden
+        varchar estado
+    }
+    clases_intentoequipo {
+        bigint id PK
+        bigint ejercicio_id FK
+        smallint numero
+        bigint alternativa_id FK
+        varchar valor
+        boolean es_correcta
+        varchar tipo_error
         timestamp_with_time_zone fecha
     }
 ```

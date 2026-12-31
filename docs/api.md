@@ -44,6 +44,11 @@ Siempre actúan sobre quien inició sesión.
 | `GET·POST /mi/practicas` · `GET /mi/practicas/{id}` | Crear y continuar prácticas |
 | `POST /mi/ejercicios/{id}/responder`, `/mi/ejercicios/{id}/pista`, `/mi/ejercicios/{id}/paso` | Resolver; `paso` comprueba el valor intermedio que toca en la práctica guiada |
 | `POST /mi/ejercicios/{id}/foto` | Revisa con IA la foto del procedimiento (formulario, campo `foto`). Devuelve `texto`, `apartados` (`bien`, `error`, `mejora`) y `zonas` (rectángulos en milésimas de la foto); 409 si no hay IA configurada |
+| `POST /mi/ejercicios/{id}/reflexion` | «¿Qué crees que hiciste?»: guarda `texto`, una de las `opciones` que llegaron en `reflexion` con el primer error |
+| `GET /mi/clase` | Mi clase en vivo o `null`. Por equipos trae integrantes, turno y ejercicios, sin soluciones de lo pendiente |
+| `POST /mi/clase/practica`, `/mi/clase/ayuda` | Abre mi práctica de la clase o la pregunta de salida; pide o retira la ayuda (`pide`) |
+| `POST /mi/clase/ejercicios/{id}/responder` | Responde por el equipo. `vistos` es cuántos intentos mostraba mi pantalla: si otra persona del equipo ya respondió, 409 |
+| `GET /mi/notas` | Mis notas de clase, de 0 a 20; vacía si falté |
 | `GET /mi/errores` | Errores y repasos |
 | `GET /mi/evaluaciones` · `POST /mi/evaluaciones/{id}/iniciar` | Evaluaciones disponibles |
 | `GET /mi/intentos/{id}` · `POST …/responder`, `…/entregar` | Rendir |
@@ -66,6 +71,10 @@ Limitado a las secciones o a la institución de quien consulta.
 | `/estudiantes/{id}/ficha`, `/errores`, `/ruta`, `/recomendaciones` | Seguimiento individual |
 | `POST /estudiantes/{id}/apoderado` | Cambia `whatsapp_apoderado`; vacío permite que el estudiante lo registre otra vez |
 | `/alertas`, `/asignaciones`, `/observaciones` | Acompañamiento. `/alertas/por-estudiante` admite los mismos filtros y pagina estudiantes |
+| `GET·POST /clases` · `GET /clases/preparar?seccion=` | Clases recientes, iniciar una (`seccion`, `desempeno`, `modo`, `dificultad`, `cantidad`, `ausentes`, `equipos`) y sus datos previos |
+| `GET·PATCH /clases/{id}` · `POST …/cerrar` | Seguirla, pausarla (`pausada`), abrir la pregunta de salida (`con_salida`) y terminarla |
+| `PATCH /clases/{id}/participantes/{estudiante}` | `presente`, `ayuda`, `nota` (vacía: vuelve la calculada) y `equipo` |
+| `GET /clases/{id}/errores` · `GET /clases/notas?seccion=` | Los errores más repetidos, sin nombres; notas en Excel |
 | `/evaluaciones` + `/actualizar-version`, `/preguntas` | Instrumentos. `POST` con `seccion` y los campos de `/aplicaciones` también la programa; si algo no es válido, no guarda nada |
 | `POST /evaluaciones/proponer` | Preguntas al azar con solución, sin guardar: `desempenos`, `cantidad` (hasta 40), `dificultad` y `excluir` opcionales. Pueden ser menos que las pedidas |
 | `/aplicaciones` + `/resultados`, `/reporte/{pdf\|xlsx}` | Programación por sección, resultados y su reporte |

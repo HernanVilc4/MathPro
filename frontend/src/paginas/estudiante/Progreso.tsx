@@ -7,7 +7,7 @@ import { Datos } from '@/comun/estados'
 import { Comparar, Historial, Matriz, SIN_CAJA, tablaSemanas } from '@/comun/evolucion'
 import { BarrasSemana, Grafico, Semanal } from '@/comun/graficos'
 import { useDatos } from '@/lib/datos'
-import { minutos, num, plural, porc } from '@/lib/formato'
+import { minutos, nota, num, plural, porc } from '@/lib/formato'
 import type { Comparacion, FilaMatriz, Hecho, Resumen, ResumenCompetencia, Semana } from '@/lib/tipos'
 import { cn } from '@/lib/utils'
 import { PestanasRuta } from './PestanasRuta'
@@ -39,15 +39,15 @@ function Cifra({ valor, nombre, detalle }: { valor: string; nombre: string; deta
 function Recorrido({ c }: { c: ResumenCompetencia }) {
   const { nombre, color, icono: Icono } = COMPETENCIAS[c.codigo]
   const marcas = [
-    { valor: c.inicial, texto: porc(c.inicial), hoy: false },
-    { valor: c.dominio, texto: `Hoy ${porc(c.dominio)}`, hoy: true },
+    { valor: c.inicial, texto: nota(c.inicial), hoy: false },
+    { valor: c.dominio, texto: `Hoy ${nota(c.dominio)}`, hoy: true },
   ].flatMap((m) => (m.valor === null ? [] : [{ ...m, valor: m.valor }])).sort((a, b) => a.valor - b.valor)
   const [desde, hasta] = [marcas[0]?.valor ?? 0, marcas.at(-1)?.valor ?? 0]
   return (
     <li className="border-t py-3.5">
       <p className="flex items-center gap-2 font-bold"><Icono className="size-5" strokeWidth={2.4} style={{ color }} aria-hidden />{nombre}</p>
       {marcas.length === 0 ? <p className="mt-1 text-muted-foreground">Sin datos</p> : (
-        <div role="img" aria-label={`Diagnóstico ${c.inicial === null ? 'sin datos' : porc(c.inicial)}, hoy ${c.dominio === null ? 'sin datos' : porc(c.dominio)}`}>
+        <div role="img" aria-label={`Diagnóstico ${c.inicial === null ? 'sin datos' : nota(c.inicial)}, hoy ${c.dominio === null ? 'sin datos' : nota(c.dominio)}`}>
           <div className="relative my-1.5 h-6">
             <span className="absolute inset-x-0 top-1/2 h-0.5 -translate-y-1/2 bg-border" />
             <span className="absolute top-1/2 h-1.5 -translate-y-1/2" style={{ left: `${desde}%`, width: `${hasta - desde}%`, background: color }} />
@@ -78,7 +78,7 @@ function porConfirmar({ matriz, competencias }: DatosProgreso) {
 function Vista({ d }: { d: DatosProgreso }) {
   const [todo, setTodo] = useState(false)
   const conAciertos = d.evolucion.filter((s) => s.porcentaje !== null).slice(-4)
-  const subida = conAciertos.length > 1 ? Math.round(conAciertos.at(-1)!.porcentaje!) - Math.round(conAciertos[0].porcentaje!) : 0
+  const subida = conAciertos.length > 1 ? (conAciertos.at(-1)!.porcentaje! - conAciertos[0].porcentaje!) / 5 : 0
   const tabla = tablaSemanas(d.evolucion)
   const estudio = d.historial.filter((h) => h.tipo !== 'ingreso' && h.tipo !== 'salida')
   const ultimos = (estudio.length ? estudio : d.historial).slice(0, 4)
@@ -101,13 +101,13 @@ function Vista({ d }: { d: DatosProgreso }) {
         <div className="grid gap-x-13 gap-y-10 lg:grid-cols-[minmax(0,14fr)_minmax(0,13fr)]">
           <section>
             <h2 className={H2}>De tu diagnóstico a hoy</h2>
-            <p className="mt-1.5 mb-3.5 text-muted-foreground">El círculo es donde empezaste; el cuadrado, donde estás.{porConfirmar(d)}</p>
+            <p className="mt-1.5 mb-3.5 text-muted-foreground">De 0 a 20. El círculo es donde empezaste; el cuadrado, donde estás.{porConfirmar(d)}</p>
             <ul>{d.competencias.map((c) => <Recorrido key={c.codigo} c={c} />)}</ul>
           </section>
           <div className="grid min-w-0 content-start gap-9">
             <Grafico
               className={SIN_CAJA} titulo="Aciertos al primer intento" alto={200} tabla={tabla} vacio={!conAciertos.length}
-              descripcion={subida > 0 ? `Subiste ${plural(subida, 'punto')} en tus últimas ${conAciertos.length} semanas de práctica.` : 'Tus últimas semanas de práctica.'}
+              descripcion={subida >= 0.1 ? `Subiste ${num(subida)} ${num(subida) === '1' ? 'punto' : 'puntos'} en tus últimas ${conAciertos.length} semanas de práctica.` : 'Tus últimas semanas de práctica, de 0 a 20.'}
             >
               <BarrasSemana datos={conAciertos as never} campo="porcentaje" nombre="Aciertos" />
             </Grafico>
