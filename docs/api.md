@@ -61,11 +61,11 @@ Limitado a las secciones o a la institución de quien consulta.
 
 | Ruta | Uso |
 |---|---|
-| `/panel` | Indicadores del grupo filtrado, las 4 alertas pendientes más urgentes y los umbrales de nivel |
+| `/panel` | Indicadores del grupo filtrado, `hoy` (hasta 3 tareas con su enlace) y los umbrales de nivel |
 | `/estudiantes/{id}/ejercicios` | Cómo resolvió cada ejercicio de práctica: respuestas, pasos y revisión de su foto, por páginas. Trae los que tienen errores o foto; `?ver=todos` trae todos y `?desempeno=C1.2` filtra |
 | `/estudiantes/{id}/ficha`, `/errores`, `/ruta`, `/recomendaciones` | Seguimiento individual |
 | `POST /estudiantes/{id}/apoderado` | Cambia `whatsapp_apoderado`; vacío permite que el estudiante lo registre otra vez |
-| `/alertas`, `/asignaciones`, `/observaciones` | Acompañamiento |
+| `/alertas`, `/asignaciones`, `/observaciones` | Acompañamiento. `/alertas/por-estudiante` admite los mismos filtros y pagina estudiantes |
 | `/evaluaciones` + `/actualizar-version`, `/preguntas` | Instrumentos |
 | `/aplicaciones` + `/resultados`, `/reporte/{pdf\|xlsx}` | Programación por sección, resultados y su reporte |
 | `/intentos/{id}/detalle` | Respuestas de un examen rendido |
@@ -87,7 +87,7 @@ Limitado a las secciones o a la institución de quien consulta.
 | Ruta | Uso |
 |---|---|
 | `/instituciones`, `/periodos`, `/grados`, `/secciones` | Organización; el docente solo lee |
-| `/usuarios` + `/plantilla`, `/importar`, `/exportar`, `/{id}/anonimizar` | Cuentas; `situacion` = `activa`, `inactiva` o `sin_autorizacion` |
+| `/usuarios` + `/plantilla`, `/importar`, `/exportar`, `/{id}/anonimizar` | Cuentas. El docente solo usa `POST`, `/plantilla` e `/importar`, para sus secciones; `situacion` = `activa`, `inactiva` o `sin_autorizacion` |
 | `/usuarios/{id}/restablecer-clave` | También el docente, para sus estudiantes |
 | `/competencias`, `/desempenos` | Editar grados y nota; nunca la redacción |
 | `/parametros` | Motor y sistema; cambiarlos corresponde a la administración general |

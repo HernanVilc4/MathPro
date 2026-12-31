@@ -208,7 +208,7 @@ SITUACIONES = {
 
 
 class UsuarioViewSet(AuditoriaMixin, viewsets.ModelViewSet):
-    """Administración de cuentas. El personal docente solo puede restablecer la clave de sus estudiantes."""
+    """Administración de cuentas. El personal docente registra estudiantes en sus secciones y les restablece la clave."""
 
     serializer_class = UsuarioSerializer
     permission_classes = [EsAdmin]
@@ -238,10 +238,30 @@ class UsuarioViewSet(AuditoriaMixin, viewsets.ModelViewSet):
             )
         return consulta
 
+    def get_permissions(self):
+        return [EsPersonal()] if self.action == "create" else super().get_permissions()
+
+    def _seccion(self):
+        pk = str(self.request.data.get("seccion") or "")
+        if not pk.isdecimal():
+            raise ValidationError({"seccion": "Elige la sección."})
+        return get_object_or_404(secciones_visibles(self.request.user), pk=pk)
+
+    def _datos_del_docente(self):
+        """Lo único que un docente decide al registrar: a quién y en cuál de sus secciones."""
+        datos = self.request.data
+        if datos.get("rol", Rol.ESTUDIANTE) != Rol.ESTUDIANTE:
+            raise PermissionDenied("Solo puedes registrar estudiantes.")
+        return {
+            **{c: datos[c] for c in ("first_name", "last_name", "autorizacion_familiar") if c in datos},
+            "rol": Rol.ESTUDIANTE, "institucion": self.request.user.institucion_id, "seccion": self._seccion().pk,
+        }
+
     def create(self, request, *args, **kwargs):
         clave = clave_temporal()
         contexto = {**self.get_serializer_context(), "clave": clave}
-        serializer = self.serializer_class(data=request.data, context=contexto)
+        datos = self._datos_del_docente() if request.user.rol == Rol.DOCENTE else request.data
+        serializer = self.serializer_class(data=datos, context=contexto)
         serializer.is_valid(raise_exception=True)
         self.perform_create(serializer)
         return Response({**serializer.data, "clave_temporal": clave}, status=201)
@@ -284,16 +304,16 @@ class UsuarioViewSet(AuditoriaMixin, viewsets.ModelViewSet):
             e.mensajes_tutor.all().delete()
         return Response(self.get_serializer(usuario).data)
 
-    @action(detail=False, methods=["get"])
+    @action(detail=False, methods=["get"], permission_classes=[EsPersonal])
     def plantilla(self, request):
         return descarga(plantilla(), "plantilla_estudiantes.xlsx")
 
-    @action(detail=False, methods=["post"])
+    @action(detail=False, methods=["post"], permission_classes=[EsPersonal])
     def importar(self, request):
         archivo = request.FILES.get("archivo")
         if not archivo:
             raise ValidationError({"archivo": "Selecciona un archivo .xlsx."})
-        seccion = get_object_or_404(secciones_visibles(request.user), pk=request.data.get("seccion") or 0)
+        seccion = self._seccion()
         salida = importar(archivo, seccion)
         auditar(request, "usuario.importar", seccion, creados=len(salida["creados"]), errores=len(salida["errores"]))
         return Response(salida)

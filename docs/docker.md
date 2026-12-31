@@ -1,6 +1,6 @@
 # Docker
 
-`docker-compose.yml` define tres servicios y tres volúmenes.
+`docker-compose.yml` define cuatro servicios y tres volúmenes.
 
 ```mermaid
 flowchart LR
@@ -19,6 +19,7 @@ flowchart LR
 | `web` | Se construye con `frontend/Dockerfile` | `PUERTO_WEB`, por defecto `127.0.0.1:8080` |
 | `backend` | Se construye con `backend/Dockerfile`, sin usuario root | Ninguno: solo se llega por `web` |
 | `db` | `postgres:17-alpine` | `127.0.0.1:5433`, para desarrollo y herramientas |
+| `respaldos` | `postgres:17-alpine` | Ninguno: guarda un respaldo diario en `RESPALDOS_DIR` |
 
 Al iniciar, `backend` aplica migraciones, reúne estáticos, carga el contenido inicial y, si corresponde, la demostración. Todos esos pasos se pueden repetir sin duplicar datos.
 

@@ -1,0 +1,16 @@
+{
+  "id": "/",
+  "name": "MathPro",
+  "short_name": "MathPro",
+  "description": "Plataforma escolar de aprendizaje adaptativo de matemática",
+  "lang": "es",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f5f8f7",
+  "theme_color": "#07424d",
+  "icons": [
+    { "src": "/icono-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icono-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/icono-recortable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

@@ -1,5 +1,5 @@
 import {
-  Award, BookOpen, ChartColumn, ClipboardCheck, Compass, FlaskConical, House, Layers, Map as Mapa, Pencil, Puzzle, RotateCcw, UserRound,
+  Award, BookOpen, ClipboardCheck, Compass, FlaskConical, House, Map as Mapa, Pencil, Puzzle, RotateCcw, UserRound,
 } from 'lucide-react'
 import { lazy, useState, type ReactNode } from 'react'
 import { Link, Navigate, Route, Routes, useLocation, useMatch, useNavigate } from 'react-router'
@@ -80,9 +80,8 @@ export default function Espacio() {
 function Paginas({ inicio, seccion, children }: { inicio: DatosInicio; seccion: string; children?: ReactNode }) {
   const tiempo = <Tiempo {...useTiempoActivo(CONTEXTOS[seccion] ?? 'otro', inicio.minutos_hoy)} meta={inicio.meta_diaria} />
   const enlaces: Enlace[] = [
-    { a: '/', texto: 'Inicio', icono: House, corto: 'Inicio' },
-    { a: '/ruta', texto: 'Mi ruta de aprendizaje', icono: Mapa, corto: 'Ruta' },
-    { a: '/competencias', texto: 'Mis competencias', icono: Layers },
+    { a: '/', texto: 'Inicio', icono: House, corto: 'Inicio', aviso: inicio.asignaciones.length },
+    { a: '/ruta', texto: 'Mi ruta y progreso', icono: Mapa, corto: 'Ruta', incluye: ['/competencias', '/progreso'] },
     { a: '/lecciones', texto: 'Mis lecciones', icono: BookOpen, corto: 'Lecciones' },
     { a: '/practicas', texto: 'Practiquemos', icono: Pencil, corto: 'Practicar' },
     { a: '/laboratorio', texto: 'Laboratorio matemático', icono: FlaskConical },
@@ -90,7 +89,6 @@ function Paginas({ inicio, seccion, children }: { inicio: DatosInicio; seccion: 
     { a: '/errores', texto: 'Mis errores', icono: RotateCcw, aviso: inicio.repasos.reduce((t, r) => t + r.cantidad, 0) },
     { a: '/evaluaciones', texto: 'Evaluaciones', icono: ClipboardCheck, aviso: inicio.evaluaciones_pendientes.length },
     { a: '/logros', texto: 'Mis logros', icono: Award },
-    { a: '/progreso', texto: 'Mi progreso', icono: ChartColumn },
     { a: '/perfil', texto: 'Mi perfil', icono: UserRound },
   ]
   const [enPractica, enNivel] = [useMatch('/practicas/:id'), useMatch('/juego/:nivel')]

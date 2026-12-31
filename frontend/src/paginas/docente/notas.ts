@@ -26,6 +26,7 @@ export const NOTAS: Record<string, string> = {
   // Panel
   'Necesitan apoyo': 'Estudiantes que conviene atender primero. Tócalo para ver quiénes son.',
   'Alertas pendientes': 'Avisos que todavía no atendiste.',
+  'Qué hacer hoy': 'Hasta tres tareas, primero la más urgente. Cada una desaparece cuando la atiendes.',
   'Dominio promedio': 'Cuánto dominan los temas, de 0 a 100 %, según sus respuestas en la práctica.',
   'Estudiantes activos': 'Cuántos ingresaron en los últimos días.',
   'Actividades hechas': 'Porcentaje de lo que asignaste que ya terminaron.',
@@ -39,6 +40,9 @@ export const NOTAS: Record<string, string> = {
   'Promedio del postest': 'Nota media del examen de salida, de 0 a 20.',
   'Mejora promedio': 'Puntos que subió la nota entre el pretest y el postest, solo de quienes rindieron ambos.',
   'Errores de la semana': 'La IA resume los errores más comunes de los últimos 7 días y qué repasar.',
+  // Estudiantes
+  'Agregar estudiante': 'Registra a un estudiante en tu sección. Su código y su clave se crean solos.',
+  'Importar lista': 'Registra a toda una sección desde un archivo de Excel.',
   // Alertas y ficha
   Prioridad: 'Qué tan urgente es la alerta.',
   Anotar: 'Escribe qué hiciste y marca la alerta en seguimiento o atendida.',
@@ -91,7 +95,7 @@ export const NOTAS: Record<string, string> = {
 export const PAGINAS: { ruta: string; titulo: string; texto: string; pasos: string[] }[] = [
   { ruta: '/estudiantes/', titulo: 'Ficha del estudiante', texto: 'Todo sobre una persona: qué domina, en qué se equivoca y qué hiciste.', pasos: ['Empieza por «Resumen».', 'Abre «Cómo resuelve» para ver el paso donde falla.', 'Usa «Asignar actividad» para reforzar.'] },
   { ruta: '/estudiantes', titulo: 'Estudiantes', texto: 'Tu lista completa, con el avance de cada uno.', pasos: ['Elige tu sección.', 'En «Mostrar», elige «Necesitan apoyo» para ver a quién atender primero.', 'Toca un nombre para abrir su ficha.'] },
-  { ruta: '/alertas', titulo: 'Alertas', texto: 'MathPro te avisa cuando alguien necesita atención.', pasos: ['Lee por qué salió y qué hacer.', 'Asigna un refuerzo o escribe al apoderado.', 'Toca «Anotar» para dejar constancia.'] },
+  { ruta: '/alertas', titulo: 'Alertas', texto: 'MathPro te avisa cuando alguien necesita atención.', pasos: ['Empieza por el primer estudiante: es el más urgente.', 'Asigna un refuerzo o escribe al apoderado.', 'Toca «Anotar» para dejar constancia.'] },
   { ruta: '/actividades/grupos', titulo: 'Grupos de apoyo', texto: 'Estudiantes que necesitan reforzar el mismo tema.', pasos: ['Elige un grupo.', 'Desmarca a quien no corresponda.', 'Asigna la misma actividad a todos.'] },
   { ruta: '/actividades', titulo: 'Actividades', texto: 'Las tareas que asignaste y quién las terminó.', pasos: ['En «Asignar actividad», elige la sección y el tema.', 'Pon una fecha límite.', 'Se marca sola cuando el estudiante termina.'] },
   { ruta: '/evaluaciones', titulo: 'Evaluaciones', texto: 'Exámenes de entrada y de salida, y los que tú crees.', pasos: ['Toca «Crear evaluación» y agrega preguntas.', 'Toca «Programar» para elegir la sección y las fechas.', 'Después del examen, abre «Resultados».'] },
@@ -100,13 +104,14 @@ export const PAGINAS: { ruta: string; titulo: string; texto: string; pasos: stri
   { ruta: '/investigacion', titulo: 'Investigación', texto: 'Estadísticas para comparar la entrada y la salida.', pasos: ['Elige el grupo en los filtros.', 'Descarga los datos: salen sin nombres.'] },
   { ruta: '/intentos', titulo: 'Respuestas de un examen', texto: 'Lo que respondió un estudiante en cada pregunta.', pasos: ['Compara su respuesta con la correcta.'] },
   { ruta: '/cuenta', titulo: 'Mi cuenta', texto: 'Tu contraseña y la apariencia de MathPro.', pasos: ['Elige una contraseña que solo tú conozcas.'] },
-  { ruta: '/', titulo: 'Panel', texto: 'Lo primero que conviene mirar cada día.', pasos: ['Revisa quiénes necesitan apoyo.', 'Atiende las alertas.', 'Mira qué temas cuestan más, para tu próxima clase.'] },
+  { ruta: '/', titulo: 'Panel', texto: 'Lo primero que conviene mirar cada día.', pasos: ['Empieza por «Qué hacer hoy».', 'Revisa quiénes necesitan apoyo.', 'Mira qué temas cuestan más, para tu próxima clase.'] },
 ]
 export const paginaDe = (ruta: string) => PAGINAS.find((p) => (p.ruta === '/' ? true : ruta.startsWith(p.ruta)))!
 
 /** `claves`: otras palabras con que alguien lo buscaría. */
 export const TAREAS: { titulo: string; como: string; a: string; claves?: string }[] = [
   { titulo: 'Ver quién necesita ayuda', como: 'Abre la lista con el filtro «Necesitan apoyo».', a: '/estudiantes?apoyo=1', claves: 'refuerzo bajo riesgo dificultad mal' },
+  { titulo: 'Registrar a mis estudiantes', como: 'Toca «Agregar estudiante», o «Importar lista» si tienes un Excel.', a: '/estudiantes', claves: 'crear alumno nuevo matricular cuenta usuario codigo' },
   { titulo: 'Dejar una tarea a mi salón', como: 'En «Asignar actividad», elige la sección, el tema y la fecha límite.', a: '/actividades', claves: 'asignar actividad practica leccion' },
   { titulo: 'Reforzar a varios con el mismo problema', como: 'Elige un grupo y asígnales la misma actividad.', a: '/actividades/grupos', claves: 'grupos apoyo tarea' },
   { titulo: 'Crear un examen', como: 'Toca «Crear evaluación», agrega preguntas y luego prográmala.', a: '/evaluaciones', claves: 'evaluacion prueba control' },

@@ -6,10 +6,12 @@ import { Input } from '@/components/ui/input'
 import { Campo, Encabezado, Panel, Selector } from '@/comun/bloques'
 import { Nivel } from '@/comun/competencias'
 import { Datos, Vacio } from '@/comun/estados'
+import { useUsuario } from '@/comun/sesion'
 import { consulta as url } from '@/lib/api'
 import { useDatos } from '@/lib/datos'
 import { conSigno, hace, minutos, num, plural, porc } from '@/lib/formato'
 import type { DatosPanel, FilaEstudiante } from '@/lib/tiposPersonal'
+import { Altas } from './Altas'
 import {
   AVANZADOS, BotonesFiltros, Etiqueta, FiltroCompetencia, FiltroDesempeno, FiltroLista, FiltroNivel, FiltroSeccion, FiltrosAvanzados, Paginador, Solicitudes, Tabla, temasIniciales, useFiltros,
 } from './comunes'
@@ -46,6 +48,7 @@ function Situacion({ e }: { e: Fila }) {
 }
 
 export default function Estudiantes() {
+  const docente = useUsuario().rol === 'docente' // la administración tiene su propia pantalla de usuarios
   const f = useFiltros()
   const { apoyo, pagina = '1', ...filtros } = f.valores
   const consulta = useDatos<DatosPanel>(`/panel${url(filtros)}`, { conservar: true })
@@ -64,7 +67,7 @@ export default function Estudiantes() {
   const [estudiante, dominio, iniciales, ingreso, ...examenes] = COLUMNAS.map(encabezado)
   return (
     <>
-      <Encabezado titulo="Estudiantes">Abre una ficha para ver sus 20 desempeños y dejar observaciones.</Encabezado>
+      <Encabezado titulo="Estudiantes" acciones={docente && <Altas />}>Abre una ficha para ver sus 20 desempeños y dejar observaciones.</Encabezado>
       <Solicitudes />
       <Panel>
         <div className="mb-5.5 flex flex-wrap items-end gap-3">

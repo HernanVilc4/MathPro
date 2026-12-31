@@ -3,7 +3,7 @@ from django.utils import timezone
 from rest_framework import serializers
 
 from .models import Estudiante, Grado, Institucion, PeriodoAcademico, Rol, Seccion, SolicitudAcceso, Usuario
-from .servicios import matricular
+from .servicios import matricular, siguiente_codigo
 
 
 class DeInstitucionMixin:
@@ -91,6 +91,7 @@ class UsuarioSerializer(DeInstitucionMixin, serializers.ModelSerializer):
         ]
         read_only_fields = ["last_login", "date_joined", "debe_cambiar_clave"]
         extra_kwargs = {
+            "username": {"required": False, "allow_blank": True},
             "first_name": {"required": True, "allow_blank": False},
             "last_name": {"required": True, "allow_blank": False},
         }
@@ -100,6 +101,8 @@ class UsuarioSerializer(DeInstitucionMixin, serializers.ModelSerializer):
         institucion = datos.get("institucion", getattr(self.instance, "institucion", None))
         if self.instance and rol != self.instance.rol:
             raise serializers.ValidationError({"rol": "El rol no se cambia; crea otra cuenta."})
+        if not datos.get("username", getattr(self.instance, "username", "")) and (self.instance or rol != Rol.ESTUDIANTE):
+            raise serializers.ValidationError({"username": "Escribe el usuario."})
         if rol != Rol.ADMINISTRADOR and institucion is None:
             raise serializers.ValidationError({"institucion": "Elige la institución."})
         if rol == Rol.ADMINISTRADOR and institucion is None and self.context["request"].user.institucion_id:
@@ -128,6 +131,7 @@ class UsuarioSerializer(DeInstitucionMixin, serializers.ModelSerializer):
         extra = self._separar(datos)
         usuario = Usuario(**datos, debe_cambiar_clave=True)
         usuario.set_password(self.context["clave"])
+        usuario.username = usuario.username or siguiente_codigo()
         usuario.save()
         if usuario.rol == Rol.ESTUDIANTE:
             self._guardar_estudiante(usuario, extra)

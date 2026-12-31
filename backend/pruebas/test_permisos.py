@@ -8,6 +8,7 @@ from unittest import mock
 import pytest
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.urls import get_resolver
+from django.utils import timezone
 from openpyxl import Workbook, load_workbook
 from PIL import Image
 from rest_framework.test import APIClient
@@ -24,9 +25,9 @@ from .conftest import CLAVE, practicar, rendir
 DEL_PERSONAL = [
     "/api/panel", "/api/investigacion", "/api/investigacion/diccionario", "/api/investigacion/exportar/csv", "/api/reportes/grupal/pdf",
     "/api/alertas", "/api/asignaciones", "/api/preguntas", "/api/lecciones", "/api/evaluaciones", "/api/aplicaciones", "/api/secciones",
-    "/api/solicitudes-acceso", "/api/esquema",
+    "/api/solicitudes-acceso", "/api/esquema", "/api/alertas/por-estudiante", "/api/usuarios/plantilla",
 ]
-DE_ADMIN = ["/api/usuarios", "/api/parametros", "/api/auditoria", "/api/usuarios/exportar", "/api/usuarios/plantilla"]
+DE_ADMIN = ["/api/usuarios", "/api/parametros", "/api/auditoria", "/api/usuarios/exportar"]
 DEL_ESTUDIANTE = ["/api/mi/inicio", "/api/mi/progreso", "/api/mi/logros", "/api/mi/perfil", "/api/mi/evaluaciones", "/api/mi/comparacion"]
 
 
@@ -175,7 +176,7 @@ def test_importacion_desde_excel(colegio, api):
     c = api(colegio.admin)
     archivo = excel([
         ["codigo", "nombres", "apellidos", "grupo"], ["EST-01", "María", "Soto", "experimental"], ["EST-02", "José", "Ruiz", ""],
-        ["EST-01", "Otra", "Persona", ""], ["", "Sin", "Código", ""], ["EST-03", "Rita", "", "control"], ["EST-04", "Leo", "Paz", "otro"],
+        ["EST-01", "Otra", "Persona", ""], ["¿?", "Mal", "Código", ""], ["EST-03", "Rita", "", "control"], ["EST-04", "Leo", "Paz", "otro"],
         ["andes.ana", "Ana", "Repetida", ""],
     ])
     r = c.post("/api/usuarios/importar", {"archivo": archivo, "seccion": colegio.seccion.pk}).json()
@@ -185,7 +186,45 @@ def test_importacion_desde_excel(colegio, api):
     malo = SimpleUploadedFile("alumnos.xlsx", b"no es un excel")
     assert c.post("/api/usuarios/importar", {"archivo": malo, "seccion": colegio.seccion.pk}).status_code == 400
     plantilla = load_workbook(BytesIO(c.get("/api/usuarios/plantilla").content))
-    assert [x.value for x in plantilla.worksheets[0][1]] == ["codigo", "nombres", "apellidos", "grupo"]
+    assert [x.value for x in plantilla.worksheets[0][1]] == ["nombres", "apellidos", "grupo"]
+
+
+def test_codigo_automatico_del_estudiante(colegio, api):
+    c, anio = api(colegio.admin), timezone.localdate().year
+    datos = {"first_name": "Nuevo", "last_name": "Alumno", "rol": "estudiante", "institucion": colegio.institucion.pk}
+    crear = lambda **d: c.post("/api/usuarios", {**datos, **d}, format="json")  # noqa: E731
+    Usuario.objects.create(username=f"{anio - 1}0009", rol="docente", institucion=colegio.institucion)
+    primero = crear().json()
+    assert primero["username"] == f"{anio}0001", "cada año empieza de nuevo"
+    assert ingresar(APIClient(), primero["username"], primero["clave_temporal"]).status_code == 200
+    assert crear(username="").json()["username"] == f"{anio}0002"
+    assert crear(rol="docente").status_code == 400, "el usuario del docente se escribe"
+    assert c.patch(f"/api/usuarios/{primero['id']}", {"username": ""}, format="json").status_code == 400
+
+    lista = lambda: excel([["nombres", "apellidos", "grupo"], ["Luz", "Vega", ""], ["Iván", "Rojas", "control"], ["LUZ ", "Vega", ""]])  # noqa: E731
+    subir = lambda: c.post("/api/usuarios/importar", {"archivo": lista(), "seccion": colegio.seccion.pk}).json()  # noqa: E731
+    r = subir()
+    assert [x["codigo"] for x in r["creados"]] == [f"{anio}0003", f"{anio}0004"] and [e["fila"] for e in r["errores"]] == [4]
+    r = subir()
+    assert not r["creados"] and len(r["errores"]) == 3, "subir dos veces el archivo no duplica cuentas"
+
+
+def test_docente_registra_estudiantes_solo_en_sus_secciones(colegio, otro, api):
+    c = api(colegio.docente)
+    datos = {"first_name": "Sol", "last_name": "Ríos", "seccion": colegio.seccion.pk}
+    crear = lambda **d: c.post("/api/usuarios", {**datos, **d}, format="json")  # noqa: E731
+    r = crear(username="elegido", institucion=otro.institucion.pk, is_active=False, grupo="control")
+    assert r.status_code == 201, r.content
+    sol = Usuario.objects.get(pk=r.json()["id"])
+    assert sol.username.isdecimal() and sol.is_active and sol.institucion == colegio.institucion and sol.estudiante.grupo == "sin_asignar"
+    assert ingresar(APIClient(), sol.username, r.json()["clave_temporal"]).status_code == 200
+    assert sol.estudiante.pk in {e["id"] for e in c.get("/api/panel").json()["estudiantes"]}
+    assert crear(seccion=otro.seccion.pk).status_code == 404 and crear(seccion=None).status_code == 400 and crear(seccion="x").status_code == 400
+    assert crear(rol="docente").status_code == 403 and crear(rol="administrador").status_code == 403
+    assert api(colegio.ana.usuario).post("/api/usuarios", datos, format="json").status_code == 403
+    assert c.get("/api/usuarios").status_code == 403 and c.patch(f"/api/usuarios/{sol.pk}", {"first_name": "X"}, format="json").status_code == 403
+    subir = lambda s: c.post("/api/usuarios/importar", {"archivo": excel([["nombres", "apellidos"], ["Paz", "León"]]), "seccion": s})  # noqa: E731
+    assert len(subir(colegio.seccion.pk).json()["creados"]) == 1 and subir(otro.seccion.pk).status_code == 404
 
 
 def test_whatsapp_del_apoderado_se_registra_una_vez_y_lo_cambia_el_docente(colegio, otro, api):
@@ -202,8 +241,7 @@ def test_whatsapp_del_apoderado_se_registra_una_vez_y_lo_cambia_el_docente(coleg
     assert cambiar(docente, "123").status_code == 400 and docente.post(url, {}, format="json").status_code == 400
     assert cambiar(docente, "912345678").json()["whatsapp_apoderado"] == "912345678"
     Alerta.objects.create(estudiante=colegio.ana, tipo="inactividad", referencia="ingreso", motivo="m", recomendacion="r", prioridad=1)
-    for ruta, lista in [("/api/panel", "alertas"), ("/api/alertas?tipo=inactividad", "results")]:
-        assert "912345678" in {a["whatsapp_apoderado"] for a in docente.get(ruta).json()[lista]}, ruta
+    assert "912345678" in {a["whatsapp_apoderado"] for a in docente.get("/api/alertas?tipo=inactividad").json()["results"]}
     assert docente.get(f"/api/estudiantes/{colegio.ana.pk}/ficha").json()["estudiante"]["whatsapp_apoderado"] == "912345678"
     assert cambiar(docente, "").status_code == 200 and mio("987654321").status_code == 200, "borrarlo autoriza otro registro"
     assert "987654321" not in str(list(Auditoria.objects.values())), "la auditoría no guarda el número"

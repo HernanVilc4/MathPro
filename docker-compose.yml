@@ -54,6 +54,42 @@ services:
       backend:
         condition: service_healthy
 
+  # Un respaldo al día, aunque el equipo se apague de noche: revisa cada media hora si ya toca. El de ayer se conserva si el de hoy falla.
+  respaldos:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    init: true
+    environment:
+      PGHOST: db
+      PGDATABASE: ${POSTGRES_DB:-mathpro}
+      PGUSER: ${POSTGRES_USER:-mathpro}
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      TZ: America/Lima
+    volumes:
+      - ${RESPALDOS_DIR:-./database/respaldos}:/respaldos
+      - archivos:/archivos:ro,nocopy
+    depends_on:
+      backend:
+        condition: service_healthy
+    command:
+      - sh
+      - -c
+      - |
+        umask 077
+        while :; do
+          if [ -z "$$(find /respaldos -name 'auto-*.dump' -mmin -1410)" ]; then
+            base=/respaldos/auto-$$(date +%Y%m%d-%H%M%S)
+            if pg_dump -Fc -f "$$base.parcial" && tar -czf "$$base.tgz" -C /archivos . && mv "$$base.parcial" "$$base.dump"; then
+              echo "Respaldo creado: $$base.dump"
+              find /respaldos -name 'auto-*' -mtime +30 -delete
+            else
+              rm -f "$$base.parcial" "$$base.tgz"
+              echo "No se pudo crear el respaldo" >&2
+            fi
+          fi
+          sleep 1800
+        done
+
 volumes:
   datos_postgres:
   archivos:

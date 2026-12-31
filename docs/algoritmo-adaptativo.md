@@ -95,7 +95,7 @@ Cada ejercicio fallado entra en «Mis errores» con una causa probable (cálculo
 | Ingresa, pero no practica | 7 días sin resolver un ejercicio, si aún tiene temas en su ruta | Media |
 | Actividad vencida o evaluación pendiente | No completada en su plazo | Media |
 
-Las primeras se evalúan al terminar cada práctica; las de calendario, con la tarea diaria `generar_alertas`. Se cierran solas cuando el hecho deja de ocurrir.
+Las primeras se evalúan al terminar cada práctica; las de calendario, con `generar_alertas`, que el servidor repite cada 6 horas. Se cierran solas cuando el hecho deja de ocurrir.
 
 ## Puntos
 

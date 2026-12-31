@@ -30,6 +30,13 @@ export function fecha(v: string | null | undefined, estilo: 'corta' | 'larga' | 
   return new Intl.DateTimeFormat('es-PE', { timeZone: ZONA, ...opciones }).format(aFecha(v))
 }
 
+/** Aviso de una tarea que vence hoy, mañana o ya venció, según el día de Perú; nulo si todavía hay tiempo. */
+export function vence(v: string, ahora = new Date()) {
+  const dia = (d: Date) => Date.parse(new Intl.DateTimeFormat('en-CA', { timeZone: ZONA }).format(d)) / 86_400_000
+  if (aFecha(v) < ahora) return 'Ya venció'
+  return ['Vence hoy', 'Vence mañana'][dia(aFecha(v)) - dia(ahora)] ?? null
+}
+
 export function hace(v: string | null | undefined) {
   if (!v) return 'Nunca'
   const dias = Math.floor((Date.now() - new Date(v).getTime()) / 86_400_000)

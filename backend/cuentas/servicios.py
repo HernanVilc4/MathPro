@@ -3,13 +3,13 @@ import re
 import secrets
 
 from django.core.cache import cache
-from django.db import transaction
+from django.db import connection, transaction
 from django.utils import timezone
 from rest_framework.exceptions import Throttled, ValidationError
 
 from nucleo.errores import Conflicto
 
-from .models import Estudiante, Matricula
+from .models import Estudiante, Matricula, Usuario
 
 ALFABETO = "abcdefghjkmnpqrstuvwxyzABCDEFGHJKMNPQRSTUVWXYZ23456789"  # sin caracteres que se confunden al copiar
 MAX_FALLOS_USUARIO = 5
@@ -19,6 +19,16 @@ BLOQUEO_SEGUNDOS = 15 * 60
 
 def clave_temporal():
     return "".join(secrets.choice(ALFABETO) for _ in range(10))
+
+
+def siguiente_codigo():
+    """Código del próximo estudiante: el año en curso y un número correlativo (20260001). Usar dentro de una transacción."""
+    anio = timezone.localdate().year
+    with connection.cursor() as cursor:
+        cursor.execute("SELECT pg_advisory_xact_lock(hashtext('codigo_estudiante'))")  # dos altas a la vez no repiten número
+    usados = Usuario.objects.filter(username__regex=rf"^{anio}[0-9]{{4}}$").values_list("username", flat=True)
+    # shortcut: 9999 códigos por año, ampliar a 5 cifras si una instalación reúne más estudiantes.
+    return str(max(map(int, usados), default=anio * 10_000) + 1)
 
 
 def restablecer_clave(usuario, atendida_por):

@@ -58,7 +58,7 @@ function Notas() {
 
 const PASOS = [
   { titulo: 'Te doy la bienvenida', texto: 'Soy la guía de MathPro. En menos de un minuto te muestro dónde está cada cosa.' },
-  { busca: 'section[aria-label="Indicadores del grupo"]', titulo: 'Empieza por aquí', texto: 'El Panel resume tu salón. Primero mira quiénes necesitan apoyo y qué alertas están pendientes.' },
+  { busca: 'section[aria-label="Indicadores del grupo"]', titulo: 'Empieza por aquí', texto: 'El Panel resume tu salón. Aquí ves cuántos necesitan apoyo y, más abajo, qué hacer hoy.' },
   { busca: 'nav a[href="/estudiantes"]', titulo: 'Tus estudiantes', texto: 'Abre un nombre y verás qué domina, en qué se equivoca y cómo resolvió cada ejercicio.' },
   { busca: 'nav a[href="/alertas"]', titulo: 'Alertas', texto: 'MathPro te avisa si alguien deja de ingresar, no practica o se atasca, y te sugiere qué hacer.' },
   { busca: 'nav a[href="/actividades"]', titulo: 'Deja tareas', texto: 'Asigna lecciones o prácticas a tu sección o a un grupo. Verás solo quién las terminó.' },

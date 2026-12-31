@@ -223,6 +223,57 @@ def promedio(valores, decimales=2):
     return round(sum(validos) / len(validos), decimales) if validos else None
 
 
+def tareas_de_hoy(filas, alertas, desempenos, p):
+    """Hasta tres cosas por hacer, de la más a la menos urgente. Cada una desaparece cuando se atiende.
+
+    `alertas`: las pendientes de esas filas, de la más a la menos urgente.
+    """
+    T = Alerta.Tipo
+    nombres = {f["id"]: f["nombre"] for f in filas}
+    por_tipo = defaultdict(dict)  # tipo → {estudiante: su alerta más urgente}
+    for a in alertas:
+        por_tipo[a.tipo].setdefault(a.estudiante_id, a)
+
+    def varios(tipo):
+        quienes = [nombres[e] for e in por_tipo[tipo]]
+        resto = len(quienes) - 3
+        lista = ", ".join(quienes[:3]) + (f" y {resto} más" if resto > 0 else "")
+        return len(quienes), lista, "1 estudiante" if len(quienes) == 1 else f"{len(quienes)} estudiantes"
+
+    tareas = []
+    n, lista, cuantos = varios(T.INACTIVIDAD)
+    if n:
+        tareas.append({
+            "titulo": f"Comunícate con {lista if n == 1 else cuantos}", "motivo": "No ingresa o no practica." if n == 1 else f"No ingresan o no practican: {lista}.",
+            "accion": "Ver su alerta" if n == 1 else "Ver quiénes son", "a": f"/alertas?estado=pendiente&tipo={T.INACTIVIDAD}",
+        })
+    en_riesgo = [a for a in alertas if a.tipo in (T.DESAPROBADAS, T.COMPETENCIA, T.CAIDA, T.BAJO_PROGRESO)]
+    if en_riesgo:
+        a = en_riesgo[0]
+        tareas.append({"titulo": f"Conversa con {nombres[a.estudiante_id]}", "motivo": a.motivo, "accion": "Ver su ficha", "a": f"/estudiantes/{a.estudiante_id}"})
+    # Quien ya tiene una actividad abierta de ese desempeño no necesita otra.
+    con_actividad = set(AsignacionEstudiante.objects.filter(
+        estudiante__in=nombres, completada__isnull=True, asignacion__vence__gte=timezone.now()
+    ).values_list("estudiante", "asignacion__desempeno__codigo"))
+    bajos = {
+        d: sum((f["dominio"].get(d.codigo) is not None and f["dominio"][d.codigo] < p["umbral_en_proceso"] and (f["id"], d.codigo) not in con_actividad) for f in filas)
+        for d in desempenos
+    }
+    d = max(bajos, key=bajos.get, default=None)
+    if d and bajos[d]:
+        tareas.append({
+            "titulo": f"Refuerza {d.codigo} {d.nombre_corto} con {bajos[d]} estudiante{'s' if bajos[d] > 1 else ''}",
+            "motivo": "Nivel inicial en este desempeño y sin una actividad para reforzarlo.", "accion": "Formar el grupo", "a": f"/actividades/grupos?desempeno={d.codigo}",
+        })
+    n, lista, cuantos = varios(T.EVALUACION)
+    if n:
+        tareas.append({"titulo": f"Programa un momento para la evaluación de {cuantos}", "motivo": f"Falta que la rinda{'n' if n > 1 else ''}: {lista}.", "accion": "Ver quiénes faltan", "a": f"/alertas?estado=pendiente&tipo={T.EVALUACION}"})
+    n, lista, cuantos = varios(T.ASIGNACION)
+    if n:
+        tareas.append({"titulo": f"Acuerda otro plazo con {cuantos}", "motivo": f"Actividad vencida sin terminar: {lista}.", "accion": "Ver las actividades vencidas", "a": f"/alertas?estado=pendiente&tipo={T.ASIGNACION}"})
+    return tareas[:3]
+
+
 def panel(filtros):
     """Indicadores y series del panel docente, calculados con las filas filtradas."""
     filas, p = filas_estudiantes(filtros), todos()
@@ -251,7 +302,6 @@ def panel(filtros):
         secciones[f["seccion_texto"]].append(f)
     alertas = Alerta.objects.filter(estudiante__in=ids, estado=Alerta.Estado.PENDIENTE)
     total_alertas = alertas.aggregate(todas=Count("id"), altas=Count("id", filter=Q(prioridad=Alerta.Prioridad.ALTA)))
-    nombres = {f["id"]: f["nombre"] for f in filas}
     asignadas, hechas = sum(f["asignadas"] for f in filas), sum(f["asignadas_completas"] for f in filas)
     por_competencia = dict(
         (c, (total, bien)) for c, total, bien in EjercicioPractica.objects.filter(
@@ -269,15 +319,7 @@ def panel(filtros):
             "alertas": total_alertas["todas"], "alertas_altas": total_alertas["altas"], "competencia_dificil": dificil,
             "dominio": promedio((f["dominio_promedio"] for f in filas), 1),
         },
-        "alertas": [
-            {
-                "id": a.pk, "estudiante": a.estudiante_id, "nombre": nombres[a.estudiante_id], "tipo": a.tipo, "prioridad": a.prioridad,
-                "prioridad_texto": a.get_prioridad_display(), "motivo": a.motivo, "recomendacion": a.recomendacion,
-                "desempeno": a.desempeno and a.desempeno.codigo, "competencia": a.competencia and a.competencia.codigo,
-                "whatsapp_apoderado": a.estudiante.whatsapp_apoderado,
-            }
-            for a in alertas.select_related("estudiante", "desempeno", "competencia")[:4]
-        ],
+        "hoy": tareas_de_hoy(filas, list(alertas), desempenos, p),
         "radar": radar,
         "niveles": {
             n: sum((f["nivel"] or "sin_datos") == n for f in filas) for n in ("inicial", "en_proceso", "logrado", "destacado", "sin_datos")

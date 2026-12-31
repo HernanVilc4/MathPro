@@ -3,45 +3,26 @@ import { useState } from 'react'
 import { Link } from 'react-router'
 
 import { Button } from '@/components/ui/button'
-import { DialogFooter } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
-import { Editor, Ventana, type CampoDef, type Opcion } from '@/comun/Editor'
+import { Editor, type CampoDef, type Opcion } from '@/comun/Editor'
 import { Campo, Encabezado, Panel, useConfirmar } from '@/comun/bloques'
 import { Datos, Vacio } from '@/comun/estados'
-import { HojaClaves } from '@/comun/HojaClaves'
-import { TablaSimple } from '@/comun/graficos'
 import { useUsuario } from '@/comun/sesion'
 import { api, consulta as url, descargar } from '@/lib/api'
 import { useAccion, useDatos } from '@/lib/datos'
 import { GRUPOS, hace, plural } from '@/lib/formato'
 import type { Pagina, Rol } from '@/lib/tipos'
 import { opcionesDe } from '@/lib/tiposPersonal'
+import { useImportar } from '../docente/Altas'
 import { Etiqueta, FiltroLista, MostrarClave, Paginador, Solicitudes, Tabla, useFiltros, useInstituciones, useRestablecer, useSecciones, type Clave } from '../docente/comunes'
 
 interface Cuenta {
   id: number; username: string; first_name: string; last_name: string; nombre: string; rol: Rol; institucion: number | null; institucion_nombre: string | null; is_active: boolean; last_login: string | null
   estudiante?: number; seccion?: number | null; seccion_texto?: string | null; grupo?: string; autorizacion_familiar?: boolean
 }
-interface Importacion { creados: { codigo: string; nombre: string; clave_temporal: string }[]; errores: { fila: number; codigo: string; error: string }[] }
 const ROLES = { estudiante: 'Estudiante', docente: 'Docente', administrador: 'Administrador' }
 const SITUACIONES = { activa: 'Activa', inactiva: 'Inactiva', sin_autorizacion: 'Sin autorización' }
 const TAMANO = 25
-
-function ResultadoImportacion({ r, alCerrar }: { r: Importacion; alCerrar: () => void }) {
-  return (
-    <Ventana ancha titulo="Resultado de la importación" descripcion="Las claves temporales se muestran una sola vez. Imprime o guarda esta lista antes de cerrar." alCerrar={alCerrar}>
-      <p><strong>{plural(r.creados.length, 'cuenta creada', 'cuentas creadas')}</strong>{r.errores.length > 0 && ` y ${plural(r.errores.length, 'fila con error', 'filas con error')}`}.</p>
-      {r.creados.length > 0 && <HojaClaves creados={r.creados} />}
-      {r.creados.length > 0 && <TablaSimple columnas={['Código', 'Nombre', 'Clave temporal']} filas={r.creados.map((c) => [<span key="u" className="whitespace-nowrap">{c.codigo}</span>, c.nombre, <code key="c" className="whitespace-nowrap select-all">{c.clave_temporal}</code>])} />}
-      {r.errores.length > 0 && (
-        <ul className="grid max-h-56 gap-2 overflow-y-auto bg-aviso-suave px-4 py-3" tabIndex={0} aria-label="Filas con error">
-          {r.errores.map((e, i) => <li key={i}><strong className="text-aviso">Fila {e.fila}{e.codigo && `, código ${e.codigo}`}:</strong> {e.error}</li>)}
-        </ul>
-      )}
-      <DialogFooter>{r.creados.length > 0 && <Button variant="outline" onClick={() => window.print()}>Imprimir</Button>}<Button onClick={alCerrar}>Listo</Button></DialogFooter>
-    </Ventana>
-  )
-}
 
 export default function Usuarios() {
   const yo = useUsuario()
@@ -51,8 +32,7 @@ export default function Usuarios() {
   const secciones = useSecciones()
   const [texto, setTexto] = useState(f.valores.buscar ?? '')
   const [editar, setEditar] = useState<Cuenta | 'nuevo' | null>(null)
-  const [importar, setImportar] = useState(false)
-  const [importacion, setImportacion] = useState<Importacion | null>(null)
+  const importar = useImportar()
   const [clave, setClave] = useState<Clave | null>(null)
   const { restablecer, dialogos } = useRestablecer()
   const { confirmar, dialogo } = useConfirmar()
@@ -64,7 +44,7 @@ export default function Usuarios() {
   const rolDe = (v: Record<string, unknown>) => (cuenta ? cuenta.rol : v.rol)
   const campos: CampoDef[] = [
     ...(nuevo ? [{ clave: 'rol', etiqueta: 'Rol', tipo: 'lista' as const, mitad: true, opciones: opcionesDe(ROLES) }] : []),
-    { clave: 'username', etiqueta: 'Usuario o código', mitad: nuevo, ayuda: 'Usa el código de la institución, no el DNI.' },
+    { clave: 'username', etiqueta: 'Usuario o código', mitad: nuevo, ayuda: 'No uses el DNI.', si: (v) => !nuevo || v.rol !== 'estudiante' },
     { clave: 'first_name', etiqueta: 'Nombres', mitad: true },
     { clave: 'last_name', etiqueta: 'Apellidos', mitad: true },
     { clave: 'institucion', etiqueta: 'Institución', tipo: 'lista', opciones: instituciones.map((i) => ({ valor: i.id, texto: i.nombre })), opcional: true, ayuda: 'Solo la administración general queda sin institución.' },
@@ -80,7 +60,7 @@ export default function Usuarios() {
         acciones={(
           <>
             <Button variant="outline" onClick={() => bajar.mutate('/usuarios/plantilla')}><Download /> Plantilla</Button>
-            <Button variant="outline" onClick={() => setImportar(true)}>Importar</Button>
+            <Button variant="outline" onClick={importar.abrir}>Importar</Button>
             <Button variant="outline" onClick={() => bajar.mutate(`/usuarios/exportar${f.query}`)}><Download /> Exportar</Button>
             <Button onClick={() => setEditar('nuevo')}>Crear usuario</Button>
           </>
@@ -140,21 +120,13 @@ export default function Usuarios() {
       </Panel>
       {editar && (
         <Editor<Cuenta & { clave_temporal?: string }>
-          titulo={nuevo ? 'Crear usuario' : `Editar a ${cuenta!.nombre}`} descripcion={nuevo ? 'Recibirás una clave temporal para entregarla en persona.' : undefined}
+          titulo={nuevo ? 'Crear usuario' : `Editar a ${cuenta!.nombre}`} descripcion={nuevo ? 'Recibirás una clave temporal para entregarla en persona. El código de un estudiante se crea solo, con el año y un número.' : undefined}
           ruta="/usuarios" id={cuenta?.id} inicial={cuenta ?? { rol: 'estudiante', institucion: yo.institucion ?? (instituciones.length === 1 ? instituciones[0].id : null), grupo: 'sin_asignar', is_active: true }} campos={campos} refresca={['/usuarios', '/secciones', '/panel']}
           exito={nuevo ? 'Usuario creado' : undefined} alCerrar={() => setEditar(null)} alGuardar={(r) => { if (r.clave_temporal) setClave({ usuario: r.username, nombre: r.nombre, clave_temporal: r.clave_temporal }) }}
         />
       )}
-      {importar && (
-        <Editor<Importacion>
-          titulo="Importar estudiantes" descripcion="Usa la plantilla de Excel: código, nombres y apellidos. No pide DNI ni correo." ruta="/usuarios/importar" refresca={['/usuarios', '/secciones', '/panel']} exito="Archivo procesado" boton="Importar"
-          campos={[{ clave: 'seccion', etiqueta: 'Sección', tipo: 'lista', opciones: opcionesSeccion() }, { clave: 'archivo', etiqueta: 'Archivo .xlsx', tipo: 'archivo', acepta: '.xlsx', ayuda: <Button type="button" variant="link" className="px-0" onClick={() => bajar.mutate('/usuarios/plantilla')}><Download /> Descargar plantilla</Button> }]}
-          alGuardar={setImportacion} alCerrar={() => setImportar(false)}
-        />
-      )}
-      {importacion && <ResultadoImportacion r={importacion} alCerrar={() => setImportacion(null)} />}
       {clave && <MostrarClave clave={clave} alCerrar={() => setClave(null)} />}
-      {dialogos}{dialogo}
+      {importar.dialogos}{dialogos}{dialogo}
     </>
   )
 }

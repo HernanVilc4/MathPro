@@ -32,8 +32,8 @@ export interface DatosPanel {
   secciones: { seccion: string; estudiantes: number; pre: number | null; pos: number | null; dominio: number | null; minutos: number | null }[]
   desempenos: ({ codigo: string; nombre: string } & Tres)[]
   estudiantes: FilaEstudiante[]
-  /** Las cuatro más urgentes. */
-  alertas: Pick<Alerta, 'id' | 'estudiante' | 'nombre' | 'tipo' | 'motivo' | 'recomendacion' | 'prioridad' | 'prioridad_texto' | 'desempeno' | 'competencia' | 'whatsapp_apoderado'>[]
+  /** Hasta tres tareas, primero la más urgente. `a`: la pantalla donde se atiende. */
+  hoy: { titulo: string; motivo: string; accion: string; a: string }[]
   umbrales: Record<Exclude<Nivel, 'inicial'>, number>
   dias_sin_ingresar: number
   evidencia_minima: number

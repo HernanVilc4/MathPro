@@ -18,9 +18,9 @@ La guía no usa inteligencia artificial. El recorrido se recuerda en cada navega
 
 ## Seguir a la sección
 
-**Panel** empieza por lo urgente: quién necesita apoyo y las cuatro alertas pendientes más importantes, con su motivo. **Asignar refuerzo** abre la actividad ya preparada para ese estudiante y desempeño. Debajo están los niveles, los desempeños más difíciles, el mapa de dominio por estudiante (primero, quienes tienen más desempeños en nivel inicial) y, en **Exámenes y evolución**, el pretest, el postest y la comparación de secciones. Los filtros (sección y competencia arriba; el resto en **Más filtros**) se aplican a todo, también a los reportes **PDF** y **Excel**. **Resumen semanal** descarga una hoja para imprimir de una sección, con hasta tres acciones, quiénes necesitan apoyo y espacio para notas. Sus cifras son las de ese día.
+**Panel** empieza por lo urgente: cuántos necesitan apoyo y **Qué hacer hoy**, con hasta tres tareas y un botón que te lleva a cada una: comunicarte con quien no ingresa, conversar con quien se atascó o reforzar el desempeño que más cuesta. Cada tarea desaparece cuando la atiendes. Debajo están los niveles, los desempeños más difíciles, el mapa de dominio por estudiante (primero, quienes tienen más desempeños en nivel inicial) y, en **Exámenes y evolución**, el pretest, el postest y la comparación de secciones. Los filtros (sección y competencia arriba; el resto en **Más filtros**) se aplican a todo, también a los reportes **PDF** y **Excel**. **Resumen semanal** descarga una hoja para imprimir de una sección, con hasta tres acciones, quiénes necesitan apoyo y espacio para notas. Sus cifras son las de ese día.
 
-**Estudiantes** lista el avance de cada uno. El filtro **Mostrar → Necesitan apoyo** reduce la lista. Al abrir un nombre ves su **ficha**:
+**Estudiantes** lista el avance de cada uno. Con **Agregar estudiante** registras a alguien en tu sección; con **Importar lista**, a toda la sección desde Excel. El código y la clave temporal se crean solos y se muestran **una sola vez**: entrégalos en persona. Para corregir un nombre o cambiar a alguien de sección, pide ayuda a la administración. El filtro **Mostrar → Necesitan apoyo** reduce la lista. Al abrir un nombre ves su **ficha**:
 
 - Perfil de competencias y los 20 desempeños con entrada, dominio actual y salida.
 - Ruta, con la opción de **Priorizar** un desempeño o volver al **Orden automático**.
@@ -47,11 +47,11 @@ La IA puede equivocarse: lee todo antes de usarlo. Las preguntas quedan *Pendien
 
 ## Atender alertas
 
-**Alertas** explica el hecho y sugiere una acción. **Anotar** registra lo que hiciste y la pone en seguimiento o atendida. Muchas se cierran solas cuando el problema desaparece. Si el estudiante lleva 7 días sin ingresar o sin practicar, la alerta muestra el **WhatsApp de su apoderado**: al tocarlo se abre el chat para que escribas tú; MathPro no envía mensajes. Las condiciones están en el [algoritmo](algoritmo-adaptativo.md#alertas-al-docente).
+**Alertas** reúne en una sola ficha todas las de cada estudiante, primero la más urgente; toca **alertas más** para ver el resto. Cada una explica el hecho y sugiere una acción. **Anotar** registra lo que hiciste y la pone en seguimiento o atendida. Muchas se cierran solas cuando el problema desaparece. Si el estudiante lleva 7 días sin ingresar o sin practicar, la alerta muestra el **WhatsApp de su apoderado**: al tocarlo se abre el chat para que escribas tú; MathPro no envía mensajes. Las condiciones están en el [algoritmo](algoritmo-adaptativo.md#alertas-al-docente).
 
 ## Asignar actividades
 
-En **Actividades**, el formulario de asignación está junto a la lista: elige la sección, si es lección, práctica o recuperación, el desempeño, el nivel y la fecha límite. Para asignar a un solo estudiante, usa **Asignar refuerzo** en el panel, en la alerta o en su ficha.
+En **Actividades**, el formulario de asignación está junto a la lista: elige la sección, si es lección, práctica o recuperación, el desempeño, el nivel y la fecha límite. Para asignar a un solo estudiante, usa **Asignar refuerzo** en la alerta o en su ficha.
 
 **Formar grupos de apoyo** (en el Panel y en Actividades) reúne a quienes están en nivel inicial en un mismo desempeño. Elige el grupo, desmarca a quien no corresponda y asigna la misma actividad a todos.
 

@@ -1,4 +1,4 @@
-import { ArrowRight, CalendarClock } from 'lucide-react'
+import { ArrowRight, BellRing, CalendarClock } from 'lucide-react'
 import { useEffect, type ReactNode } from 'react'
 import { Link } from 'react-router'
 
@@ -8,8 +8,8 @@ import { CodigoDesempeno, CODIGOS, COMPETENCIAS, Nivel } from '@/comun/competenc
 import { useUsuario } from '@/comun/sesion'
 import { Banda, Tejido } from '@/comun/Tejido'
 import { Portada as Franja } from '@/comun/bloques'
-import { fecha, num, plural, porc } from '@/lib/formato'
-import type { Mision, Nivel as TipoNivel } from '@/lib/tipos'
+import { fecha, num, plural, porc, vence } from '@/lib/formato'
+import type { AsignacionMia, Mision, Nivel as TipoNivel } from '@/lib/tipos'
 import { cn } from '@/lib/utils'
 import { EmpezarPractica, rutaDeSiguiente } from './acciones'
 import type { Inicio as DatosInicio } from './datos'
@@ -71,6 +71,28 @@ function Reto({ reto: r }: { reto: Mision }) {
   )
 }
 
+const HacerTarea = ({ a }: { a: AsignacionMia }) => (a.tipo === 'leccion'
+  ? <Button asChild variant="outline"><Link to={`/lecciones?desempeno=${a.desempeno.codigo}`}>Ver lección<span className="sr-only"> de {a.desempeno.nombre}</span></Link></Button>
+  : <EmpezarPractica variant="outline" cuerpo={{ asignacion: a.id }}>Empezar<span className="sr-only"> {a.desempeno.nombre}</span></EmpezarPractica>)
+
+/** Lo que no conviene dejar para después: evaluaciones abiertas, tareas por vencer y repasos de hoy. */
+function Avisos({ datos: d }: { datos: DatosInicio }) {
+  const tareas = d.asignaciones.flatMap((a) => { const plazo = vence(a.vence); return plazo ? [{ a, plazo }] : [] })
+  const repasos = d.repasos.reduce((t, r) => t + r.cantidad, 0)
+  if (!tareas.length && !repasos && !d.evaluaciones_pendientes.length) return null
+  const fila = 'flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t py-3'
+  return (
+    <section aria-labelledby="avisos" className="pt-9">
+      <h2 id="avisos" className={cn(H2, 'mb-3 flex items-center gap-2.5')}><BellRing className="size-6" aria-hidden />No lo olvides</h2>
+      <ul>
+        {d.evaluaciones_pendientes.map((e) => <li key={`e${e.id}`} className={fila}><p className="min-w-48 flex-1"><strong>Evaluación:</strong> {e.titulo}</p><Button asChild variant="outline"><Link to="/evaluaciones">Ver evaluación</Link></Button></li>)}
+        {tareas.map(({ a, plazo }) => <li key={a.id} className={fila}><p className="min-w-48 flex-1"><strong>{plazo}:</strong> tarea de {a.desempeno.nombre}</p><HacerTarea a={a} /></li>)}
+        {repasos > 0 && <li className={fila}><p className="min-w-48 flex-1"><strong>Repaso de hoy:</strong> {plural(repasos, 'ejercicio')} para no olvidar lo que ya corregiste</p><Button asChild variant="outline"><Link to="/errores">Repasar</Link></Button></li>}
+      </ul>
+    </section>
+  )
+}
+
 const PASOS = [
   ['Muestras lo que sabes hoy', 'Se guarda solo. Puedes dejar preguntas en blanco.'],
   ['Recibes tu ruta', '20 temas ordenados según lo que más te ayuda.'],
@@ -124,6 +146,7 @@ export default function Inicio({ datos: d }: { datos: DatosInicio }) {
         <Marcador titulo={plural(d.racha, 'día')} detalle="de racha" className="bg-cochinilla"><Semana dias={d.dias_semana} /></Marcador>
       </section>}
 
+      {!nuevo && !d.intento_en_curso && <Avisos datos={d} />}
       <div className="grid gap-x-12 gap-y-10 py-9 xl:grid-cols-[3fr_2fr]">
         {nuevo ? <Bienvenida /> : <section aria-labelledby="tejido" className="min-w-0">
           <h2 id="tejido" className={cn(H2, 'sm:text-[1.6rem]')}>Tu tejido</h2>
@@ -176,9 +199,7 @@ export default function Inicio({ datos: d }: { datos: DatosInicio }) {
                       <p className="font-bold">{a.tipo_texto}: {a.desempeno.nombre}</p>
                       <p className="text-sm text-muted-foreground">{a.docente} · hasta el {fecha(a.vence, 'hora')}{a.instrucciones && ` · ${a.instrucciones}`}</p>
                     </div>
-                    {a.tipo === 'leccion'
-                      ? <Button asChild variant="outline"><Link to={`/lecciones?desempeno=${a.desempeno.codigo}`}>Ver lección</Link></Button>
-                      : <EmpezarPractica variant="outline" cuerpo={{ asignacion: a.id }}>Empezar</EmpezarPractica>}
+                    <HacerTarea a={a} />
                   </li>
                 ))}
               </ul>

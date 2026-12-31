@@ -14,9 +14,8 @@ import { NIVELES, conSigno, fecha, minutos, num, plural, porc } from '@/lib/form
 import type { Nivel as TipoNivel } from '@/lib/tipos'
 import type { DatosPanel } from '@/lib/tiposPersonal'
 import { cn } from '@/lib/utils'
-import { AccionAlerta } from './Alertas'
 import { ResumenIA } from './ConIA'
-import { AVANZADOS, BarraFiltros, FiltroCompetencia, FiltroSeccion, Prioridad, Solicitudes, TONO_NIVEL, Tabla, temasIniciales, useFiltros, useSecciones } from './comunes'
+import { AVANZADOS, BarraFiltros, FiltroCompetencia, FiltroSeccion, Solicitudes, TONO_NIVEL, Tabla, temasIniciales, useFiltros, useSecciones } from './comunes'
 
 const corto = (c: keyof typeof COMPETENCIAS) => COMPETENCIAS[c].nombre.split(' ')[0]
 type Filtros = ReturnType<typeof useFiltros>
@@ -37,33 +36,31 @@ function Dato({ etiqueta, valor, detalle, a, destaca }: { etiqueta: string; valo
 /** En el teléfono, lo urgente va sin caja, dentro del margen de la página y con el título de una lista por hacer. */
 const SIN_CAJA = 'max-sm:bg-transparent max-sm:py-0 max-sm:[&_h2]:text-[1.45rem]'
 
-function AlertasPendientes({ d, enlace }: { d: DatosPanel; enlace: string }) {
+function QueHacerHoy({ d, enlace }: { d: DatosPanel; enlace: string }) {
+  const { seccion } = useFiltros().valores
   return (
     <Panel
-      className={SIN_CAJA}
-      titulo={<><span className="sm:hidden">Atiende primero</span><span className="max-sm:hidden">Alertas pendientes</span></>}
-      accion={<Link to={enlace} className="flex min-h-11 items-center font-bold underline underline-offset-4 sm:-my-2"><span>Ver todas<span className="max-sm:sr-only"> las alertas</span></span></Link>}
+      className={SIN_CAJA} titulo="Qué hacer hoy"
+      accion={<Link to={enlace} className="flex min-h-11 items-center font-bold underline underline-offset-4 sm:-my-2">Ver todas las alertas</Link>}
     >
-      {d.alertas.length
+      {d.hoy.length
         ? (
-          <ul>
-            {d.alertas.map((a, n) => (
-              <li key={a.id} className="flex flex-wrap items-center gap-x-5 gap-y-3 border-t py-3.5 max-sm:border-t-3 max-sm:border-foreground max-sm:pb-4.5">
-                <div className="min-w-0 flex-[1_1_18rem]">
-                  <p className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
-                    <Prioridad valor={a.prioridad} texto={a.prioridad_texto} />
-                    <Link to={`/estudiantes/${a.estudiante}`} className="font-bold underline underline-offset-2 max-sm:order-last max-sm:basis-full max-sm:text-lg">{a.nombre}</Link>
-                    {(a.desempeno ?? a.competencia) && <CodigoDesempeno codigo={(a.desempeno ?? a.competencia)!} />}
-                  </p>
-                  <p className="mt-1.5 text-[0.95rem] max-sm:text-base"><strong>Por qué:</strong> {a.motivo}</p>
-                  <p className="mt-0.5 text-[0.95rem] max-sm:text-base"><strong>Qué hacer:</strong> {a.recomendacion}</p>
+          <ol>
+            {d.hoy.map((t, n) => (
+              <li key={t.a} className="flex flex-wrap items-center gap-x-5 gap-y-3 border-t py-4 max-sm:border-t-3 max-sm:border-foreground">
+                <span className="grid size-11 shrink-0 place-items-center self-start bg-maiz font-heading text-xl font-extrabold text-[#10262b]" aria-hidden>{n + 1}</span>
+                <div className="min-w-0 flex-[1_1_14rem]">
+                  <p className="text-lg leading-6 font-bold">{t.titulo}</p>
+                  <p className="mt-1 text-[0.95rem] max-sm:text-base">{t.motivo}</p>
                 </div>
-                <AccionAlerta a={a} className={cn('max-sm:h-12 max-sm:w-full', n > 0 && 'max-sm:border-foreground max-sm:bg-transparent max-sm:text-foreground max-sm:hover:bg-muted')} />
+                <Button variant={n ? 'outline' : 'default'} className="max-sm:h-12 max-sm:w-full" asChild>
+                  <Link to={seccion && !t.a.startsWith('/estudiantes') ? `${t.a}&seccion=${seccion}` : t.a}>{t.accion}</Link>
+                </Button>
               </li>
             ))}
-          </ul>
+          </ol>
         )
-        : <p className="border-t pt-4 text-muted-foreground">No hay alertas pendientes en este grupo.</p>}
+        : <p className="border-t pt-4 text-muted-foreground">Todo al día: no hay nada urgente en este grupo.</p>}
     </Panel>
   )
 }
@@ -181,7 +178,7 @@ function Contenido({ d, f }: { d: DatosPanel; f: Filtros }) {
       </section>
 
       <div className="mt-5 grid max-sm:mt-6.5 items-stretch gap-5 xl:grid-cols-[minmax(0,1.65fr)_minmax(0,1fr)]">
-        <AlertasPendientes d={d} enlace={alertas} />
+        <QueHacerHoy d={d} enlace={alertas} />
         <div className="flex min-w-0 flex-col gap-5"><PorNivel d={d} /><MasDificiles d={d} grupos={`/actividades/grupos${url({ seccion })}`} /></div>
       </div>
 

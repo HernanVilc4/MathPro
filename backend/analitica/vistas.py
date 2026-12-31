@@ -3,7 +3,7 @@ import json
 from types import SimpleNamespace
 
 from django.db import transaction
-from django.db.models import Exists, OuterRef, Q
+from django.db.models import Count, Exists, Max, Min, OuterRef, Q
 from django.db.models.functions import Coalesce
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
@@ -253,9 +253,26 @@ class AlertaViewSet(AuditoriaMixin, mixins.UpdateModelMixin, viewsets.ReadOnlyMo
             consulta = consulta.filter(estudiante__matriculas__seccion=q["seccion"], estudiante__matriculas__activa=True)
         return consulta
 
+    def _al_dia(self):
+        alertas.evaluar(estudiantes_visibles(self.request.user).filter(usuario__is_active=True, matriculas__activa=True).distinct())
+
     def list(self, request, *args, **kwargs):
-        alertas.evaluar(estudiantes_visibles(request.user).filter(usuario__is_active=True, matriculas__activa=True).distinct())
+        self._al_dia()
         return super().list(request, *args, **kwargs)
+
+    @action(detail=False, url_path="por-estudiante")
+    def por_estudiante(self, request):
+        """Las mismas alertas y filtros, una entrada por estudiante: primero quien tiene la más urgente y más alertas."""
+        self._al_dia()
+        consulta = self.get_queryset()
+        orden = consulta.order_by().values("estudiante").annotate(urgente=Min("prioridad"), n=Count("id"), ultima=Max("fecha"))
+        pagina = [g["estudiante"] for g in self.paginate_queryset(orden.order_by("urgente", "-n", "-ultima", "estudiante"))]
+        grupos = {pk: [] for pk in pagina}
+        for a in self.get_serializer(consulta.filter(estudiante__in=pagina), many=True).data:
+            grupos[a["estudiante"]].append(a)
+        respuesta = self.get_paginated_response([{"estudiante": pk, "nombre": g[0]["nombre"], "alertas": g} for pk, g in grupos.items() if g])
+        respuesta.data["alertas"] = consulta.count()
+        return respuesta
 
     def perform_update(self, serializer):
         self._auditar("modificar", serializer.save(atendida_por=self.request.user), estado=serializer.instance.estado)

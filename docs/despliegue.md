@@ -45,15 +45,13 @@ flowchart LR
 
 ## Tareas programadas
 
-`crontab -e` en el servidor:
+El respaldo diario y las alertas (al iniciar y cada 6 horas) funcionan solos: [mantenimiento](mantenimiento.md#respaldos). Solo falta programar la depuración mensual, que borra datos antiguos según *Meses que se conservan*. `crontab -e` en el servidor:
 
 ```cron
-0 5 * * *  cd /srv/mathpro && docker compose exec -T backend python manage.py generar_alertas
-0 2 * * *  cd /srv/mathpro && sh scripts/respaldar.sh
 0 3 1 * *  cd /srv/mathpro && docker compose exec -T backend python manage.py depurar_datos
 ```
 
-En Windows, crea las mismas en el Programador de tareas. Sin `generar_alertas` no se detecta a quien deja de ingresar.
+En Windows, créala en el Programador de tareas.
 
 ## Lista de comprobación
 

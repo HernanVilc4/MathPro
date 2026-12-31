@@ -20,9 +20,8 @@
 
 | Sección | Para qué sirve |
 |---|---|
-| **Inicio** | El tema que sigue, tu nivel y tu racha, el reto del día, las tareas de tu docente y los repasos. En **Tu tejido**, cada tela crece con lo que dominas en esa competencia. |
-| **Mi ruta de aprendizaje** | Tus temas en el orden que más te conviene, con el motivo de cada uno. |
-| **Mis competencias** | Los 20 temas y tu nivel en cada uno. |
+| **Inicio** | El tema que sigue, tu nivel y tu racha, el reto del día, las tareas de tu docente y los repasos. **No lo olvides** te avisa de evaluaciones abiertas, tareas que vencen hoy o mañana y repasos del día. En **Tu tejido**, cada tela crece con lo que dominas en esa competencia. |
+| **Mi ruta y progreso** | Tres pestañas. **Mi ruta**: tus temas en el orden que más te conviene, con el motivo de cada uno. **Por competencia**: los 20 temas y tu nivel en cada uno. **Mi progreso**: cómo has avanzado y, al final, tu comparación antes y después. |
 | **Mis lecciones** | Arriba está la lección que sigue en tu ruta; abajo, un tema por tarjeta. Cada lección empieza con una explicación que se mueve: haz lo que pide cada parte, usa **Muéstrame cómo** si te trabas o **Escuchar** si prefieres oírla; el texto completo está en **Leer la explicación escrita**. Después vienen los ejemplos paso a paso y los ejercicios. En los ejemplos, cada paso dice qué se hace y por qué; puedes abrirlos de uno en uno o con **Ver todos los pasos**. Si un tema te cuesta, dentro de su lección puedes verlo explicado de otra forma. |
 | **Practiquemos** | Ejercicios del tema que elijas, con respuesta inmediata. |
 | **Laboratorio matemático** | 20 simuladores para mover, armar y probar. |
@@ -30,10 +29,11 @@
 | **Mis errores** | Lo que fallaste, por qué, y los repasos que tocan hoy. |
 | **Evaluaciones** | Exámenes disponibles y resultados. |
 | **Mis logros** | Nivel, insignias y cuánto te falta para cada una, misiones y piezas para tu avatar. |
-| **Mi progreso** | Cómo has avanzado y, al final, tu comparación antes y después. |
 | **Mi perfil** | Tu avatar en seis partes (figura, cara, color, accesorio, compañero y fondo), con «Sorpréndeme» y «Deshacer»; las piezas que abrirás en el siguiente nivel, tus datos, tu contraseña y el WhatsApp de tu apoderado: revísalo bien, porque solo puedes registrarlo una vez y después lo cambia tu docente. El tema claro u oscuro se cambia desde el menú. |
 
-En el teléfono, las secciones que no caben abajo están en el botón «Más».
+En el teléfono, las secciones que no caben abajo están en el botón «Más». Los números en amarillo dicen cuántas cosas tienes por atender.
+
+**Ponlo como una app.** En «Más», toca **Instalar en mi celular**: tendrás el ícono de MathPro en tu pantalla de inicio. Es la misma página, así que necesita internet.
 
 ## Practicar
 
@@ -47,7 +47,7 @@ Lo que fallas no se pierde: vuelve otro día con números distintos. Cuando lo r
 
 **«Aún es pronto»** significa que todavía has resuelto pocos ejercicios de ese tema y tu nivel puede cambiar.
 
-Los niveles son los del colegio: **Nivel inicial** (recién empiezas), **En proceso** (vas en camino), **Logrado** (ya lo dominas) y **Destacado** (lo dominas muy bien). En **Mis competencias** cada tema dice en una frase qué aprendes.
+Los niveles son los del colegio: **Nivel inicial** (recién empiezas), **En proceso** (vas en camino), **Logrado** (ya lo dominas) y **Destacado** (lo dominas muy bien). En **Por competencia** cada tema dice en una frase qué aprendes.
 
 ## El tutor
 

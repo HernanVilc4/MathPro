@@ -79,7 +79,7 @@ def test_panel_coincide_con_los_datos(con_datos, api, django_assert_max_num_quer
     assert sum(s["ejercicios"] for s in p["semanas"]) == 10
 
 
-def test_panel_muestra_solo_las_alertas_urgentes_de_sus_estudiantes(con_datos, api):
+def test_panel_dice_que_hacer_hoy_y_cada_tarea_se_va_al_atenderla(con_datos, api):
     for persona, tipo, prioridad, estado in [
         (con_datos.ana, "caida", 2, "pendiente"), (con_datos.luis, "errores", 1, "pendiente"), (con_datos.ana, "bajo_progreso", 1, "resuelta"),
     ]:
@@ -88,10 +88,29 @@ def test_panel_muestra_solo_las_alertas_urgentes_de_sus_estudiantes(con_datos, a
     p = c.get("/api/panel").json()
     pendientes = Alerta.objects.filter(estudiante__in=[con_datos.ana, con_datos.luis], estado="pendiente")
     assert p["indicadores"]["alertas"] == pendientes.count() and p["indicadores"]["alertas_altas"] == pendientes.filter(prioridad=1).count()
-    assert p["alertas"][0]["prioridad"] == 1 and len(p["alertas"]) == min(4, pendientes.count())
-    solo = c.get("/api/panel", {"estudiante": con_datos.luis.pk}).json()["alertas"]
-    assert solo and {a["estudiante"] for a in solo} == {con_datos.luis.pk}
+    hoy = lambda **q: {t["accion"]: t for t in c.get("/api/panel", q).json()["hoy"]}  # noqa: E731
+    assert len(hoy()) <= 3 and hoy()["Ver su ficha"]["a"] == f"/estudiantes/{con_datos.ana.pk}", "la caída de Ana; lo resuelto no cuenta"
+    assert "Ver su ficha" not in hoy(estudiante=con_datos.luis.pk)
+    Alerta.objects.create(estudiante=con_datos.luis, tipo="inactividad", referencia="ingreso", motivo="m", recomendacion="r", prioridad=1)
+    assert p["hoy"] != c.get("/api/panel").json()["hoy"] and next(iter(hoy().values()))["titulo"] == f"Comunícate con {con_datos.luis}"
+    grupo = hoy()["Formar el grupo"]
+    codigo = grupo["a"][-4:]
+    c.post("/api/asignaciones", {"desempeno": codigo, "tipo": "recuperacion", "dificultad": 1, "vence": "2090-01-01T00:00:00Z", "seccion": con_datos.seccion.pk}, format="json")
+    assert codigo not in hoy().get("Formar el grupo", {"a": ""})["a"], "ya tienen una actividad de ese desempeño"
+    Alerta.objects.update(estado="revisada")
+    assert set(hoy()) <= {"Formar el grupo"}
     assert p["umbrales"] == {"en_proceso": 50, "logrado": 70, "destacado": 85}
+
+
+def test_alertas_agrupadas_por_estudiante(con_datos, otro, api):
+    Alerta.objects.all().delete()
+    crear = lambda e, ref, prioridad: Alerta.objects.create(estudiante=e, tipo="errores", referencia=ref, motivo=ref, recomendacion="r", prioridad=prioridad)  # noqa: E731
+    crear(con_datos.ana, "a1", 2), crear(con_datos.ana, "a2", 2), crear(con_datos.luis, "l1", 1), crear(otro.ana, "x", 1)
+    ver = lambda c, **q: c.get("/api/alertas/por-estudiante", {"tipo": "errores", **q}).json()  # noqa: E731
+    r = ver(api(con_datos.docente))
+    assert [(g["estudiante"], len(g["alertas"])) for g in r["results"]] == [(con_datos.luis.pk, 1), (con_datos.ana.pk, 2)]
+    assert (r["count"], r["alertas"]) == (2, 3), "pagina estudiantes, no alertas, y sin los de otro colegio"
+    assert [g["estudiante"] for g in ver(api(con_datos.docente), tamano=1, pagina=2)["results"]] == [con_datos.ana.pk]
 
 
 def test_filtros_del_panel(con_datos, api):

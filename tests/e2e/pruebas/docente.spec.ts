@@ -1,7 +1,7 @@
 import { AxeBuilder } from '@axe-core/playwright'
 import { expect, test } from '@playwright/test'
 
-import { aviso, como, descargar, elegir, sesion, SECCION } from './ayuda'
+import { aviso, como, descargar, elegir, ingresar, sesion, SECCION } from './ayuda'
 
 test.use({ storageState: sesion('docente') })
 const marca = `e2e ${Date.now()}`
@@ -21,8 +21,41 @@ test('el panel filtra y descarga reportes', async ({ page }) => {
   await expect(page.getByRole('columnheader', { name: 'Pretest' }).first()).toBeVisible()
 })
 
+test('el panel dice qué hacer hoy y lleva a las alertas agrupadas por estudiante', async ({ page }) => {
+  await page.goto('/')
+  const hoy = page.getByRole('main').getByRole('listitem').filter({ hasText: /^1Comunícate con/ })
+  await hoy.getByRole('link').click()
+  await expect(page).toHaveURL(/tipo=inactividad/)
+  await page.goto('/alertas')
+  await expect(page.getByText(/^\d+ estudiantes con \d+ alertas$/)).toBeVisible()
+  const mas = page.locator('summary').filter({ hasText: 'más' }).first()
+  await mas.click()
+  await expect(page.locator('details[open]').getByText('Por qué:').first()).toBeVisible()
+  const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze()
+  expect(violations.map((v) => v.id)).toEqual([])
+})
+
+test('el docente registra a un estudiante en su sección', async ({ page, browser }) => {
+  await page.goto('/estudiantes')
+  await page.getByRole('button', { name: 'Agregar estudiante' }).click()
+  const ventana = page.getByRole('dialog')
+  await ventana.getByLabel('Nombres').fill('Registrado')
+  await ventana.getByLabel('Apellidos').fill(marca)
+  await elegir(ventana.getByLabel('Sección'), SECCION)
+  await ventana.getByRole('button', { name: 'Guardar' }).click()
+  await expect(page.getByRole('heading', { name: 'Clave temporal' })).toBeVisible()
+  const [codigo, clave] = await page.getByRole('dialog').locator('dd').allInnerTexts()
+  expect(codigo).toMatch(/^20\d{6}$/)
+  await page.getByRole('button', { name: 'Listo' }).click()
+  await page.getByLabel('Buscar').fill(codigo)
+  await expect(page.getByRole('row').filter({ hasText: `Registrado ${marca}` })).toBeVisible()
+  const nuevo = await (await browser.newContext({ storageState: undefined })).newPage()
+  await ingresar(nuevo, codigo, clave)
+  await expect(nuevo.getByLabel('Contraseña actual')).toBeVisible()
+})
+
 test('una alerta abre la asignación de refuerzo para ese estudiante y tema', async ({ page }) => {
-  await page.goto('/alertas?tipo=errores') // en el panel, las 4 más urgentes pueden ser todas de quien no ingresa
+  await page.goto('/alertas?tipo=errores')
   const boton = page.getByRole('button', { name: /^Asignar refuerzo a / }).first()
   const nombre = (await boton.getAttribute('aria-label'))!.replace('Asignar refuerzo a ', '')
   await boton.click()

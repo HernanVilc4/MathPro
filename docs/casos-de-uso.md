@@ -81,6 +81,6 @@ El administrador también puede usar las funciones del docente dentro de su inst
 ## CU-17 Importar estudiantes
 
 1. El administrador descarga la plantilla, la completa y elige la sección.
-2. El sistema valida cada fila y crea las cuentas.
+2. El sistema valida cada fila y crea las cuentas, con un código automático (año y número).
 3. Se muestran las claves temporales una sola vez.
 - **Alternativa**: hay filas con errores → se indica cuáles y por qué.

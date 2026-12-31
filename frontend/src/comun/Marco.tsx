@@ -12,12 +12,13 @@ import { cliente } from '@/lib/datos'
 import type { Usuario } from '@/lib/tipos'
 import { cn } from '@/lib/utils'
 import { Isotipo, Logo } from './Logo'
+import { Instalar } from './Instalar'
 import { useConfirmar } from './bloques'
 import { Cargando } from './estados'
 import { useSesion, useUsuario } from './sesion'
 
-/** `corto`: aparece en la barra inferior del teléfono; los demás van en «Más». */
-export interface Enlace { a: string; texto: string; icono: LucideIcon; corto?: string; aviso?: number }
+/** `corto`: aparece en la barra inferior del teléfono; los demás van en «Más». `incluye`: otras direcciones de la misma sección. */
+export interface Enlace { a: string; texto: string; icono: LucideIcon; corto?: string; aviso?: number; incluye?: string[] }
 
 export const TEMAS = [
   { valor: 'claro', texto: 'Claro', icono: Sun },
@@ -48,7 +49,10 @@ function SelectorTema({ texto, className, ...resto }: { texto?: boolean } & Comp
 
 const Aviso = ({ n, className }: { n?: number; className?: string }) => (n ? <span className={cn('bg-maiz px-1.5 text-[0.8rem] leading-5 font-bold text-[#10262b]', className)}>{n}</span> : null)
 
+const dentro = (e: Enlace, ruta: string) => Boolean(e.incluye?.some((a) => ruta.startsWith(a)))
+
 function Navegacion({ enlaces, plegada }: { enlaces: Enlace[]; plegada: boolean }) {
+  const { pathname } = useLocation()
   return (
     <nav aria-label="Principal" className="-mx-3 grid min-h-0 gap-0.5 overflow-y-auto px-3">
       {enlaces.map((e) => {
@@ -57,7 +61,7 @@ function Navegacion({ enlaces, plegada }: { enlaces: Enlace[]; plegada: boolean 
             key={e.a} to={e.a} end={e.a === '/'} aria-label={plegada ? `${e.texto}${e.aviso ? `: ${e.aviso}` : ''}` : undefined}
             className={({ isActive }) => cn(
               'flex min-h-11 items-center gap-3 px-3 text-base leading-tight focus-visible:-outline-offset-3 [&_svg]:size-5.5 [&_svg]:shrink-0',
-              isActive ? 'bg-maiz font-bold text-[#10262b] focus-visible:outline-[#10262b]' : 'font-medium text-white hover:bg-white/10',
+              isActive || dentro(e, pathname) ? 'bg-maiz font-bold text-[#10262b] focus-visible:outline-[#10262b]' : 'font-medium text-white hover:bg-white/10',
               plegada && 'relative justify-center px-0',
             )}
           >
@@ -74,19 +78,22 @@ function Navegacion({ enlaces, plegada }: { enlaces: Enlace[]; plegada: boolean 
   )
 }
 
-const PESTANA = 'grid place-content-center justify-items-center gap-1 text-[0.8rem] leading-4 max-[400px]:text-xs focus-visible:-outline-offset-3 [&_svg]:size-6'
+const PESTANA = 'relative grid place-content-center justify-items-center gap-1 text-[0.8rem] leading-4 max-[400px]:text-xs focus-visible:-outline-offset-3 [&_svg]:size-6'
 const tono = (activa: boolean) => (activa ? 'bg-maiz font-extrabold text-[#10262b]' : 'font-medium text-muted-foreground')
 
-/** Barra inferior del teléfono. `enMas`: la pestaña «Más» está abierta o la página actual vive dentro de ella. */
-function Pestanas({ enlaces, enMas, alMas, alNavegar, ...resto }: { enlaces: Enlace[]; enMas: boolean; alMas: () => void; alNavegar?: () => void } & ComponentProps<'nav'>) {
+const AvisoPestana = ({ n }: { n?: number }) => (n ? <><Aviso n={n} className="absolute top-1.5 left-1/2 ml-2 px-1 text-xs leading-4 ring-2 ring-background" /><span className="sr-only"> por atender</span></> : null)
+
+/** Barra inferior del teléfono. `enMas`: la pestaña «Más» está abierta o la página actual vive dentro de ella. `avisosMas`: lo que espera dentro de «Más». */
+function Pestanas({ enlaces, enMas, avisosMas, alMas, alNavegar, ...resto }: { enlaces: Enlace[]; enMas: boolean; avisosMas: number; alMas: () => void; alNavegar?: () => void } & ComponentProps<'nav'>) {
+  const { pathname } = useLocation()
   return (
     <nav {...resto}>
       {enlaces.map((e) => (
-        <NavLink key={e.a} to={e.a} end={e.a === '/'} onClick={alNavegar} className={({ isActive }) => cn(PESTANA, tono(isActive && !enMas))}>
-          <e.icono aria-hidden />{e.corto}
+        <NavLink key={e.a} to={e.a} end={e.a === '/'} onClick={alNavegar} className={({ isActive }) => cn(PESTANA, tono((isActive || dentro(e, pathname)) && !enMas))}>
+          <e.icono aria-hidden />{e.corto}<AvisoPestana n={e.aviso} />
         </NavLink>
       ))}
-      <button type="button" onClick={alMas} className={cn(PESTANA, tono(enMas))}><Menu aria-hidden />Más</button>
+      <button type="button" onClick={alMas} className={cn(PESTANA, tono(enMas))}><Menu aria-hidden />Más<AvisoPestana n={avisosMas} /></button>
     </nav>
   )
 }
@@ -102,6 +109,7 @@ export function Marco({ enlaces, cabecera, tiempo, saludo, solo, children }: { e
   const estudiante = usuario.rol === 'estudiante'
   const cortos = enlaces.filter((e) => e.corto)
   const otros = enlaces.filter((e) => !e.corto)
+  const avisosMas = otros.reduce((t, e) => t + (e.aviso ?? 0), 0)
   const enOtros = otros.some((e) => pathname.startsWith(e.a))
   const donde = usuario.seccion ?? usuario.institucion_nombre
   const plegar = () => {
@@ -159,7 +167,7 @@ export function Marco({ enlaces, cabecera, tiempo, saludo, solo, children }: { e
         </main>
       </div>
 
-      <Pestanas aria-label="Accesos rápidos" enlaces={cortos} enMas={enOtros} alMas={() => setAbierto(true)} className={cn(solo ? 'hidden' : barra, 'fixed inset-x-0 bottom-0 z-30 box-content pb-[env(safe-area-inset-bottom)] lg:hidden')} />
+      <Pestanas aria-label="Accesos rápidos" enlaces={cortos} avisosMas={avisosMas} enMas={enOtros} alMas={() => setAbierto(true)} className={cn(solo ? 'hidden' : barra, 'fixed inset-x-0 bottom-0 z-30 box-content pb-[env(safe-area-inset-bottom)] lg:hidden')} />
       <Sheet open={abierto} onOpenChange={setAbierto}>
         <SheetContent side="left" showCloseButton={false} aria-describedby={undefined} onOpenAutoFocus={(e) => { e.preventDefault(); (e.currentTarget as HTMLElement).focus() }} className="w-full! max-w-none! gap-0 border-r-0! bg-background text-base">
           <div className="flex items-center justify-between gap-4 bg-petroleo px-5 pt-8 pb-5 text-white">
@@ -182,11 +190,12 @@ export function Marco({ enlaces, cabecera, tiempo, saludo, solo, children }: { e
             </ul>
             <div className="mt-3 mb-4 grid gap-2.5">
               {tiempo}
+              <Instalar />
               <SelectorTema texto variant="outline" className="h-13 text-base" />
               <Button variant="outline" className="h-13 text-base" onClick={() => { setAbierto(false); pedirSalida() }}>Cerrar sesión</Button>
             </div>
           </div>
-          <Pestanas aria-label="Accesos rápidos" enlaces={cortos} enMas alMas={() => setAbierto(false)} alNavegar={() => setAbierto(false)} className={barra} />
+          <Pestanas aria-label="Accesos rápidos" enlaces={cortos} avisosMas={avisosMas} enMas alMas={() => setAbierto(false)} alNavegar={() => setAbierto(false)} className={barra} />
         </SheetContent>
       </Sheet>
       {dialogo}

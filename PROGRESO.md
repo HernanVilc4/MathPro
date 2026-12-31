@@ -12,9 +12,9 @@ Las pantallas existentes de los tres roles siguen el diseño **«Telar»**: una 
 
 | Prueba | Resultado |
 |---|---|
-| Backend (Pytest con PostgreSQL) | 209 aprobadas |
-| Frontend (Vitest) | 226 aprobadas; TypeScript y ESLint sin errores |
-| Extremo a extremo (Playwright, escritorio y Pixel 7) | 48 aprobadas; 2 omitidas porque cada una aplica a un solo dispositivo |
+| Backend (Pytest con PostgreSQL) | 212 aprobadas |
+| Frontend (Vitest) | 227 aprobadas; TypeScript y ESLint sin errores |
+| Extremo a extremo (Playwright, escritorio y Pixel 7) | 50 aprobadas; 2 omitidas porque cada una aplica a un solo dispositivo |
 | Extremo a extremo en Firefox y WebKit (motor de Safari), escritorio | Antes del rediseño; falta repetirla. Firefox: todas aprobadas. WebKit: todas menos «navegar solo con el teclado», porque Safari no lleva a los enlaces con Tab salvo que se active en sus ajustes o se use Option+Tab |
 | Accesibilidad (axe, WCAG 2 A/AA) | Sin incumplimientos en los tres roles, claro y oscuro |
 | Instalación desde cero con Docker | Correcta, también en modo producción |
@@ -31,7 +31,7 @@ Las pantallas existentes de los tres roles siguen el diseño **«Telar»**: una 
 - **Simuladores**: monedas y dados llegan a 2 000 lanzamientos; no hay modelo de área para factorizar.
 - **Recuperación de acceso**: la atiende el docente o la administración; no hay correo.
 - **Paso a paso**: 64 de las 141 plantillas de práctica tienen al menos dos valores por calcular. C2.3 y C4.3 no tienen ninguna y su práctica guiada sigue siendo de respuesta directa; en otros desempeños puede incluir ejercicios intermedios.
-- **Alertas de calendario**: requieren programar `generar_alertas` ([despliegue](docs/despliegue.md#tareas-programadas)).
+- **Depuración de datos antiguos**: hay que programarla ([despliegue](docs/despliegue.md#tareas-programadas)). El respaldo diario y las alertas funcionan solos, pero el respaldo queda en el mismo equipo si no se cambia `RESPALDOS_DIR`.
 - **Sin comprobar**: carga en un servidor contratado (solo se simuló en local con 30 estudiantes en examen: ver `docs/despliegue.md`), Safari real en Mac o iPhone (se probó su motor, WebKit), dispositivos físicos y lector de pantalla con una persona.
 
 ## Pendiente
@@ -59,11 +59,13 @@ El paquete `Telarmislecciones.zip`, el más reciente (agrega las explicaciones i
 - Grupos de apoyo: avisa si ya hay una actividad abierta mirando solo las 100 asignaciones más recientes.
 - La alerta de inactividad de quien acaba de volver puede seguir en el Panel hasta una hora.
 
+- Avisos al estudiante: se ven al entrar a MathPro; no llegan notificaciones al celular con la página cerrada (necesitaría un service worker y un servicio de envío). La instalación como app no se probó en un teléfono real.
 - Guía del docente: explica los controles más usados, no todos; los textos están en `frontend/src/paginas/docente/notas.ts`. En pantallas táctiles no hay notas, solo el botón «Guía».
 - Crucinúmeros: las preguntas salen de las plantillas de respuesta numérica. C2.3 y C4.5 tienen una sola y se repiten más; si a un tema le falta la dificultad pedida, usa la más cercana. El docente ve cada nivel superado en la actividad reciente de la ficha, pero no hay un reporte del juego. La subida de dificultad está sin probar con estudiantes.
 
 ### 4. Contenido y funciones anteriores
 
+- **Antes de usarlo con estudiantes reales** (pospuesto por decisión del usuario, 2026-12-31): revisar las 120 preguntas de los exámenes oficiales y hacer un piloto con 3 a 5 estudiantes en sus celulares.
 - Validación pedagógica por docentes de preguntas, lecciones, pretest y postest. Incluye los 80 ejemplos resueltos, reescritos paso a paso, y las 40 explicaciones interactivas.
 - Las soluciones del banco de preguntas conservan su explicación breve; solo los ejemplos de las lecciones se ampliaron.
 - Mostrar al docente las explicaciones interactivas. No se editan desde la aplicación: si corrige una lección, hay que revisar su escena en `frontend/src/explicaciones/`.

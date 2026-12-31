@@ -12,6 +12,7 @@ import { useDatos } from '@/lib/datos'
 import { plural, porc } from '@/lib/formato'
 import type { CodigoC, Repaso } from '@/lib/tipos'
 import { cn } from '@/lib/utils'
+import { PestanasRuta } from './PestanasRuta'
 import { EmpezarPractica } from './acciones'
 import type { PasoRuta } from './datos'
 
@@ -153,6 +154,7 @@ function Mapa({ pasos, repasos }: { pasos: PasoRuta[]; repasos: Repaso[] }) {
     <div className="grid gap-y-8 lg:-mt-(--arriba) lg:-mr-(--margen) lg:-mb-10 lg:min-h-dvh lg:grid-cols-[minmax(0,1.8fr)_minmax(17rem,1fr)] lg:grid-rows-[auto_1fr] lg:gap-x-8">
       <div className="min-w-0 lg:pt-(--arriba)">
         <Encabezado titulo="Mi ruta">Llevas {hechos} de {pasos.length} figuras tejidas. Toca una para ver por qué te toca.</Encabezado>
+        <PestanasRuta />
         <div className="@container">
           {!actual && (
             <p className="mb-5 flex items-center gap-4 bg-exito-suave p-4 font-semibold text-exito"><Flag className="size-7 shrink-0" aria-hidden />¡Completaste tu ruta! Lograste los {pasos.length} temas. Los repasos evitan que se olviden.</p>
@@ -210,6 +212,7 @@ export default function Ruta() {
   return (
     <>
       <Encabezado titulo="Mi ruta" />
+      <PestanasRuta />
       <Datos consulta={consulta}>{() => <Vacio titulo="Tu ruta todavía no está lista">Aparece aquí al entregar tu diagnóstico.</Vacio>}</Datos>
     </>
   )

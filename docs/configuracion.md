@@ -16,6 +16,7 @@ Se leen de `.env`, que no se versiona. `.env.example` es la plantilla.
 | `PROXIES_CONFIABLES` | 1 en Docker | Cuántos proxies hay delante de Django. Con uno externo delante de `web`, `2`. Influye en el límite de intentos por IP. |
 | `PUERTO_WEB` | `127.0.0.1:8080` | Dirección y puerto publicados. |
 | `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD` | `mathpro`, … | Base de datos. |
+| `RESPALDOS_DIR` | `./database/respaldos` | Carpeta de los respaldos diarios. Conviene otro disco |
 | `POSTGRES_HOST`, `POSTGRES_PORT` | `127.0.0.1`, `5433` | Para ejecutar Django fuera de Docker. `POSTGRES_PORT` también es el puerto que publica `db`. |
 | `CARGAR_DEMO`, `DEMO_CLAVE` | `1`, … | Demostración y su contraseña (10 caracteres o más). |
 | `TUTOR_PROVEEDOR` | vacío | `anthropic`, `openai` (o cualquier API compatible, incluso local) o vacío para el tutor por reglas. |

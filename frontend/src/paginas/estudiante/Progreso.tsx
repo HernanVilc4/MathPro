@@ -10,6 +10,7 @@ import { useDatos } from '@/lib/datos'
 import { minutos, num, plural, porc } from '@/lib/formato'
 import type { Comparacion, FilaMatriz, Hecho, Resumen, ResumenCompetencia, Semana } from '@/lib/tipos'
 import { cn } from '@/lib/utils'
+import { PestanasRuta } from './PestanasRuta'
 
 interface DatosProgreso {
   progreso: number
@@ -132,6 +133,7 @@ export default function Progreso() {
   return (
     <>
       <Encabezado titulo="Mi progreso">Solo tú y tus docentes pueden ver esta información.</Encabezado>
+      <PestanasRuta />
       <Datos consulta={consulta}>{(d) => <Vista d={d} />}</Datos>
     </>
   )

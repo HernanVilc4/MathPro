@@ -9,6 +9,7 @@ import { Opciones } from '@/laboratorio/controles'
 import { useDatos } from '@/lib/datos'
 import { NIVELES, plural, porc } from '@/lib/formato'
 import type { FilaMatriz, ResumenCompetencia } from '@/lib/tipos'
+import { PestanasRuta } from './PestanasRuta'
 import { EmpezarPractica } from './acciones'
 
 export default function Competencias() {
@@ -19,6 +20,7 @@ export default function Competencias() {
   return (
     <>
       <Encabezado titulo="Mis competencias">Cómo vas en cada tema, según tu diagnóstico y tus respuestas más recientes.</Encabezado>
+      <PestanasRuta />
       <Opciones
         etiqueta="Competencia" sinTitulo className="mb-5" valor={elegida} alCambiar={(c) => navegar({ hash: c }, { replace: true })}
         opciones={CODIGOS.map((c) => ({ valor: c, texto: COMPETENCIAS[c].nombre, corto: c, color: COMPETENCIAS[c].color }))}

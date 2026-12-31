@@ -6,7 +6,7 @@ import { como, elegir, ingresar, rendirExamen, responder, SECCION } from './ayud
 // Recorrido completo: la administración crea la cuenta y el estudiante va del diagnóstico al examen final.
 test('diagnóstico, ruta, lección, práctica y examen final', async ({ browser, page }) => {
   test.setTimeout(300_000)
-  const codigo = `e2e-${Date.now()}`
+  let codigo = ''
   let clave = ''
 
   await test.step('la administración crea la cuenta', async () => {
@@ -14,12 +14,14 @@ test('diagnóstico, ruta, lección, práctica y examen final', async ({ browser,
     await admin.goto('/usuarios')
     await admin.getByRole('button', { name: 'Crear usuario' }).click()
     const ventana = admin.getByRole('dialog')
-    await ventana.getByLabel('Usuario o código').fill(codigo)
+    await expect(ventana.getByLabel('Usuario o código')).toHaveCount(0)
     await ventana.getByLabel('Nombres').fill('Estudiante')
     await ventana.getByLabel('Apellidos').fill('De Prueba')
     await elegir(ventana.getByLabel('Sección'), SECCION)
     await ventana.getByRole('button', { name: 'Guardar' }).click()
     await expect(admin.getByRole('heading', { name: 'Clave temporal' })).toBeVisible()
+    codigo = await admin.getByRole('dialog').locator('dd').first().innerText()
+    expect(codigo).toMatch(new RegExp(`^${new Date().getFullYear()}\\d{4}$`))
     clave = await admin.getByRole('dialog').locator('dd').last().innerText()
     await admin.context().close()
   })

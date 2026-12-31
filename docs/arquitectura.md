@@ -136,5 +136,5 @@ La recuperación de acceso no usa correo, porque muchos estudiantes no tienen un
 | Sesión con cookie en vez de JWT | Mismo origen; se revoca en el servidor | Una aplicación móvil nativa necesitaría tokens |
 | Versiones inmutables de preguntas | Editar no cambia notas anteriores | La base crece con cada edición |
 | Figuras como JSON | Sin imágenes; accesibles y nítidas | No se pueden subir imágenes propias a una pregunta |
-| Alertas por tiempo en una tarea diaria | No hace falta un servicio de colas | Hay que programar `generar_alertas` |
+| Alertas por tiempo en una tarea diaria | No hace falta un servicio de colas | `entrypoint.sh` repite `generar_alertas` cada 6 horas |
 | Límite de intentos en PostgreSQL | No hace falta Redis | Suficiente para una institución |
