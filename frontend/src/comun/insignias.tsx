@@ -1,11 +1,11 @@
 import { cn } from '@/lib/utils'
 import {
-  Award, Box, ChartLine, Compass, Flame, Footprints, Medal, Percent, Pizza, RefreshCcw, Swords, TrendingUp, Trophy, Variable, type LucideIcon,
+  Award, Box, ChartLine, Compass, Flame, Footprints, Medal, Percent, Pizza, Puzzle, RefreshCcw, Swords, TrendingUp, Trophy, Variable, type LucideIcon,
 } from 'lucide-react'
 
 const ICONOS: Record<string, LucideIcon> = {
   footprints: Footprints, compass: Compass, pizza: Pizza, percent: Percent, variable: Variable, box: Box, 'chart-line': ChartLine,
-  'refresh-ccw': RefreshCcw, flame: Flame, swords: Swords, 'trending-up': TrendingUp, medal: Medal, trophy: Trophy,
+  'refresh-ccw': RefreshCcw, flame: Flame, swords: Swords, 'trending-up': TrendingUp, medal: Medal, trophy: Trophy, puzzle: Puzzle,
 }
 
 export function IconoInsignia({ icono, className }: { icono: string; className?: string }) {
@@ -30,6 +30,9 @@ const TEJIDOS: Record<string, [string, string]> = {
   'mejora-notable': ['632712670635', 'c4'],
   'medalla-oro': ['762351553713', 'c3'],
   'campeon-competencias': ['627273574373', 'c4'],
+  'crucinumeros-10': ['702227724277', 'c3'],
+  'crucinumeros-40': ['525277225277', 'c1'],
+  'crucinumeros-77': ['777145557163', 'c2'],
 }
 const ESPEJO = [0, 1, 2, 3, 4, 5, 5, 4, 3, 2, 1, 0]
 

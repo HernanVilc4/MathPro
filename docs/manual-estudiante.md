@@ -26,6 +26,7 @@
 | **Mis lecciones** | Arriba está la lección que sigue en tu ruta; abajo, un tema por tarjeta. Cada lección empieza con una explicación que se mueve: haz lo que pide cada parte, usa **Muéstrame cómo** si te trabas o **Escuchar** si prefieres oírla; el texto completo está en **Leer la explicación escrita**. Después vienen los ejemplos paso a paso y los ejercicios. En los ejemplos, cada paso dice qué se hace y por qué; puedes abrirlos de uno en uno o con **Ver todos los pasos**. Si un tema te cuesta, dentro de su lección puedes verlo explicado de otra forma. |
 | **Practiquemos** | Ejercicios del tema que elijas, con respuesta inmediata. |
 | **Laboratorio matemático** | 20 simuladores para mover, armar y probar. |
+| **Crucinúmeros** | Juego de operaciones que se cruzan, con preguntas de tus temas. |
 | **Mis errores** | Lo que fallaste, por qué, y los repasos que tocan hoy. |
 | **Evaluaciones** | Exámenes disponibles y resultados. |
 | **Mis logros** | Nivel, insignias y cuánto te falta para cada una, misiones y piezas para tu avatar. |
@@ -63,3 +64,14 @@ Al entregarla, toca **Ver mis respuestas**: verás lo que respondiste y, en **Ve
 ## Tus datos
 
 Tus resultados los ven tú, tus docentes y la administración de tu colegio. Tus compañeros no. No hay tablas de posiciones. El tiempo se cuenta solo mientras usas la plataforma y se pausa si la dejas quieta.
+
+## Crucinúmeros
+
+Cada nivel que superas teje un cuadro de tu **manto**. Cada fila es un tema de tu ruta. Toca **Jugar** para seguir donde te quedaste.
+
+1. Toca una casilla vacía y luego la ficha que va ahí (o al revés). Si una operación no se cumple, su signo cambia a **≠**.
+2. Una casilla con letra esconde una **pregunta** de tus temas: su respuesta es el número que falta. En el celular, **Ver pregunta** la muestra en lugar del tablero, con las fichas siempre a la vista.
+3. Con el tablero lleno, toca **Comprobar**. Sin pistas ni errores ganas 3 estrellas; con una o dos ayudas, 2; con más, 1.
+4. ¿Te trabaste? **Pista** coloca un número correcto y **Otro** trae un tablero con menos casillas vacías.
+
+Los 3 primeros niveles son para aprender. Después, cada tema de tu ruta tiene 3 niveles (fácil, medio y difícil) y cada 5 niveles hay un repaso. Al terminar los 77, siguen niveles con todos los temas mezclados. El juego da puntos e insignias, pero no cambia tu nota ni tu avance.

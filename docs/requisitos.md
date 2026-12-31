@@ -17,6 +17,7 @@
 | RF11 | Ofrecer simuladores interactivos para los 20 desempeños. |
 | RF12 | Registrar los errores con su causa probable y programar repasos espaciados con ejercicios equivalentes. |
 | RF13 | Reconocer el esfuerzo con puntos, niveles, insignias, retos, misiones y avatar, sin clasificaciones públicas. |
+| RF13b | Practicar los temas de la ruta con un juego de niveles de dificultad creciente que no modifica notas ni dominio. |
 | RF14 | Medir el tiempo activo y pausarlo ante la inactividad. |
 | RF15 | Mostrar al docente el panel de sus secciones con filtros y la ficha de cada estudiante. |
 | RF16 | Generar alertas pedagógicas con motivo y recomendación, y registrar su seguimiento. |

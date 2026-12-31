@@ -48,6 +48,9 @@ Siempre actúan sobre quien inició sesión.
 | `GET /mi/evaluaciones` · `POST /mi/evaluaciones/{id}/iniciar` | Evaluaciones disponibles |
 | `GET /mi/intentos/{id}` · `POST …/responder`, `…/entregar` | Rendir |
 | `GET·POST /mi/laboratorio` | Actividades de los simuladores |
+| `GET /mi/juego` | Camino de niveles de Crucinúmeros |
+| `POST /mi/juego/{nivel}` | Abre el tablero del nivel; `otro: true` lo cambia por uno con menos casillas vacías |
+| `POST /mi/juego/{nivel}/pista`, `/comprobar` | Coloca un número correcto; revisa el tablero lleno (`tablero`, `colocadas`) |
 | `GET /mi/tutor` · `POST /mi/tutor/preguntar` | Tutor. Al llegar al límite diario de IA responde con `modo: reglas` y un `aviso`; la foto (`/mi/ejercicios/{id}/foto`) responde 409 `limite_diario` |
 | `POST /mi/latido` | Tiempo activo |
 | `GET·PATCH /mi/perfil` | Avatar, o `whatsapp_apoderado`: se registra una vez y después responde 409 |

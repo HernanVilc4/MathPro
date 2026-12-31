@@ -258,6 +258,7 @@ class Actividad(models.Model):
         LABORATORIO = "laboratorio", "Laboratorio"
         EVALUACION = "evaluacion", "Evaluación"
         LOGRO = "logro", "Logro"
+        JUEGO = "juego", "Juego"
 
     estudiante = models.ForeignKey(ESTUDIANTE, models.CASCADE, related_name="actividades")
     tipo = models.CharField(max_length=12, choices=Tipo.choices)
@@ -269,6 +270,25 @@ class Actividad(models.Model):
     class Meta:
         ordering = ["-fecha", "-id"]
         indexes = [models.Index(fields=["estudiante", "-fecha"], name="actividad_cronologica")]
+
+
+class NivelJuego(models.Model):
+    """Nivel de Crucinúmeros abierto o superado. `tablero` guarda la solución: nunca se envía completo al navegador."""
+
+    estudiante = models.ForeignKey(ESTUDIANTE, models.CASCADE, related_name="niveles_juego")
+    nivel = models.PositiveSmallIntegerField()
+    desempeno = models.ForeignKey(DESEMPENO, models.PROTECT, null=True, blank=True, related_name="+")
+    tablero = models.JSONField("tablero en juego; vacío si no hay uno abierto", null=True, blank=True)
+    pistas = models.PositiveSmallIntegerField(default=0)
+    errores = models.PositiveSmallIntegerField("comprobaciones con errores", default=0)
+    cambios = models.PositiveSmallIntegerField("veces que pidió otro tablero", default=0)
+    estrellas = models.PositiveSmallIntegerField("mejor resultado, de 1 a 3", null=True, blank=True)
+    superado = models.DateTimeField(null=True, blank=True)
+    actualizado = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["nivel"]
+        constraints = [models.UniqueConstraint(fields=["estudiante", "nivel"], name="nivel_juego_unico")]
 
 
 class Insignia(models.Model):

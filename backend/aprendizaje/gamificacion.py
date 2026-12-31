@@ -3,7 +3,7 @@ from datetime import timedelta
 from math import isqrt
 
 from django.db import IntegrityError, transaction
-from django.db.models import Sum
+from django.db.models import Q, Sum
 from django.utils import timezone
 
 from nucleo.parametros import todos
@@ -12,8 +12,9 @@ from .models import Actividad, EjercicioPractica, ErrorAprendizaje, Insignia, Lo
 
 XP_PRIMER_INTENTO = {1: 5, 2: 8, 3: 12}
 XP_CON_AYUDA = 3
+XP_NIVEL_JUEGO = {1: 10, 2: 15, 3: 20}
 ACTIVIDADES_DE_ESTUDIO = (
-    Actividad.Tipo.LECCION, Actividad.Tipo.PRACTICA, Actividad.Tipo.LABORATORIO, Actividad.Tipo.EVALUACION,
+    Actividad.Tipo.LECCION, Actividad.Tipo.PRACTICA, Actividad.Tipo.LABORATORIO, Actividad.Tipo.EVALUACION, Actividad.Tipo.JUEGO,
 )
 
 # código, nombre, descripción, categoría, icono
@@ -33,6 +34,9 @@ INSIGNIAS = [
     ("medalla-plata", "Medalla de plata", "Llega al nivel 10.", "medalla", "medal"),
     ("medalla-oro", "Medalla de oro", "Llega al nivel 15.", "medalla", "medal"),
     ("campeon-competencias", "Campeón de las competencias", "Logra los 20 temas.", "medalla", "trophy"),
+    ("crucinumeros-10", "Cruce de números", "Supera 10 niveles de Crucinúmeros.", "insignia", "puzzle"),
+    ("crucinumeros-40", "Mente cruzada", "Supera 40 niveles de Crucinúmeros.", "insignia", "puzzle"),
+    ("crucinumeros-77", "Camino completo", "Supera los 77 niveles de Crucinúmeros.", "medalla", "puzzle"),
 ]
 
 # Recompensas virtuales: nivel que desbloquea cada pieza del avatar.
@@ -103,9 +107,18 @@ def xp_por_ejercicio(ejercicio, dominio, p):
         puntos = XP_CON_AYUDA
     else:
         return 0
-    hoy = estudiante.movimientos_xp.filter(clave__startswith="preg:", fecha__gte=_inicio_del_dia())
-    disponible = p["xp_maximo_diario"] - (hoy.aggregate(t=Sum("puntos"))["t"] or 0)
-    return otorgar(estudiante, min(puntos, int(disponible)), "Ejercicio resuelto", f"preg:{pregunta.pk}")
+    return otorgar(estudiante, min(puntos, _disponible_hoy(estudiante, p)), "Ejercicio resuelto", f"preg:{pregunta.pk}")
+
+
+def xp_por_nivel(estudiante, nivel, dificultad, p):
+    """Cada nivel del juego premia una vez y comparte el máximo diario con las prácticas."""
+    puntos = min(XP_NIVEL_JUEGO[dificultad], _disponible_hoy(estudiante, p))
+    return otorgar(estudiante, puntos, "Nivel de Crucinúmeros", f"juego:{nivel}")
+
+
+def _disponible_hoy(estudiante, p):
+    hoy = estudiante.movimientos_xp.filter(Q(clave__startswith="preg:") | Q(clave__startswith="juego:"), fecha__gte=_inicio_del_dia())
+    return int(p["xp_maximo_diario"] - (hoy.aggregate(t=Sum("puntos"))["t"] or 0))
 
 
 def _inicio_del_dia(fecha=None):
@@ -182,7 +195,7 @@ def avances(estudiante, p):
     simuladores = {
         a.get("simulador") for a in estudiante.actividades.filter(tipo=Actividad.Tipo.LABORATORIO).values_list("datos", flat=True)
     }
-    xp = estado_xp(estudiante)["xp"]
+    xp, niveles = estado_xp(estudiante)["xp"], estudiante.niveles_juego.filter(superado__isnull=False).count()
     medalla = lambda nivel: (xp, 50 * nivel * (nivel - 1), "puntos")  # noqa: E731  (piso del nivel, ver `nivel_de`)
     return {
         "primer-paso": (estudiante.practicas.filter(fin__isnull=False).count(), 1, "prácticas"),
@@ -199,6 +212,7 @@ def avances(estudiante, p):
         "medalla-plata": medalla(10),
         "medalla-oro": medalla(15),
         "campeon-competencias": (len(logrados), 20, "temas"),
+        **{f"crucinumeros-{meta}": (niveles, meta, "niveles") for meta in (10, 40, 77)},
     }
 
 

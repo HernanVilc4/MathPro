@@ -12,9 +12,9 @@ Las pantallas existentes de los tres roles siguen el diseño **«Telar»**: una 
 
 | Prueba | Resultado |
 |---|---|
-| Backend (Pytest con PostgreSQL) | 202 aprobadas |
-| Frontend (Vitest) | 219 aprobadas; TypeScript y ESLint sin errores |
-| Extremo a extremo (Playwright, escritorio y Pixel 7) | 43 aprobadas; 2 omitidas porque cada una aplica a un solo dispositivo |
+| Backend (Pytest con PostgreSQL) | 209 aprobadas |
+| Frontend (Vitest) | 226 aprobadas; TypeScript y ESLint sin errores |
+| Extremo a extremo (Playwright, escritorio y Pixel 7) | 48 aprobadas; 2 omitidas porque cada una aplica a un solo dispositivo |
 | Extremo a extremo en Firefox y WebKit (motor de Safari), escritorio | Antes del rediseño; falta repetirla. Firefox: todas aprobadas. WebKit: todas menos «navegar solo con el teclado», porque Safari no lleva a los enlaces con Tab salvo que se active en sus ajustes o se use Option+Tab |
 | Accesibilidad (axe, WCAG 2 A/AA) | Sin incumplimientos en los tres roles, claro y oscuro |
 | Instalación desde cero con Docker | Correcta, también en modo producción |
@@ -58,6 +58,9 @@ El paquete `Telarmislecciones.zip`, el más reciente (agrega las explicaciones i
 - Resumen semanal: siempre es una hoja. Si muchos necesitan apoyo, muestra a los primeros y dice cuántos faltan.
 - Grupos de apoyo: avisa si ya hay una actividad abierta mirando solo las 100 asignaciones más recientes.
 - La alerta de inactividad de quien acaba de volver puede seguir en el Panel hasta una hora.
+
+- Guía del docente: explica los controles más usados, no todos; los textos están en `frontend/src/paginas/docente/notas.ts`. En pantallas táctiles no hay notas, solo el botón «Guía».
+- Crucinúmeros: las preguntas salen de las plantillas de respuesta numérica. C2.3 y C4.5 tienen una sola y se repiten más; si a un tema le falta la dificultad pedida, usa la más cercana. El docente ve cada nivel superado en la actividad reciente de la ficha, pero no hay un reporte del juego. La subida de dificultad está sin probar con estudiantes.
 
 ### 4. Contenido y funciones anteriores
 

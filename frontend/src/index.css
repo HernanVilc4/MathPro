@@ -268,3 +268,12 @@
 @keyframes av-parpadear { 0%, 94%, 100% { transform: none } 97% { transform: scaleY(.35) } }
 @keyframes av-asomar { 50% { transform: rotate(-4deg) } }
 @media (prefers-reduced-motion: reduce) { .av-salta, .av-flota, .av-parpadea, .av-asoma { animation: none } }
+
+/* Crucinúmeros: la ficha cae en su casilla, la operación cumplida se teje y la pregunta voltea el tablero. */
+@keyframes caer { from { transform: translateY(-26px) scale(1.25) } 70% { transform: translateY(3px) } }
+@keyframes latir { 50% { box-shadow: 0 0 0 4px var(--maiz) } }
+@keyframes tejer-lado { from { clip-path: inset(0 100% 0 0) } to { clip-path: inset(0) } }
+@keyframes tejer-abajo { from { clip-path: inset(0 0 100% 0) } to { clip-path: inset(0) } }
+@keyframes voltear { from { transform: perspective(1200px) rotateY(-90deg) } }
+@keyframes saltar { 50% { transform: translateY(-5px) } }
+@keyframes llover { from { transform: translateY(-2rem) } to { transform: translateY(110vh) } }

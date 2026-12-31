@@ -17,6 +17,7 @@
 | RF11 Laboratorio | HU06 | `frontend/src/laboratorio/` | `aprendizaje_actividad` | `laboratorio.test.ts`, `test_laboratorio_premia_una_vez…` |
 | RF12 Errores | HU07 | `aprendizaje/servicios.py`, `Errores.tsx` | `aprendizaje_erroraprendizaje`, `…_repasoprogramado` | `test_error_superado_requiere_dias_distintos`, `test_repaso_usa_un_ejercicio_equivalente_distinto` |
 | RF13 Gamificación | HU08 | `aprendizaje/gamificacion.py`, `Logros.tsx` | `aprendizaje_movimientoxp`, `…_logro` | `test_puntos_finitos…`, `test_niveles_de_experiencia`, `test_avatar…` |
+| RF13b Juego | HU08 | `aprendizaje/juego.py`, `crucigrama.py`, `Juego.tsx` | `aprendizaje_niveljuego` | `test_juego.py`, `crucigrama.test.ts`, `juego.spec.ts` |
 | RF14 Tiempo activo | – | `aprendizaje/tiempo.py` | `aprendizaje_sesionaprendizaje` | `test_tiempo_activo_se_limita_al_transcurrido` |
 | RF15 Panel y ficha | HU09 | `analitica/consultas.py`, `ficha.py` | consultas | `test_panel_coincide_con_los_datos`, `test_filtros_del_panel`; e2e docente |
 | RF16 Alertas | HU09 | `aprendizaje/alertas.py` | `aprendizaje_alerta` | `test_tres_desaprobadas_alertan…`, `test_alertas_de_calendario…`; e2e docente |

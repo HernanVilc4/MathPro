@@ -338,6 +338,8 @@ erDiagram
     cuentas_estudiante ||--o{ aprendizaje_sesionaprendizaje : estudiante
     cuentas_estudiante ||--o{ aprendizaje_actividad : estudiante
     contenidos_desempeno |o--o{ aprendizaje_actividad : desempeno
+    cuentas_estudiante ||--o{ aprendizaje_niveljuego : estudiante
+    contenidos_desempeno |o--o{ aprendizaje_niveljuego : desempeno
     cuentas_estudiante ||--o{ aprendizaje_logro : estudiante
     aprendizaje_insignia ||--o{ aprendizaje_logro : insignia
     cuentas_estudiante ||--o{ aprendizaje_movimientoxp : estudiante
@@ -483,6 +485,19 @@ erDiagram
         bigint desempeno_id FK
         jsonb datos
         timestamp_with_time_zone fecha
+    }
+    aprendizaje_niveljuego {
+        bigint id PK
+        bigint estudiante_id FK
+        smallint nivel
+        bigint desempeno_id FK
+        jsonb tablero
+        smallint pistas
+        smallint errores
+        smallint cambios
+        smallint estrellas
+        timestamp_with_time_zone superado
+        timestamp_with_time_zone actualizado
     }
     aprendizaje_insignia {
         varchar codigo PK

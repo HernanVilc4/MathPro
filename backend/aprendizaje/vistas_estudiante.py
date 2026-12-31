@@ -17,7 +17,7 @@ from nucleo.errores import Conflicto
 from nucleo.parametros import parametro, todos
 from nucleo.permisos import EsEstudiante
 
-from . import gamificacion, servicios, tiempo
+from . import gamificacion, juego, servicios, tiempo
 from .models import Asignacion, ErrorAprendizaje, Practica
 
 ETIQUETA = "Estudiante: aprendizaje"
@@ -372,3 +372,26 @@ def laboratorio(request):
     for datos in estudiante.actividades.filter(tipo="laboratorio").values_list("datos", flat=True):
         hechos.setdefault(datos.get("simulador"), set()).add(datos.get("reto"))
     return Response({s: sorted(r) for s, r in hechos.items()})
+
+
+# --- Juego ----------------------------------------------------------------------------------------------------------
+
+@endpoint(["GET"], EsEstudiante, resumen="Camino de niveles de Crucinúmeros", etiqueta=ETIQUETA)
+def camino_juego(request):
+    return Response(juego.camino(estudiante_habilitado(request)))
+
+
+@endpoint(["POST"], EsEstudiante, resumen="Abrir un nivel del juego; con `otro`, cambiar el tablero", etiqueta=ETIQUETA)
+def abrir_nivel(request, nivel):
+    return Response(juego.abrir(estudiante_habilitado(request), nivel, request.data.get("otro") is True))
+
+
+@endpoint(["POST"], EsEstudiante, resumen="Pista del juego: coloca un número correcto", etiqueta=ETIQUETA)
+def pista_nivel(request, nivel):
+    d = request.data
+    return Response(juego.pista(estudiante_habilitado(request), nivel, d.get("tablero"), d.get("colocadas"), d.get("casilla")))
+
+
+@endpoint(["POST"], EsEstudiante, resumen="Comprobar un tablero lleno; si es correcto, supera el nivel", etiqueta=ETIQUETA)
+def comprobar_nivel(request, nivel):
+    return Response(juego.comprobar(estudiante_habilitado(request), nivel, request.data.get("tablero"), request.data.get("colocadas")))

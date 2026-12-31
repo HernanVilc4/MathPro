@@ -1,5 +1,5 @@
 import {
-  Award, BookOpen, ChartColumn, ClipboardCheck, Compass, FlaskConical, House, Layers, Map as Mapa, Pencil, RotateCcw, UserRound,
+  Award, BookOpen, ChartColumn, ClipboardCheck, Compass, FlaskConical, House, Layers, Map as Mapa, Pencil, Puzzle, RotateCcw, UserRound,
 } from 'lucide-react'
 import { lazy, useState, type ReactNode } from 'react'
 import { Link, Navigate, Route, Routes, useLocation, useMatch, useNavigate } from 'react-router'
@@ -23,6 +23,7 @@ const Leccion = lazy(() => import('./Leccion'))
 const Practicas = lazy(() => import('./Practicas'))
 const Practica = lazy(() => import('./Practica'))
 const Laboratorio = lazy(() => import('./Laboratorio'))
+const Juego = lazy(() => import('./Juego'))
 const Errores = lazy(() => import('./Errores'))
 const Evaluaciones = lazy(() => import('./Evaluaciones'))
 const Rendir = lazy(() => import('./Rendir'))
@@ -85,16 +86,19 @@ function Paginas({ inicio, seccion, children }: { inicio: DatosInicio; seccion: 
     { a: '/lecciones', texto: 'Mis lecciones', icono: BookOpen, corto: 'Lecciones' },
     { a: '/practicas', texto: 'Practiquemos', icono: Pencil, corto: 'Practicar' },
     { a: '/laboratorio', texto: 'Laboratorio matemático', icono: FlaskConical },
+    { a: '/juego', texto: 'Crucinúmeros', icono: Puzzle },
     { a: '/errores', texto: 'Mis errores', icono: RotateCcw, aviso: inicio.repasos.reduce((t, r) => t + r.cantidad, 0) },
     { a: '/evaluaciones', texto: 'Evaluaciones', icono: ClipboardCheck, aviso: inicio.evaluaciones_pendientes.length },
     { a: '/logros', texto: 'Mis logros', icono: Award },
     { a: '/progreso', texto: 'Mi progreso', icono: ChartColumn },
     { a: '/perfil', texto: 'Mi perfil', icono: UserRound },
   ]
+  const [enPractica, enNivel] = [useMatch('/practicas/:id'), useMatch('/juego/:nivel')]
+  const resolviendo = Boolean(enPractica ?? enNivel)
   const con = (pagina: ReactNode) => <Puerta inicio={inicio}>{pagina}</Puerta>
   return (
     <Marco
-      enlaces={enlaces} saludo={!seccion} solo={useMatch('/practicas/:id') !== null} tiempo={tiempo}
+      enlaces={enlaces} saludo={!seccion} solo={resolviendo} tiempo={tiempo}
       cabecera={<>{tiempo}<Link to="/perfil" aria-label="Mi perfil"><Avatar avatar={inicio.avatar} /></Link></>}
     >
       {children ?? <Routes>
@@ -106,6 +110,7 @@ function Paginas({ inicio, seccion, children }: { inicio: DatosInicio; seccion: 
         <Route path="practicas" element={con(<Practicas />)} />
         <Route path="practicas/:id" element={con(<Practica />)} />
         <Route path="laboratorio/:id?" element={con(<Laboratorio />)} />
+        <Route path="juego/:nivel?" element={con(<Juego />)} />
         <Route path="errores" element={con(<Errores />)} />
         <Route path="evaluaciones" element={<Evaluaciones />} />
         <Route path="logros" element={<Logros />} />

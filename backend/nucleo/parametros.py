@@ -28,7 +28,7 @@ PARAMETROS = {
     "errores_recurrentes": ("Alertas", "Errores pendientes en un desempeño que generan una alerta", 5),
     "caida_rendimiento": ("Alertas", "Caída en puntos porcentuales entre prácticas recientes que genera una alerta", 25),
     "sesiones_bajo_progreso": ("Alertas", "Prácticas seguidas sin mejora que generan una alerta", 5),
-    "xp_maximo_diario": ("Gamificación", "Puntos de experiencia máximos por prácticas en un día", 250),
+    "xp_maximo_diario": ("Gamificación", "Puntos de experiencia máximos por prácticas y por el juego en un día", 250),
     "exigir_diagnostico": ("Evaluaciones", "Exigir el pretest antes de abrir la ruta personalizada", True),
     "bloquear_sin_validar": ("Evaluaciones", "Impedir que se habiliten evaluaciones con preguntas sin aprobar por un docente", False),
     "dias_retencion": ("Evaluaciones", "Días después del postest para el examen de retención", 15),

@@ -2,6 +2,14 @@
 
 Verás únicamente las secciones que administración te asignó.
 
+## Si es tu primera vez
+
+- Al ingresar, la **guía** te muestra dónde está cada cosa en 8 pasos cortos. Puedes saltarla.
+- En la computadora, deja el cursor sobre un botón, un título o un filtro: aparece una **nota** que explica qué hace. También sale al moverte con Tab, y se quita con Esc.
+- El botón **Guía** está en todas las pantallas. Te dice qué hacer en la que tienes abierta y trae un buscador: escribe lo que quieres hacer, por ejemplo «crear un examen», y te lleva al lugar. Ahí mismo apagas las notas o repites el recorrido.
+
+La guía no usa inteligencia artificial. El recorrido se recuerda en cada navegador: si entras desde otro equipo, lo verás una vez más.
+
 ## Antes de empezar el ciclo
 
 1. **Revisa el banco.** En **Banco de preguntas**, filtra por evaluaciones y estado *Pendiente*. Abre cada pregunta con su solución y elige **Aprobar** u **Observar** con un comentario. Puedes aprobar varias a la vez con **Elegir las de esta página**. Las preguntas fueron generadas con plantillas: son correctas matemáticamente, pero no están validadas pedagógicamente hasta que un docente lo haga.

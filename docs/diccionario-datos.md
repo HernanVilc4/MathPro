@@ -1,6 +1,6 @@
 # Diccionario de datos
 
-Generado desde los modelos con `scripts/documentar_bd.py`: 44 tablas propias. Django agrega las suyas (sesiones, migraciones, permisos).
+Generado desde los modelos con `scripts/documentar_bd.py`: 45 tablas propias. Django agrega las suyas (sesiones, migraciones, permisos).
 
 Las columnas de la exportación de investigación tienen su propio diccionario dentro de la plataforma (Investigación → Diccionario de datos).
 
@@ -571,13 +571,33 @@ Tiempo con interacción real. No registra nada externo a la plataforma.
 |---|---|---|---|
 | `id` | bigint PK | No | Id |
 | `estudiante_id` | bigint | Sí | Referencia a `cuentas_estudiante`, se elimina junto con ella |
-| `tipo` | varchar(12) | Sí | Valores: `ingreso` (Inicio de sesión), `salida` (Cierre de sesión), `leccion` (Lección), `practica` (Práctica), `laboratorio` (Laboratorio), `evaluacion` (Evaluación), `logro` (Logro) |
+| `tipo` | varchar(12) | Sí | Valores: `ingreso` (Inicio de sesión), `salida` (Cierre de sesión), `leccion` (Lección), `practica` (Práctica), `laboratorio` (Laboratorio), `evaluacion` (Evaluación), `logro` (Logro), `juego` (Juego) |
 | `descripcion` | varchar(200) | Sí | Texto descriptivo |
 | `desempeno_id` | bigint | No | Referencia a `contenidos_desempeno`, queda vacío si se elimina |
 | `datos` | jsonb | No | Datos con los que se tomó la decisión o detalle del hecho |
 | `fecha` | timestamp with time zone | No | Fecha del registro |
 
 - Índice: estudiante, -fecha
+
+### `aprendizaje_niveljuego`
+
+Nivel de Crucinúmeros abierto o superado. `tablero` guarda la solución: nunca se envía completo al navegador.
+
+| Columna | Tipo | Obligatorio | Descripción |
+|---|---|---|---|
+| `id` | bigint PK | No | Id |
+| `estudiante_id` | bigint | Sí | Referencia a `cuentas_estudiante`, se elimina junto con ella |
+| `nivel` | smallint | Sí |  |
+| `desempeno_id` | bigint | No | Referencia a `contenidos_desempeno`, impide eliminarla |
+| `tablero` | jsonb | No | Tablero en juego; vacío si no hay uno abierto |
+| `pistas` | smallint | Sí | Lista de pistas, de la más general a la más concreta |
+| `errores` | smallint | Sí | Comprobaciones con errores |
+| `cambios` | smallint | Sí | Veces que pidió otro tablero |
+| `estrellas` | smallint | No | Mejor resultado, de 1 a 3 |
+| `superado` | timestamp with time zone | No | Momento en que se dio por superado |
+| `actualizado` | timestamp with time zone | No | Último cambio |
+
+- Único: estudiante, nivel
 
 ### `aprendizaje_insignia`
 

@@ -9,6 +9,7 @@ import { Encabezado, Panel } from '@/comun/bloques'
 import { useUsuario } from '@/comun/sesion'
 import { useDatos } from '@/lib/datos'
 import { FormularioClave } from '../CambiarClave'
+import { Guia } from './Guia'
 
 const PanelDocente = lazy(() => import('./Panel'))
 const Estudiantes = lazy(() => import('./Estudiantes'))
@@ -103,6 +104,7 @@ export default function Espacio() {
         <Route path="cuenta" element={<Cuenta />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
+      {!admin && <Guia />}
     </Marco>
   )
 }

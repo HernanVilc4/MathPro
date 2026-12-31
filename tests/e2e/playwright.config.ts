@@ -17,6 +17,6 @@ export default defineConfig({
   projects: [
     { name: 'preparar', testMatch: /preparar\.ts/ },
     { name: 'escritorio', use: { ...devices['Desktop Chrome'] }, dependencies: ['preparar'], testIgnore: /preparar\.ts/ },
-    { name: 'celular', use: { ...devices['Pixel 7'] }, dependencies: ['preparar'], testMatch: /interfaz\.spec\.ts/ },
+    { name: 'celular', use: { ...devices['Pixel 7'] }, dependencies: ['preparar'], testMatch: /(interfaz|juego)\.spec\.ts/ },
   ],
 })

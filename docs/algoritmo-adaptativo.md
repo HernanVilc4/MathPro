@@ -99,7 +99,7 @@ Las primeras se evalúan al terminar cada práctica; las de calendario, con la t
 
 ## Puntos
 
-La experiencia reconoce el esfuerzo y no interviene en el dominio ni en las notas. Cada pregunta da puntos una sola vez, con un máximo de 250 por día en prácticas, de modo que repetir lo fácil no sirve para subir. No hay clasificaciones entre estudiantes.
+La experiencia reconoce el esfuerzo y no interviene en el dominio ni en las notas. Cada pregunta da puntos una sola vez, con un máximo de 250 por día entre prácticas y el juego, de modo que repetir lo fácil no sirve para subir. No hay clasificaciones entre estudiantes.
 
 ## Límites conocidos
 

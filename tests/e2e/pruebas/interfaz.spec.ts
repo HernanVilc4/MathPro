@@ -4,7 +4,7 @@ import { expect, test } from '@playwright/test'
 import { ingresar, sesion, type Rol } from './ayuda'
 
 const RUTAS: Record<Rol, string[]> = {
-  estudiante: ['/', '/ruta', '/competencias', '/lecciones', '/practicas', '/laboratorio', '/laboratorio/fracciones', '/errores', '/evaluaciones', '/logros', '/progreso', '/perfil'],
+  estudiante: ['/', '/ruta', '/competencias', '/lecciones', '/practicas', '/laboratorio', '/laboratorio/fracciones', '/juego', '/errores', '/evaluaciones', '/logros', '/progreso', '/perfil'],
   docente: ['/', '/estudiantes', '/estudiantes/primero', '/alertas', '/actividades', '/actividades/grupos', '/evaluaciones', '/preguntas', '/preguntas/nueva', '/contenidos', '/investigacion'],
   admin: ['/usuarios', '/organizacion', '/desempenos', '/parametros', '/auditoria'],
 }
@@ -43,6 +43,9 @@ test('se puede ingresar y navegar solo con el teclado', async ({ page, isMobile 
   await page.keyboard.press('Tab')
   await page.keyboard.type(process.env.DEMO_CLAVE ?? 'MathPro-Demo-2026')
   await page.keyboard.press('Enter')
+  await expect(page.getByRole('dialog', { name: /^Hola/ }), 'recorrido del primer ingreso').toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('dialog')).toHaveCount(0)
   await expect(page.getByRole('navigation').first()).toBeVisible()
   await page.goto('/')
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
